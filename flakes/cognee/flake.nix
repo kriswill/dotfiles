@@ -59,9 +59,18 @@
           export REQUIRE_AUTHENTICATION=false
           export ENABLE_BACKEND_ACCESS_CONTROL=false
           export HASH_API_KEY=true
-          ${config.packages.cognee}/bin/python ${./test-admin-users.py}
+          ${config.packages.cognee}/bin/python ${./backend/test-admin-users.py}
           touch "$out"
         '';
+        # The test loads dual-listener.py from its own directory, so pass the
+        # directory. It binds a loopback port and a Unix socket.
+        checks.cognee-dual-listener =
+          pkgs.runCommand "cognee-dual-listener" { __darwinAllowLocalNetworking = true; }
+            ''
+              export HOME="$TMPDIR"
+              ${config.packages.cognee}/bin/python -I ${./backend}/test-dual-listener.py -v
+              touch "$out"
+            '';
       };
 
       flake.lib.mkHermesPlugin = pythonPackages: pythonPackages.callPackage ./hermes-plugin.nix { };

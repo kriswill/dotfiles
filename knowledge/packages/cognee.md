@@ -41,7 +41,7 @@ dataset access. Above 128 KiB the preview offers a full-text download.
 **Administration → Manage Users** is the instance's account administration:
 create users, grant or remove superuser access, deactivate, set passwords,
 issue and revoke API keys, edit per-dataset access, assign tenants and roles,
-and delete. Its [admin router](../../flakes/cognee/admin_users.py) requires a
+and delete. Its [admin router](../../flakes/cognee/backend/admin_users.py) requires a
 superuser's dashboard session cookie on every route, even if the service
 allows anonymous access elsewhere, and refuses API keys and bearer tokens.
 Changes also need a header only the dashboard sends, so another site cannot

@@ -216,11 +216,19 @@ To work on a feature with editor tooling, unpack `cognee-frontend`, apply
 the patches and seams, copy `dashboard/*/` over it and run `npm ci`; then
 `npx jest`, `npx tsc --noEmit` and `npx eslint` work on the feature's files.
 
-The backend half of Manage Users is `admin_users.py`, installed into the
+Python that runs inside the Cognee server lives in `backend/`, apart from the
+Nix files that define this flake. Nothing there is run by hand:
+`admin_users.py` is installed into the package, `dual-listener.py` is the
+service's launcher when the capacity proxy is on, and the `test-*.py` files
+are their tests.
+
+The backend half of Manage Users is `backend/admin_users.py`, installed into the
 Cognee package by `package.nix` and mounted with one `--replace-fail` edit to
 `cognee/api/client.py`. Every route requires a superuser's dashboard session
 cookie; API keys and bearer tokens are refused. `checks.cognee-admin-users`
-runs `test-admin-users.py` against the packaged app.
+runs `backend/test-admin-users.py` against the packaged app. `checks.cognee-dual-listener`
+runs `backend/test-dual-listener.py` with the packaged Python and Uvicorn.
+Both run under `nix flake check` from this directory.
 
 ## Updating
 

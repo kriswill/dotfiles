@@ -2,6 +2,11 @@
 
 ## 2026-11-27
 
+- **Update**: [Cognee](cognee.md) keeps the Python that runs inside the
+  backend (admin router, dual listener, their tests) under
+  `flakes/cognee/backend/`, apart from the flake's Nix files. The dual-listener test, which no check
+  ran before, is now `checks.cognee-dual-listener`.
+
 - **Update**: [Cognee](cognee.md) ships the dashboard's API keys, document
   reader and release notes as source overlays with their own tests, like
   Manage Users, in place of three patches. Upstream files are edited only at

@@ -322,7 +322,7 @@ in
               ''}
               exec ${
                 if capacityEnabled then
-                  "${cfg.package}/bin/python -I ${./dual-listener.py} --port ${toString cfg.port} --unix ${proxy.capacityApiSocket}"
+                  "${cfg.package}/bin/python -I ${./backend/dual-listener.py} --port ${toString cfg.port} --unix ${proxy.capacityApiSocket}"
                 else
                   "${cfg.package}/bin/uvicorn cognee.api.client:app --host 127.0.0.1 --port ${toString cfg.port} --workers 1 --timeout-graceful-shutdown 10"
               } \
