@@ -42,7 +42,6 @@
           "nofail"
           "x-systemd.automount" # mount lazily on first access
           "x-systemd.idle-timeout=10min" # unmount when unused
-          "x-systemd.device-timeout=5s"
           "x-systemd.mount-timeout=10s"
         ];
       };
