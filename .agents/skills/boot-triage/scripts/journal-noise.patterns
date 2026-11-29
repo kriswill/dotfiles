@@ -59,6 +59,11 @@ sudo-agent-gate failed: exit code 1
 watchdog: watchdog0: watchdog did not stop!
 # Sessions and on-demand services being torn down during shutdown.
 mm_reap: child terminated by signal 15
+# uwsm forks `systemctl start --wait` on the Hyprland unit at login. On reboot
+# uwsm gets SIGTERM, stops the session target, and logs its child's exit at
+# err: 143 = 128 + SIGTERM. Only 143 is filtered; any other RC is a real
+# session failure. Seen 2026-11-29 (`reboot now` from gen 258).
+(uwsm|xsession)\[[0-9]+\]: PID [0-9]+ exited with RC 143$
 Activation request for 'org\.(bluez|freedesktop\.nm_dispatcher)' failed
 # SSH clients on the LAN reconnect within a second of `reboot` (their
 # sessions were just killed). logind can't start a session scope while the
