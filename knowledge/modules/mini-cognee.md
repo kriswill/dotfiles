@@ -100,7 +100,8 @@ GitHub request is needed. The badge does not install updates.
 installs `okf-cognee-sync` (`okf-cognee-sync.ts` on `bun`) and runs a
 30-minute `launchd.user.agents.okf-cognee-sync` job under `k` to mirror
 committed `HEAD` OKF docs from `knowledge/` into the shared read-only
-`dotfiles-knowledge` dataset (see [decision](../decisions/okf-cognee-read-only-mirror.md)).
+`dotfiles-knowledge` dataset (see [decision](../decisions/okf-cognee-read-only-mirror.md);
+operating notes in [OKF Cognee Sync](okf-cognee-sync.md)).
 It skips `index.md`, `log.md`, and `_okflight/`, exits without HTTP calls when
 the git manifest is unchanged, and starts with a 21-doc pilot (`patterns/`,
 `playbooks/`, `hosts/`, `okf-profile.md`) to keep memory headroom comfortable

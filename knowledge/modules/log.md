@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-29
+
+- **Creation**: [OKF Cognee Sync](okf-cognee-sync.md) gets its own doc for `modules/hosts/mini/okf-cognee-sync.nix` (what a run does, flags, key/state/log paths); [Cognee on mini](mini-cognee.md) and [mini](../hosts/mini.md) link to it.
+
 ## 2026-11-28
 
 - **Update**: [Cognee on mini](mini-cognee.md) splits Cognee storage by

@@ -61,7 +61,8 @@ does not change another host's power policy.
 
 Mini enables [Cognee](../modules/mini-cognee.md) for local agent sessions
 and serves its dashboard and API at `https://mini.home.lan:8443` through
-Caddy.
+Caddy. [OKF Cognee Sync](../modules/okf-cognee-sync.md) mirrors this bundle (the
+21-doc pilot by default) into a read-only Cognee dataset every 30 minutes.
 
 ## Source
 
