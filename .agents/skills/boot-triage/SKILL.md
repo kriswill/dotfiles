@@ -61,6 +61,7 @@ Then:
 | Restart gap > 5 min, or the board stuck on debug code 44 / DRAM LED | DDR5 retraining hang (firmware) | Cold power cycle. Long term: BIOS update or Memory Context Restore |
 | Firmware ~36 s in `systemd-analyze` | DDR5 memory training | Normal for this board |
 | `nixploit.service` ~50 s in `systemd-analyze blame` | A background scan, not on the critical path | Ignore. The critical chain (printed by triage) shows what really gated boot (NetworkManager-wait-online, ~7 s) |
+| Previous boot: `nvidia-drm … Flip event timeout on head 0` plus a `WARNING … __nv_drm_handle_flip_event` trace, within a second of Hyprland exiting at shutdown | A pageflip still pending while the compositor tears down. Seen once in nine boots (2026-11-29) | Ignore when it falls in the shutdown window. Deliberately not filtered: during normal use the same line means a display hang, so investigate (`journalctl -b -1 -k`, Hyprland's log) |
 | Previous boot ends without `Journal stopped` | Crash, hang or power loss | `journalctl -b -1 -n 80`, `journalctl -b -1 -k -p warning`, `/sys/fs/pstore` |
 | switch-review: `glibc changed since boot` | ly's PAM loads the boot-time glibc | Reboot before logging out, or the password is rejected |
 | Emergency mode, or a new generation won't boot | Earlier classes: activation `exit 0`, GRUB initrd read errors, GC'd generations in grub.cfg | docs/bootloader-issues-jun-06.md |

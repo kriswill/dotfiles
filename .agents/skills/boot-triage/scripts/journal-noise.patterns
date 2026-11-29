@@ -60,6 +60,12 @@ watchdog: watchdog0: watchdog did not stop!
 # Sessions and on-demand services being torn down during shutdown.
 mm_reap: child terminated by signal 15
 Activation request for 'org\.(bluez|freedesktop\.nm_dispatcher)' failed
+# SSH clients on the LAN reconnect within a second of `reboot` (their
+# sessions were just killed). logind can't start a session scope while the
+# shutdown transaction is queued, so the login fails and the client drops
+# moments later. Seen 2026-11-29 (gen 258 reboot) and on an earlier boot.
+Failed to start session scope session-[0-9]+\.scope: Resource deadlock avoided
+pam_systemd\(sshd:session\): Varlink call io\.systemd\.Login\.CreateSession failed: io\.systemd\.System$
 # switch-to-configuration re-arms automounts that are mounted at the time.
 automount: Path .* is already a mount point, refusing start
 Failed to set up automount
