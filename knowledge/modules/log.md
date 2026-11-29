@@ -1,5 +1,12 @@
 # Log
 
+## 2026-11-28
+
+- **Update**: [Cognee on mini](mini-cognee.md) splits Cognee storage by
+  component with the installed engine versions in each hourly sample, shows a
+  180-day component table with version changes on `/capacity`, and serves the
+  series at `/capacity/storage.json`.
+
 ## 2026-11-27
 
 - **Update**: [Cognee on mini](mini-cognee.md) adds `okf-cognee-sync` (`modules/hosts/mini/okf-cognee-sync.{nix,ts}`) as a 30-minute user LaunchAgent mirroring committed `knowledge/` OKF pilot docs into the shared read-only `dotfiles-knowledge` Cognee dataset.

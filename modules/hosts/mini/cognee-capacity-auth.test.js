@@ -64,6 +64,12 @@ test('capacity forwards the session only to Cognee auth over a Unix socket', asy
       expect(seen).toEqual([['GET', '/api/v1/auth/me', cookie, null]]);
       expect(await (await request('/capacity', { headers, method: 'HEAD' })).text()).toBe('');
 
+      expect((await request('/capacity/storage.json')).status).toBe(401);
+      const storage = await request('/capacity/storage.json', { headers });
+      expect(storage.headers.get('content-type')).toBe('application/json; charset=utf-8');
+      expect(storage.headers.get('cache-control')).toBe('private, no-store');
+      expect(await storage.json()).toMatchObject({ latest: null, version_changes: [], daily: [] });
+
       result = () => Response.json({ email: 'other@example.test' });
       expect((await request('/capacity', { headers })).status).toBe(403);
       for (const status of [401, 403]) {

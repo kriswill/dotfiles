@@ -154,3 +154,75 @@ test('latency uses distinct exporter hours and pauses across a zero-call hour', 
   expect(recall.match(/M/g)).toHaveLength(2);
   expect(recall).not.toContain('L');
 });
+
+const M = 2 ** 20;
+const versions = { cognee: '1.6.11', lancedb: '0.39.0', sqlite: '3.54.0' };
+const stored = (t, components, overrides = {}) => service(t, {
+  components, components_schema: 1, versions,
+  store_bytes: Object.values(components).reduce((a, b) => a + b, 0), ...overrides,
+});
+
+test('storage components keep their own daily series, and upgrades are marked', () => {
+  const day = Math.floor(now / DAY) * DAY;
+  const readings = [
+    stored(day - 3 * DAY, { lancedb: 200 * M, ladybug: 180 * M, logs: 10 * M }),
+    stored(day - 2 * DAY, { lancedb: 210 * M, ladybug: 181 * M, logs: 11 * M }),
+    stored(day - DAY, { lancedb: 220 * M, ladybug: 184 * M, 'other.duckdb': 4 * M },
+      { versions: { ...versions, cognee: '1.7.0', kuzu: '0.11.0' } }),
+  ];
+  const html = page(readings.map(s => sample(s.sampled, { service: s })), day - DAY);
+  const section = html.match(/<section id="storage-components"[\s\S]*?<\/section>/)[0];
+  expect(html.indexOf('Growth trends')).toBeLessThan(html.indexOf('Storage by component'));
+  expect(section).toContain('Change since 2026-11-24');
+  expect(section).toContain('LanceDB vectors and metadata</th><td>220 MiB</td><td>53.9%</td><td>+20 MiB</td>');
+  expect(section).toContain('Unclassified .duckdb files <small>· new 2026-11-26</small></th><td>4 MiB</td>');
+  expect(section).toContain('Logs <small>· last seen 2026-11-25</small></th><td>—</td><td>—</td><td>—</td>');
+  expect(section).toContain('Total</th><td>408 MiB</td><td>100%</td><td>+18 MiB</td>');
+  expect(section).toContain('Cognee 1.7.0 · LanceDB 0.39.0 · SQLite 3.54.0 · Kuzu 0.11.0');
+  expect(section).toContain('<li>2026-11-26 · Cognee 1.6.11 → 1.7.0; Kuzu 0.11.0 added</li>');
+  expect(section.match(/class="mark"/g)).toHaveLength(5);
+});
+
+test('sizes from an older component definition are not compared with the current one', () => {
+  const day = Math.floor(now / DAY) * DAY;
+  const readings = [
+    stored(day - 2 * DAY, { lancedb: 500 * M }),
+    stored(day - DAY, { lancedb: 200 * M, ladybug: 300 * M }, { components_schema: 2 }),
+  ];
+  const section = page(readings.map(s => sample(s.sampled, { service: s })), day - DAY)
+    .match(/<section id="storage-components"[\s\S]*?<\/section>/)[0];
+  expect(section).toContain('LanceDB vectors and metadata</th><td>200 MiB</td><td>40%</td><td>—</td>');
+  expect(section).toContain('component definitions 1 → 2 (earlier sizes are not compared)');
+  expect(page([sample()], now)).toContain('No component readings yet');
+});
+
+test('publisher validates component and version fields and keeps a long daily storage series', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cognee-capacity-test-'));
+  try {
+    const history = join(dir, 'history.sqlite'), output = join(dir, 'history.json');
+    const t = Math.floor(Date.now() / 1000) - 60;
+    const old = t - 60 * DAY;
+    const db = new Database(history);
+    db.run('CREATE TABLE samples (hour INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
+    const insert = db.query('INSERT INTO samples VALUES (?, ?)');
+    insert.run(1, JSON.stringify(sample(t - 200 * DAY, { service: stored(t - 200 * DAY, { lancedb: 1 }) })));
+    insert.run(2, JSON.stringify(sample(old, { service: stored(old, { lancedb: 100 * M }) })));
+    insert.run(3, JSON.stringify(sample(t, { service: stored(t, {
+      lancedb: 200 * M, 'other.duckdb': M, 'Private Name': 5, '../etc': 6, ladybug: '7', wal: -1,
+    }, { versions: { ...versions, 'bad key': '1.0', fastembed: '<script>', kuzu: 11 }, components_schema: 'two', store_bytes: 201 * M }) })));
+    db.close();
+
+    const run = Bun.spawnSync([process.execPath, join(import.meta.dir, 'cognee-capacity-page.js'), 'publish', output, history], { cwd: dir });
+    expect(run.exitCode).toBe(0);
+    const clean = { components: { lancedb: 200 * M, 'other.duckdb': M }, versions };
+    const [latest] = JSON.parse(readFileSync(output, 'utf8'));
+    expect(latest.service).toMatchObject(clean);
+    expect(latest.service.components_schema).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(dir, 'storage.json'), 'utf8'))).toEqual([
+      { t: old, store_bytes: 100 * M, components: { lancedb: 100 * M }, components_schema: 1, versions },
+      { t, store_bytes: 201 * M, ...clean },
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

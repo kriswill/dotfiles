@@ -37,6 +37,22 @@ and dataset counts, and recorded remember/recall activity for the trailing
 hour at `/var/lib/cognee-capacity/latest.json`. It runs as the service user;
 no document text, query, account identifier or API key is exported.
 
+Each sample also splits the state directory's allocated bytes by component
+(`components`) and names the installed engine versions (`versions`: Cognee,
+LanceDB, Lance format, Ladybug, FastEmbed, SQLite). The split is a path
+classifier in [`cognee-capacity.py`](../../modules/hosts/mini/cognee-capacity.py):
+`lancedb`, `ladybug`, `model_cache`, `sqlite`, `wal`, `logs`, `ingest` and
+`other` (directories and strays). The components sum to `store_bytes`, which
+now comes from the same walk instead of `du`. A store format the classifier
+does not know, as an upgrade may bring, gets its own `other.<suffix>` key once
+it holds 1 MiB, so it has a series from its first day; give it a real key and
+label when it appears. Adding a key needs no other change. If an edit moves
+bytes between existing keys, bump `COMPONENTS_SCHEMA`: the page then compares
+only readings taken under the current definition. To record the version of a
+new engine, add its distribution name to `ENGINES` in the exporter and its
+label in the page script. The watchdog stores the exporter's JSON unchanged,
+so none of this needs a change in the Hermes profile.
+
 The forecast uses up to 28 days of daily medians and needs seven days with
 at least 12 hourly samples each. Warn at 90 days to the disk reserve
 (the larger of 10% or 20 GiB); escalate at 30 days. CPU, memory pressure
@@ -46,7 +62,12 @@ total host outage while it is happening.
 
 Open `/capacity` on mini's existing Cognee HTTPS origin after signing in as the
 human operator. Warnings and disk runway come first, then daily storage and
-hourly operation-duration charts. Chart gaps are not interpolated; open
+hourly operation-duration charts. **Storage by component** lists each
+component's size, share, change and trend from one reading per UTC day over
+up to 180 days, flags components that appeared or disappeared, and lists
+version changes by date. The same series is served as JSON at
+`/capacity/storage.json` (same session cookie and operator allowlist; API keys
+are not accepted). Chart gaps are not interpolated; open
 **Raw measurements** for exact readings and operation counts. Reload the page
 to see the latest readings. Caddy routes `/capacity` and `/capacity/` to Bun
 over a Unix socket, and Bun checks the session over Cognee's API socket.
@@ -58,7 +79,8 @@ clients. On a fresh host, create `/var/lib/cognee-capacity-page/viewer.env`
 (`k:_www`, `0640`) with
 `CAPACITY_VIEWER` set to the operator's Cognee login email. Do not put this
 allowlist or the operator's password in the repository. A separate publisher
-copies the last 28 days of numeric history every five minutes, so the web
+copies the last 28 days of numeric history every five minutes, and the
+180-day daily storage series to `storage.json` beside it, so the web
 process does not need access to Hermes or Cognee databases. Discord delivery
 is not configured.
 

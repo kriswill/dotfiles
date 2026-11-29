@@ -2,12 +2,22 @@
 import { Database } from 'bun:sqlite';
 import { chmodSync, lstatSync, unlinkSync, writeFileSync, renameSync } from 'node:fs';
 import { createConnection } from 'node:net';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 const M = 1024 ** 2;
 const G = 1024 ** 3;
 const OPS = { recall: 'Recall', remember: 'Remember' };
+// Keys come from cognee-capacity.py's classify(); an unlisted key is shown as it arrives.
+const COMPONENTS = {
+  lancedb: 'LanceDB vectors and metadata', ladybug: 'Ladybug graph', model_cache: 'FastEmbed model cache',
+  sqlite: 'SQLite relational and session databases', wal: 'WAL and shared-memory files', logs: 'Logs',
+  ingest: 'Raw and normalized ingest files', other: 'Directories and unclassified files',
+};
+const ENGINES = { cognee: 'Cognee', lancedb: 'LanceDB', pylance: 'Lance format', ladybug: 'Ladybug', kuzu: 'Kuzu', fastembed: 'FastEmbed', sqlite: 'SQLite' };
+const COMPONENT_KEY = /^[a-z][a-z0-9_]{0,23}(?:\.[a-z][a-z0-9_]{0,15})?$/;
+const ENGINE_KEY = /^[a-z][a-z0-9_-]{0,31}$/;
+const VERSION = /^[0-9][0-9A-Za-z.+-]{0,31}$/;
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const nonnegative = x => Number.isFinite(x) && x >= 0;
 const count = x => Number.isSafeInteger(x) && x >= 0;
@@ -32,6 +42,48 @@ function numericFields(source, keys, valid) {
   return Object.fromEntries(keys.filter(key => valid(source[key])).map(key => [key, source[key]]));
 }
 
+function entries(source, limit, valid) {
+  if (!record(source)) return null;
+  const kept = Object.entries(source).filter(([key, value]) => valid(key, value)).slice(0, limit);
+  return kept.length ? Object.fromEntries(kept) : null;
+}
+
+function publicService(s, t) {
+  if (!count(s?.sampled) || s.sampled > t) return null;
+  const service = { sampled: s.sampled, ...numericFields(s, ['store_bytes', 'data', 'datasets', 'components_schema'], count) };
+  const components = entries(s.components, 32, (key, value) => COMPONENT_KEY.test(key) && count(value));
+  if (components) service.components = components;
+  const versions = entries(s.versions, 16, (key, value) => ENGINE_KEY.test(key) && typeof value === 'string' && VERSION.test(value));
+  if (versions) service.versions = versions;
+  if (record(s.ops_hour)) {
+    const ops = service.ops_hour = {};
+    for (const op of Object.keys(OPS)) {
+      if (!Object.hasOwn(s.ops_hour, op)) continue;
+      const x = s.ops_hour[op];
+      // A malformed reading is unknown, not evidence of zero calls.
+      ops[op] = record(x) ? {
+        ...numericFields(x, ['calls', 'failed'], count),
+        ...numericFields(x, ['mean_s'], y => y === null || nonnegative(y)),
+      } : {};
+    }
+  }
+  return service;
+}
+
+// One storage reading per UTC day of the exporter's own clock, oldest first.
+export function dailyStorage(services) {
+  const days = new Map();
+  for (const s of services) {
+    if (!s || !(s.components || count(s.store_bytes))) continue;
+    const day = Math.floor(s.sampled / DAY);
+    if (!days.has(day) || s.sampled > days.get(day).t) {
+      const { sampled: t, store_bytes, components, components_schema, versions } = s;
+      days.set(day, JSON.parse(JSON.stringify({ t, store_bytes, components, components_schema, versions })));
+    }
+  }
+  return [...days.values()].sort((a, b) => a.t - b.t);
+}
+
 function publicSample(row, now) {
   const t = row?.t;
   if (!count(t) || t < now - 28 * DAY || t > now) return null;
@@ -46,22 +98,8 @@ function publicSample(row, now) {
   if (count(f?.days) && Number.isFinite(f.rate) && (f.eta === null || nonnegative(f.eta))) {
     snapshot.forecast = { days: f.days, rate: f.rate, eta: f.eta };
   }
-  const s = row.service;
-  if (count(s?.sampled) && s.sampled <= t) {
-    snapshot.service = { sampled: s.sampled, ...numericFields(s, ['store_bytes', 'data', 'datasets'], count) };
-    if (record(s.ops_hour)) {
-      const ops = snapshot.service.ops_hour = {};
-      for (const op of Object.keys(OPS)) {
-        if (!Object.hasOwn(s.ops_hour, op)) continue;
-        const x = s.ops_hour[op];
-        // A malformed reading is unknown, not evidence of zero calls.
-        ops[op] = record(x) ? {
-          ...numericFields(x, ['calls', 'failed'], count),
-          ...numericFields(x, ['mean_s'], y => y === null || nonnegative(y)),
-        } : {};
-      }
-    }
-  }
+  const service = publicService(row.service, t);
+  if (service) snapshot.service = service;
   if (Array.isArray(row.warnings)) {
     const warnings = row.warnings.filter(w => typeof w === 'string' &&
       (WATCHDOG_WARNINGS.has(w) || DISK_WARNING.exec(w)?.[0] === w));
@@ -93,6 +131,7 @@ const css = `
   .runway{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.35rem;align-items:center}.runway p{margin-top:.35rem}.runway-value{font-size:clamp(1.2rem,3vw,1.55rem);font-weight:650;line-height:1.25;letter-spacing:-.025em}section.runway{margin-top:.85rem}.rail{height:.8rem;border-radius:1rem;overflow:hidden;background:#36343d;display:flex;margin-block:.65rem}.rail .used{background:#6b558d}.rail .reserve{background:#ae814d;margin-left:auto}.legend{display:flex;flex-wrap:wrap;gap:.35rem 1.2rem;font-size:.81rem}.swatch{display:inline-block;width:.55rem;height:.55rem;border-radius:2px;margin-right:.35rem;background:#ae814d}
   .section-head{margin-bottom:.55rem}.section-head p,figcaption{font-size:.86rem;color:var(--muted)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem 1rem;flex-wrap:wrap}.chart-head strong,dd,td,.runway-value{font-variant-numeric:tabular-nums}.chart-head strong{color:var(--accent)}figure svg{display:block;width:100%;height:5.2rem;margin-top:.65rem;overflow:visible}.axis{stroke:var(--line);vector-effect:non-scaling-stroke}.series{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.point{stroke:var(--accent);stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}.chart-labels{display:flex;justify-content:space-between;gap:.5rem;line-height:1.35}.chart-labels span:last-child{text-align:right}.chart-empty{display:flex;min-height:6.3rem;align-items:center;font-size:.9rem;color:var(--muted)}
   .measurements summary{cursor:pointer;min-height:44px;padding:.65rem 0;font-weight:600}.measurements[open] summary{border-bottom:1px solid var(--line);margin-bottom:.85rem}.raw h3{margin-bottom:.4rem}.raw .pair{gap:1rem 2rem}.raw-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.8rem;font-size:.89rem}.raw-fields dt,.raw-fields dd{border-bottom:1px solid var(--line);padding:.33rem 0}.raw-fields dt{color:var(--muted)}.raw-fields dd{text-align:right}.raw h3.table-heading{margin-top:1rem}.scroll{overflow:auto;max-width:100%}table{width:100%;border-collapse:collapse;text-align:right;font-size:.89rem}th,td{padding:.4rem .5rem;white-space:nowrap;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--muted)}th:first-child,td:first-child{text-align:left;padding-left:0}tr:last-child>*{border-bottom:0}
+  .spark{display:block;width:7.5rem;height:1.5rem;margin-left:auto;overflow:visible}.mark{stroke:var(--warn);stroke-width:1;vector-effect:non-scaling-stroke}.notes{font-size:.86rem;color:var(--muted);margin-top:.8rem}.notes ul{margin:.25rem 0 0;padding-inline-start:1.15rem}
   footer{color:var(--muted);font-size:.83rem;padding-block:1rem 1.5rem;margin-top:.6rem}@media(max-width:43rem){.pair,.runway{grid-template-columns:minmax(0,1fr)}.runway{gap:.75rem}.title{margin-top:1.2rem}}`;
 
 function shell(content, sampleTime) {
@@ -177,6 +216,88 @@ function trendData(rows, r) {
   };
 }
 
+const dateLabel = t => iso(t).slice(0, 10);
+const delta = x => Math.abs(x) < .05 * M ? 'no change' : `${x < 0 ? '−' : '+'}${mib(Math.abs(x))}`;
+const componentLabel = key => COMPONENTS[key] ?? (key.startsWith('other.') ? `Unclassified .${key.slice(6)} files` : key);
+const engineLabel = key => ENGINES[key] ?? key;
+
+// Engine and classifier changes between consecutive readings that carry them.
+function versionChanges(series) {
+  const found = [];
+  let engines = null, schema = null;
+  for (const x of series) {
+    const changes = [];
+    if (x.versions) {
+      if (engines) {
+        for (const key of new Set([...Object.keys(engines), ...Object.keys(x.versions)])) {
+          if (engines[key] !== x.versions[key]) changes.push({ key, from: engines[key] ?? null, to: x.versions[key] ?? null });
+        }
+      }
+      engines = x.versions;
+    }
+    if (count(x.components_schema)) {
+      if (schema !== null && schema !== x.components_schema) changes.push({ key: 'components_schema', from: String(schema), to: String(x.components_schema) });
+      schema = x.components_schema;
+    }
+    if (changes.length) found.push({ t: x.t, changes });
+  }
+  return found;
+}
+
+export function storageApi(series) {
+  const keys = [...new Set(series.flatMap(x => Object.keys(x.components ?? {})))].sort();
+  return {
+    unit: 'bytes allocated on disk',
+    labels: { components: Object.fromEntries(keys.map(key => [key, componentLabel(key)])), versions: ENGINES },
+    latest: series.findLast(x => x.components) ?? null,
+    version_changes: versionChanges(series),
+    daily: series,
+  };
+}
+
+function spark(points, t0, t1, marks) {
+  const max = Math.max(...points.map(p => p.y));
+  const x = t => (t1 > t0 ? 2 + 116 * (t - t0) / (t1 - t0) : 118).toFixed(1);
+  const y = p => (max > 0 ? 22 - 20 * p.y / max : 22).toFixed(1);
+  const gap = (p, q) => !q || Math.floor(p.t / DAY) - Math.floor(q.t / DAY) > 1;
+  const line = points.map((p, i) => `${gap(p, points[i - 1]) ? 'M' : 'L'}${x(p.t)} ${y(p)}`).join(' ');
+  const dots = points.filter((p, i) => gap(p, points[i - 1]) && (!points[i + 1] || gap(points[i + 1], p)));
+  return `<svg class="spark" viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true">${marks.map(t => `<path class="mark" d="M${x(t)} 0V24"/>`).join('')}<path class="series" d="${line}"/>${dots.map(p => `<path class="point" d="M${x(p.t)} ${y(p)}h.01"/>`).join('')}</svg>`;
+}
+
+function storageBreakdown(series) {
+  const head = note => `<section id="storage-components"><div class="section-head"><h2>Storage by component</h2><p>${note}</p></div>`;
+  const latest = series.findLast(x => x.components);
+  if (!latest) return `${head('Allocated size on disk per store')}<p class="panel muted">No component readings yet. The hourly exporter publishes them after the next rebuild.</p></section>`;
+  // Sizes under another classifier version describe different components.
+  const comparable = series.filter(x => x.components && x.components_schema === latest.components_schema);
+  const first = comparable[0];
+  const day = t => Math.floor(t / DAY);
+  const sum = x => Object.values(x.components).reduce((a, b) => a + b, 0);
+  const total = sum(latest);
+  const changes = versionChanges(series);
+  const marks = changes.map(c => c.t).filter(t => t >= first.t && t <= latest.t);
+  const keys = [...new Set(comparable.flatMap(x => Object.keys(x.components)))]
+    .sort((a, b) => (latest.components[b] ?? -1) - (latest.components[a] ?? -1));
+  const row = (label, status, current, points) => `<tr><th scope="row">${label}${status ? ` <small>· ${status}</small>` : ''}</th><td>${mib(current)}</td><td>${num(current / total * 100, '%')}</td><td>${Number.isFinite(current) && points.length > 1 ? delta(current - points[0].y) : '—'}</td><td>${spark(points, first.t, latest.t, marks)}</td></tr>`;
+  const body = keys.map(key => {
+    const points = comparable.filter(x => Object.hasOwn(x.components, key)).map(x => ({ t: x.t, y: x.components[key] }));
+    const current = latest.components[key];
+    const status = current === undefined ? `last seen ${dateLabel(points.at(-1).t)}`
+      : day(points[0].t) > day(first.t) ? `new ${dateLabel(points[0].t)}` : '';
+    return row(esc(componentLabel(key)), status, current, points);
+  }).join('') + row('Total', '', total, comparable.map(x => ({ t: x.t, y: sum(x) })));
+  const engines = series.findLast(x => x.versions)?.versions;
+  const change = c => c.key === 'components_schema' ? `component definitions ${c.from} → ${c.to} (earlier sizes are not compared)`
+    : c.from === null ? `${esc(engineLabel(c.key))} ${esc(c.to)} added`
+    : c.to === null ? `${esc(engineLabel(c.key))} ${esc(c.from)} removed`
+    : `${esc(engineLabel(c.key))} ${esc(c.from)} → ${esc(c.to)}`;
+  return `${head(`Up to 180 days · last reading per UTC day · allocated size on disk${marks.length ? ' · vertical marks are version changes' : ''}`)}<div class="panel">
+    ${table('Storage by component', ['Component', 'Allocated', 'Share', `Change since ${dateLabel(first.t)}`, 'Trend'], body)}
+    <div class="notes">${engines ? `<p>Installed at the last reading: ${Object.entries(engines).map(([key, v]) => `${esc(engineLabel(key))} ${esc(v)}`).join(' · ')}</p>` : ''}
+    ${changes.length ? `<p>Version changes</p><ul>${changes.toReversed().map(c => `<li>${dateLabel(c.t)} · ${c.changes.map(change).join('; ')}</li>`).join('')}</ul>` : '<p>No version changes recorded in this window.</p>'}</div></div></section>`;
+}
+
 const list = fields => `<dl class="raw-fields">${fields.map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join('')}</dl>`;
 const table = (name, columns, body) => `<div class="scroll" tabindex="0" role="region" aria-label="${name}"><table><thead><tr>${columns.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 
@@ -198,18 +319,18 @@ function raw(r, s, hostDays, serviceDays) {
     <h3 class="table-heading">Daily history</h3>${table('Daily history', ['UTC date', 'Host free', 'Cognee state', 'Documents', 'API RSS'], daily)}</div></details></section>`;
 }
 
-export function page(rows, now = Date.now() / 1000) {
+export function page(rows, now = Date.now() / 1000, storage = dailyStorage(rows.map(row => row?.service))) {
   const r = rows.at(-1);
   if (!r) return shell('<section class="panel"><h2>Waiting for the first capacity sample</h2><p class="muted">The hourly watch has not published any readings yet.</p></section>');
   const stale = now - r.t > 2 * HOUR;
   const s = Number.isFinite(r.service?.sampled) && now - r.service.sampled <= 2 * HOUR ? r.service : null;
   const { hostDays, serviceDays, hostFree, serviceStorage, duration } = trendData(rows, r);
-  const dateLabel = t => iso(t).slice(0, 10);
   const hourLabel = t => `${iso(t).slice(5, 10)} ${iso(t).slice(11, 16)} UTC`;
   return shell(`${attention(stale, r.warnings ?? [], s, Array.isArray(r.warnings))}${runway(r, stale)}
     <section><div class="section-head"><h2>Growth trends</h2><p>Up to 28 days · each source’s last reading per UTC day · gaps are not interpolated</p></div><div class="pair">
     ${plot({ id: 'host-free', title: 'Host free space', points: hostFree, cadence: DAY, format: gib, current: r.free, label: dateLabel })}
     ${plot({ id: 'cognee-state', title: 'Cognee storage', points: serviceStorage, cadence: DAY, format: mib, current: s?.store_bytes, label: dateLabel })}</div></section>
+    ${storageBreakdown(storage)}
     <section><div class="section-head"><h2>Performance trends</h2><p>Up to 48 hours · mean duration of recorded operations, not total HTTP traffic · gaps mean no duration was recorded</p></div><div class="pair">
     ${Object.entries(OPS).map(([op, label]) => plot({ id: `${op}-latency`, title: `${label} latency`, points: duration(op), cadence: HOUR,
       format: seconds, kind: 'duration', current: s?.ops_hour?.[op]?.calls > 0 ? s.ops_hour[op].mean_s : null, label: hourLabel })).join('')}</div></section>
@@ -238,24 +359,29 @@ async function prepareListener(path) {
 }
 
 const [mode,file,arg,apiSocket]=Bun.argv.slice(2);
+const storagePath = file && join(dirname(file), 'storage.json');
 if(mode==='publish'){
   const db = new Database(arg, { readonly: true });
   const now = Date.now() / 1000;
-  const rows = [];
+  const rows = [], services = [];
   try {
-    for (const { payload } of db.query('select payload from samples order by hour desc limit 672').all()) {
+    // The watchdog retains 180 days; the page keeps 28 and the storage series one reading a day.
+    for (const { payload } of db.query('select payload from samples order by hour desc limit 4400').all()) {
       let row;
       try { row = JSON.parse(payload); } catch { continue; }
       const snapshot = publicSample(row, now);
       if (snapshot) rows.push(snapshot);
+      if (count(row?.t) && row.t <= now && row.t >= now - 180 * DAY) services.push(publicService(row.service, row.t));
     }
   } finally {
     db.close();
   }
   rows.sort((a, b) => a.t - b.t);
-  const tmp = `${file}.${crypto.randomUUID()}`;
-  writeFileSync(tmp, JSON.stringify(rows), { mode: 0o644, flag: 'wx' });
-  renameSync(tmp, file);
+  for (const [path, data] of [[file, rows], [storagePath, dailyStorage(services)]]) {
+    const tmp = `${path}.${crypto.randomUUID()}`;
+    writeFileSync(tmp, JSON.stringify(data), { mode: 0o644, flag: 'wx' });
+    renameSync(tmp, path);
+  }
 }else if(mode==='serve'){
   if (![arg, apiSocket].every(path => path?.startsWith('/') && path.endsWith('.sock') && Buffer.byteLength(path) < 104) || arg === apiSocket) {
     throw new Error('Capacity requires two distinct absolute Unix socket paths.');
@@ -263,7 +389,9 @@ if(mode==='publish'){
   await prepareListener(arg);
   const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",'X-Content-Type-Options':'nosniff'};
   Bun.serve({unix: arg,async fetch(req){
-    if(!['/capacity','/capacity/'].includes(new URL(req.url).pathname))return new Response(null,{status:404});
+    const path = new URL(req.url).pathname;
+    const api = path === '/capacity/storage.json';
+    if(!api&&!['/capacity','/capacity/'].includes(path))return new Response(null,{status:404});
     if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405});
     const cookie=req.headers.get('cookie');const login=()=>new Response('<a href="/local-login">Sign in to Cognee</a>, then return to /capacity.',{headers,status:401});if(!cookie)return login();
     try {
@@ -279,7 +407,16 @@ if(mode==='publish'){
     } catch {
       return new Response('Authentication service unavailable.', { status: 503, headers });
     }
-    try{return new Response(page(await Bun.file(file).json()),{headers});}catch{return new Response(page([]),{headers,status:503});}
+    try {
+      const rows = await Bun.file(file).json();
+      // Until the publisher has written the long series, fall back to the 28-day history.
+      const storage = await Bun.file(storagePath).json().catch(() => dailyStorage(rows.map(row => row?.service)));
+      if (api) return Response.json(storageApi(storage), { headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } });
+      return new Response(page(rows, undefined, storage), { headers });
+    } catch {
+      return api ? Response.json({ error: 'Capacity history unavailable.' }, { status: 503, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } })
+        : new Response(page([]), { headers, status: 503 });
+    }
   }});
   chmodSync(arg, 0o666);
 }

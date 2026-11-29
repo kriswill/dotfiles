@@ -1,6 +1,11 @@
 {
   configurations.darwin.mini.module =
-    { config, lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       sopsFile = ./cognee-secrets.yaml;
       haveSecrets = builtins.pathExists sopsFile;
@@ -21,7 +26,12 @@
       '';
       launchd.daemons.cognee-capacity-publish = {
         command = "${page} publish ${pageDir}/history.json ${history}";
-        serviceConfig = { UserName = "k"; RunAtLoad = true; StartInterval = 300; ProcessType = "Background"; };
+        serviceConfig = {
+          UserName = "k";
+          RunAtLoad = true;
+          StartInterval = 300;
+          ProcessType = "Background";
+        };
       };
       launchd.daemons.cognee-capacity-web = {
         command = "${pkgs.bun}/bin/bun --env-file=${pageDir}/viewer.env ${./cognee-capacity-page.js} serve ${pageDir}/history.json ${pageSocket} ${config.services.cognee.https.capacityApiSocket}";
@@ -33,7 +43,8 @@
         };
       };
       launchd.daemons.cognee-capacity = {
-        command = "${pkgs.python3}/bin/python3 -I ${./cognee-capacity.py} ${config.services.cognee.stateDirectory} ${capacityDir}/latest.json";
+        # The packaged interpreter, so the sample can name the installed engine versions.
+        command = "${config.services.cognee.package}/bin/python -I ${./cognee-capacity.py} ${config.services.cognee.stateDirectory} ${capacityDir}/latest.json";
         serviceConfig = {
           UserName = "_cognee";
           GroupName = "_cognee";

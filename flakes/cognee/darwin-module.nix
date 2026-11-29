@@ -79,7 +79,7 @@ let
         @register path /api/v1/auth/register /api/v1/auth/register/
         respond @register 404
         ${lib.optionalString capacityEnabled ''
-          @capacity path /capacity /capacity/
+          @capacity path /capacity /capacity/ /capacity/storage.json
           handle @capacity {
             reverse_proxy unix/${proxy.capacitySocket}
           }
