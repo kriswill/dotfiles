@@ -89,6 +89,9 @@
     # A second, key-only sshd on port 2122, independent of Remote Login
     # (modules/darwin/agent-remote.nix).
     services.agent-remote.enable = true;
+    # The dotfiles project's Cognee memory key for Claude Code sessions in
+    # this checkout (modules/darwin/dotfiles-cognee.nix).
+    programs.dotfiles-cognee.enable = true;
     # Generation 289 reduced ai-usage's launch handshake from 62s to 0.49s.
     # Keep this scheduling policy local to k.
     launchd.user.agents.ai-usage.serviceConfig.ProcessType = lib.mkForce "Standard";

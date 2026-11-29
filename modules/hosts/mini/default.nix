@@ -1,11 +1,25 @@
 # mini - my personal mac mini M1, 16GB RAM
-{ config, lib, ... }:
+{
+  config,
+  inputs,
+  lib,
+  ...
+}:
 {
   configurations.darwin.mini.module = {
     imports = (builtins.attrValues config.flake.modules.darwin) ++ [
+      inputs.cognee.darwinModules.clientTrust
       (
         { pkgs, ... }:
         {
+          # mini serves Cognee, but its own clients (the cognee-memory plugin in
+          # this checkout) reach it at https://mini.home.lan:8443 like every other
+          # host, so mini trusts its Caddy root too.
+          services.cognee.clientTrust = {
+            enable = true;
+            certificateFile = "${pkgs.callPackage ../../../lib/cognee-root-ca.nix { }}";
+          };
+
           # Host-specific user-level packages (always-on baseline lives in
           # modules/darwin/user-packages.nix). No podman stack on mini.
           users.users.k.packages = builtins.attrValues {
@@ -50,6 +64,10 @@
     # The AI-usage collector + shared SOPS-backed GCP billing config behind Herdr's sidebar panel.
     services.ai-usage.enable = true;
     services.ai-usage.gcpBilling.enable = true;
+
+    # The dotfiles project's Cognee memory key for Claude Code sessions in
+    # this checkout (modules/darwin/dotfiles-cognee.nix).
+    programs.dotfiles-cognee.enable = true;
 
     nixpkgs.hostPlatform = "aarch64-darwin";
     nixpkgs.overlays = builtins.attrValues config.flake.overlays;

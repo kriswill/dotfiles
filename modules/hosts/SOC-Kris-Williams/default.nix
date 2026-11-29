@@ -1,12 +1,20 @@
 # SOC-Kris-Williams - my work Apple M2 Pro, 32GB RAM
 # hostname enforced by IT
-{ config, ... }:
+{ config, inputs, ... }:
 {
   configurations.darwin.SOC-Kris-Williams.module = {
     imports = (builtins.attrValues config.flake.modules.darwin) ++ [
+      inputs.cognee.darwinModules.clientTrust
       (
         { pkgs, ... }:
         {
+          # Mini's Cognee root CA, as on k: the cognee-memory plugin in this
+          # checkout reaches https://mini.home.lan:8443 (on the home LAN only).
+          services.cognee.clientTrust = {
+            enable = true;
+            certificateFile = "${pkgs.callPackage ../../../lib/cognee-root-ca.nix { }}";
+          };
+
           # Host-specific user-level packages (always-on baseline lives in
           # modules/darwin/user-packages.nix).
           users.users.k.packages = builtins.attrValues {
@@ -62,6 +70,10 @@
     # The AI-usage collector + shared SOPS-backed GCP billing config behind Herdr's sidebar panel.
     services.ai-usage.enable = true;
     services.ai-usage.gcpBilling.enable = true;
+
+    # The dotfiles project's Cognee memory key for Claude Code sessions in
+    # this checkout (modules/darwin/dotfiles-cognee.nix).
+    programs.dotfiles-cognee.enable = true;
 
     nixpkgs.hostPlatform = "aarch64-darwin";
     nixpkgs.overlays = builtins.attrValues config.flake.overlays;

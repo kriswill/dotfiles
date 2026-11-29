@@ -99,8 +99,9 @@ GitHub request is needed. The badge does not install updates.
 [`modules/hosts/mini/okf-cognee-sync.nix`](../../modules/hosts/mini/okf-cognee-sync.nix)
 installs `okf-cognee-sync` (`okf-cognee-sync.ts` on `bun`) and runs a
 30-minute `launchd.user.agents.okf-cognee-sync` job under `k` to mirror
-committed `HEAD` OKF docs from `knowledge/` into the shared read-only
-`dotfiles-knowledge` dataset (see [decision](../decisions/okf-cognee-read-only-mirror.md);
+committed `HEAD` OKF docs from `knowledge/` into the shared
+`dotfiles-knowledge` dataset (read-only for the fleet; Claude Code sessions in
+this checkout also write their memory there, see [Dotfiles Cognee](dotfiles-cognee.md)) (see [decision](../decisions/okf-cognee-read-only-mirror.md);
 operating notes in [OKF Cognee Sync](okf-cognee-sync.md)).
 It skips `index.md`, `log.md`, and `_okflight/`, exits without HTTP calls when
 the git manifest is unchanged, and starts with a 21-doc pilot (`patterns/`,

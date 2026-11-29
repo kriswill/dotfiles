@@ -1,5 +1,11 @@
 # Log
 
+## 2026-11-29
+
+- **Creation**: [Project-Scoped Cognee Memory for the Dotfiles Checkout](dotfiles-cognee-project-memory.md): project-scope plugin instead of the dashboard's user install, writing into `dotfiles-knowledge` as `dotfiles-claude@mini.home.lan` with read/write (1.6.11 can't transfer ownership), the dataset by UUID, and the key from sops per host.
+
+- **Update**: [Mirror OKF Bundle into a Read-Only Cognee Dataset](okf-cognee-read-only-mirror.md): the mirror is no longer read-only for every principal; the dotfiles Claude Code principal writes into it, and the sync now manages only its own items.
+
 ## 2026-11-27
 
 - **Update**: [Ship Cognee Dashboard Features as Source Overlays](cognee-dashboard-source-overlays.md): the API-keys, document-reader and release-notes patches are now overlays too. Records the five kinds of seam, one `upstream.ts` per module directory, no edits to upstream tests, and why the sign-in form and the narrow top bar stay patches.

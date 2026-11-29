@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-29
+
+- **Update**: [k](k.md), [mini](mini.md) and [SOC-Kris-Williams](SOC-Kris-Williams.md) enable `programs.dotfiles-cognee` ([Dotfiles Cognee](../modules/dotfiles-cognee.md)); mini and SOC-Kris-Williams now import Cognee's client trust, as k and [nebula](nebula.md) already did, so the plugin's hooks verify `https://mini.home.lan:8443`.
+
 ## 2026-11-26
 
 - **Update**: [mini](mini.md) activated generation 48 with a larger Cognee

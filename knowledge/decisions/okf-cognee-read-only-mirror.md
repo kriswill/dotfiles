@@ -86,6 +86,15 @@ into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
     unscoped / `auto` recall returned only `mini-hermes` on the probe (default
     writes stay on `mini-hermes`), so Hermes currently needs UUID-scoped recall
     (`60eccd45-bd3c-5328-b532-c8c09bdc236a`) to query `dotfiles-knowledge`.
+- **2026-11-29: no longer read-only for every principal.** Kris chose
+  `dotfiles-knowledge` as the write target for Claude Code sessions in this
+  checkout, so `dotfiles-claude@mini.home.lan` has read and write on it
+  ([Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md)).
+  Ownership stays with `dotfiles-sync`, and the fleet's read-only grants are
+  unchanged. `okf-cognee-sync` used to delete every item that didn't match a
+  committed doc, so it now manages only the items it uploaded, and it pages
+  the listing (the API returns 100 items by default). Session memory now sits
+  beside the curated docs, and recall from this dataset can return either.
 - Weekly OKF gardening (code-vs-doc drift audit and report-only Hermes cron)
   is intentionally deferred to v2 after observing v1's steady-state RAM and
   recall latency on `/capacity`.

@@ -169,4 +169,108 @@ describe('okf-cognee-sync end-to-end against mock Cognee', () => {
       server.stop(true);
     }
   });
+
+  test('leaves items it did not upload alone, and pages the listing', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'okf-cognee-sync-test-'));
+    tempDirs.push(root);
+    const repo = join(root, 'repo');
+    mkdirSync(repo, { recursive: true });
+    git(repo, ['init', '-q']);
+    git(repo, ['config', 'user.email', 'test@example.com']);
+    git(repo, ['config', 'user.name', 'Test']);
+    git(repo, ['config', 'commit.gpgsign', 'false']);
+    writeFile(repo, 'knowledge/hosts/mini.md', '---\ntype: Host\n---\nMini host.\n');
+    writeFile(repo, 'knowledge/hosts/k.md', '---\ntype: Host\n---\nK host.\n');
+    git(repo, ['add', '.']);
+    git(repo, ['commit', '-q', '-m', 'init']);
+
+    const datasetId = randomUUID();
+    const keyFile = join(root, 'key');
+    const stateFile = join(root, 'state.json');
+    writeFileSync(keyFile, 'test-api-key\n', 'utf8');
+
+    // What the dotfiles Claude Code sessions write: no metadata, other
+    // metadata, and a lookalike relpath without the sync's source tag. Over
+    // one listing page (1000) in total, so the sync must page.
+    const serverDocs = new Map<string, Record<string, unknown>>();
+    const foreign = new Set<string>();
+    const addForeign = (item: Record<string, unknown>) => {
+      const id = randomUUID();
+      serverDocs.set(id, { id, ...item });
+      foreign.add(id);
+    };
+    addForeign({ name: 'text_5d41402abc4b2a76b9719d911017c592', extension: 'txt' });
+    addForeign({ name: 'session-notes', extension: 'md', externalMetadata: { source: 'claude-code' } });
+    addForeign({ name: 'hosts__mini', extension: 'md', externalMetadata: { relpath: 'hosts/mini.md' } });
+    for (let i = 0; i < 1000; i++) addForeign({ name: `text_${i}`, extension: 'txt' });
+
+    const offsets: number[] = [];
+    const server = Bun.serve({
+      port: 0,
+      async fetch(req) {
+        const url = new URL(req.url);
+        if (req.method === 'GET' && url.pathname === `/api/v1/datasets/${datasetId}/data`) {
+          const limit = Number(url.searchParams.get('limit') ?? '100');
+          const offset = Number(url.searchParams.get('offset') ?? '0');
+          offsets.push(offset);
+          return Response.json([...serverDocs.values()].slice(offset, offset + limit));
+        }
+        if (req.method === 'GET' && url.pathname === '/api/v1/datasets/status') {
+          return Response.json({ [datasetId]: 'DATASET_PROCESSING_COMPLETED' });
+        }
+        if (req.method === 'POST' && url.pathname === '/api/v1/add') {
+          const form = await req.formData();
+          const metaList = JSON.parse(String(form.get('external_metadata') ?? '[]')) as Array<Record<string, string>>;
+          for (const meta of metaList) {
+            const id = randomUUID();
+            serverDocs.set(id, { id, name: meta.relpath.replaceAll('/', '__'), extension: 'md', externalMetadata: meta });
+          }
+          return Response.json({ status: 'ok' });
+        }
+        if (req.method === 'POST' && url.pathname === '/api/v1/cognify') {
+          return Response.json({ [datasetId]: { pipeline_run_id: randomUUID() } });
+        }
+        if (req.method === 'DELETE' && url.pathname.startsWith(`/api/v1/datasets/${datasetId}/data/`)) {
+          serverDocs.delete(url.pathname.slice(`/api/v1/datasets/${datasetId}/data/`.length));
+          return Response.json({ deleted: true });
+        }
+        return Response.json({ detail: 'not found' }, { status: 404 });
+      },
+    });
+
+    try {
+      const baseArgv = [
+        '--repo', repo,
+        '--base-url', `http://127.0.0.1:${server.port}`,
+        '--dataset-id', datasetId,
+        '--key-file', keyFile,
+        '--state-file', stateFile,
+        '--include', 'hosts',
+      ];
+
+      // Seed: both docs uploaded, every foreign item kept, both pages read.
+      expect(await runSync(parseArgs(baseArgv))).toBe(0);
+      expect(offsets).toContain(1000);
+      for (const id of foreign) expect(serverDocs.has(id)).toBe(true);
+      const ours = [...serverDocs.values()].filter((d) => !foreign.has(String(d.id)));
+      expect(new Set(ours.map((d) => (d.externalMetadata as Record<string, string>).relpath))).toEqual(
+        new Set(['hosts/mini.md', 'hosts/k.md']),
+      );
+
+      // Foreign items don't block completeness: the next run is a no-op.
+      offsets.length = 0;
+      expect(await runSync(parseArgs(baseArgv))).toBe(0);
+      expect(offsets).toEqual([]);
+
+      // Removing a doc deletes only the sync's own copy.
+      unlinkSync(join(repo, 'knowledge/hosts/k.md'));
+      git(repo, ['add', '-A']);
+      git(repo, ['commit', '-q', '-m', 'remove k']);
+      expect(await runSync(parseArgs(baseArgv))).toBe(0);
+      for (const id of foreign) expect(serverDocs.has(id)).toBe(true);
+      expect(serverDocs.size).toBe(foreign.size + 1);
+    } finally {
+      server.stop(true);
+    }
+  });
 });

@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+- **Creation**: [Dotfiles Cognee](dotfiles-cognee.md): the cognee-memory Claude Code plugin, enabled for this repo only in `.claude/settings.json`, writing session memory into `dotfiles-knowledge` as `dotfiles-claude@mini.home.lan` (read/write). Its API key is rendered from `modules/hosts/cognee-dotfiles.yaml` to `/run/secrets/rendered/cognee-dotfiles.env` on nebula, k, mini and SOC-Kris-Williams.
+
+- **Update**: [OKF Cognee Sync](okf-cognee-sync.md) manages only the items it uploaded (`source: knowledge/…` metadata, or an id in its state). It used to delete every item in `dotfiles-knowledge` that didn't match a committed doc, which would have erased the Claude Code sessions' memory. It also pages the dataset listing; the API returns 100 items by default.
+
+- **Update**: [Cognee on mini](mini-cognee.md) notes that `dotfiles-knowledge` now also holds the dotfiles Claude Code sessions' memory.
+
 - **Creation**: [OKF Cognee Sync](okf-cognee-sync.md) gets its own doc for `modules/hosts/mini/okf-cognee-sync.nix` (what a run does, flags, key/state/log paths); [Cognee on mini](mini-cognee.md) and [mini](../hosts/mini.md) link to it.
 
 ## 2026-11-28

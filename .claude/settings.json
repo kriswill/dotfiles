@@ -1,0 +1,29 @@
+{
+  "extraKnownMarketplaces": {
+    "cognee": {
+      "source": {
+        "source": "github",
+        "repo": "topoteretes/cognee-integrations"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "cognee-memory@cognee": true
+  },
+  "env": {
+    "COGNEE_ENV_FILE": "/run/secrets/rendered/cognee-dotfiles.env",
+    "COGNEE_CLAUDE_BACKEND": "cloud",
+    "COGNEE_BASE_URL": "https://mini.home.lan:8443",
+    "COGNEE_MANAGED_ENDPOINT": "true",
+    "COGNEE_PLUGIN_IDENTITY": "false",
+    "COGNEE_SHARED_AGENT_MEMORY": "false",
+    "COGNEE_PLUGIN_DATASET": "60eccd45-bd3c-5328-b532-c8c09bdc236a",
+    "COGNEE_PLUGIN_RECALL_MODE": "pinned",
+    "COGNEE_PLUGIN_READ_DATASET_IDS": "[\"60eccd45-bd3c-5328-b532-c8c09bdc236a\"]",
+    "COGNEE_CODE_AUTOINDEX": "off",
+    "COGNEE_DISABLE_AUTO_MEMORY": "false",
+    "COGNEE_STATUSLINE": "false",
+    "COGNEE_PREFER_MEMORY": "false",
+    "COGNEE_AUTO_IMPROVE_EVERY": "0"
+  }
+}

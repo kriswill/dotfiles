@@ -15,9 +15,11 @@ updates.log
 result-*
 *.swp
 *~
-# Ignore local Claude state (settings.local.json, worktrees) but track shared skills
+# Ignore local Claude state (settings.local.json, worktrees) but track shared
+# skills and the project settings (the project-scoped cognee-memory plugin)
 .claude/*
 !.claude/skills
+!.claude/settings.json
 .todos/
 
 # Compiled Neovim spellfile (regenerated from the tracked .add)

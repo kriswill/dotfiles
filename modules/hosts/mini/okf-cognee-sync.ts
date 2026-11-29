@@ -1,7 +1,14 @@
 #!/usr/bin/env bun
 /**
  * Deterministic one-way sync from git HEAD's `knowledge/` OKF bundle into
- * Cognee's shared read-only `dotfiles-knowledge` dataset.
+ * Cognee's shared `dotfiles-knowledge` dataset.
+ *
+ * The dataset is shared: Claude Code sessions in the dotfiles checkout write
+ * their session memory into it too (knowledge/modules/dotfiles-cognee.md).
+ * So the sync manages only the items it uploaded itself, recognised by the
+ * `source: knowledge/<relpath>` external metadata it attaches (or, for an
+ * item listed without metadata, by its id in the local state). Everything
+ * else is left alone: never deleted, never counted against completeness.
  *
  * Reads committed Markdown concept docs via `git ls-tree` / `git show` (never
  * the dirty working tree), skips generated `index.md`, `log.md`, `_okflight/`,
@@ -27,6 +34,8 @@ export const MAX_DOC_BYTES = 128 * 1024;
 const STATUS_POLL_TIMEOUT_MS = 600_000;
 const STATUS_POLL_INTERVAL_MS = 2_000;
 
+/** Page size for the dataset listing (the API's maximum; its default is 100). */
+const LIST_PAGE_SIZE = 1000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/,
@@ -159,7 +168,17 @@ export function manifestDigest(docs: readonly GitDoc[], includes: readonly strin
   return h.digest('hex');
 }
 
-export function indexServerData(items: unknown[]): Record<string, RemoteDocInfo> {
+/**
+ * Index the dataset items this sync owns by relpath. An item is ours when it
+ * carries the metadata addBatch attaches (`source: knowledge/<relpath>`), or
+ * when its id is one the local state recorded (an item listed without that
+ * metadata).
+ * Items written by anyone else (the dotfiles Claude Code sessions) are skipped.
+ */
+export function indexServerData(
+  items: unknown[],
+  knownIds: ReadonlySet<string> = new Set(),
+): Record<string, RemoteDocInfo> {
   const indexed: Record<string, RemoteDocInfo> = {};
   for (const raw of items) {
     if (!raw || typeof raw !== 'object') continue;
@@ -169,6 +188,9 @@ export function indexServerData(items: unknown[]): Record<string, RemoteDocInfo>
     const extMeta = (item.externalMetadata ?? item.external_metadata) as Record<string, unknown> | undefined;
     let relpath = extMeta && typeof extMeta === 'object' ? String(extMeta.relpath ?? '').trim() : '';
     const blobSha = extMeta && typeof extMeta === 'object' ? String(extMeta.git_blob_sha ?? '').trim() : '';
+    const source = extMeta && typeof extMeta === 'object' ? String(extMeta.source ?? '').trim() : '';
+    const ours = knownIds.has(id) || (relpath !== '' && source === `knowledge/${relpath}`);
+    if (!ours) continue;
     if (!relpath) {
       let name = String(item.name ?? '').trim();
       const ext = String(item.extension ?? '').trim().replace(/^\./, '');
@@ -271,12 +293,21 @@ export class CogneeClient {
   }
 
   async listDatasetData(datasetId: string): Promise<unknown[]> {
-    try {
-      const res = await this.requestJson('GET', `/api/v1/datasets/${encodeURIComponent(datasetId)}/data`);
-      return Array.isArray(res) ? res : [];
-    } catch (err) {
-      if (err instanceof Error && err.message.includes('HTTP 404')) return [];
-      throw err;
+    const all: unknown[] = [];
+    for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
+      let res: unknown;
+      try {
+        res = await this.requestJson(
+          'GET',
+          `/api/v1/datasets/${encodeURIComponent(datasetId)}/data?limit=${LIST_PAGE_SIZE}&offset=${offset}`,
+        );
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('HTTP 404')) return all;
+        throw err;
+      }
+      const page = Array.isArray(res) ? res : [];
+      all.push(...page);
+      if (page.length < LIST_PAGE_SIZE) return all;
     }
   }
 
@@ -498,11 +529,13 @@ export async function runSync(opts: SyncOptions): Promise<number> {
   }
 
   const client = new CogneeClient(opts.baseUrl, apiKey);
-  const remote = indexServerData(await client.listDatasetData(datasetId));
   const localDocs = state.docs ?? {};
+  const knownIds = new Set(Object.values(localDocs).map((d) => d.id));
+  const listed = await client.listDatasetData(datasetId);
+  const remote = indexServerData(listed, knownIds);
   const { adds, updates, deletes, unchanged } = planSync(docs, remote, localDocs);
 
-  const summary = `commit=${commit.slice(0, 8)} desired=${docs.length} remote=${Object.keys(remote).length} add=${adds.length} update=${updates.length} delete=${deletes.length} unchanged=${unchanged}`;
+  const summary = `commit=${commit.slice(0, 8)} desired=${docs.length} remote=${Object.keys(remote).length} foreign=${listed.length - Object.keys(remote).length} add=${adds.length} update=${updates.length} delete=${deletes.length} unchanged=${unchanged}`;
   if (opts.status || opts.dryRun) {
     console.log(`okf-cognee-sync: ${summary}`);
     if (opts.dryRun) {
@@ -586,7 +619,7 @@ export async function runSync(opts: SyncOptions): Promise<number> {
     if (outcome !== 'completed') return 1;
   }
 
-  const refreshed = indexServerData(await client.listDatasetData(datasetId));
+  const refreshed = indexServerData(await client.listDatasetData(datasetId), knownIds);
   const uploadedSet = new Set(toUpload.map((d) => d.relpath));
   const syncedDocs: Record<string, { id: string; blobSha: string }> = {};
   for (const doc of docs) {

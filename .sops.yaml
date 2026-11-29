@@ -71,6 +71,18 @@ creation_rules:
       - age:
           - *k
           - *nebula
+  # The dotfiles project's Cognee memory key (dotfiles-claude@mini.home.lan,
+  # read/write on mini's `dotfiles-knowledge`), for Claude Code sessions in this
+  # checkout: every host that works in this repo. Adding a host: its anchor
+  # here + `sops updatekeys` + enable programs.dotfiles-cognee there
+  # (knowledge/modules/dotfiles-cognee.md).
+  - path_regex: ^modules/hosts/cognee-dotfiles\.yaml$
+    key_groups:
+      - age:
+          - *nebula
+          - *k
+          - *mini
+          - *soc
   # Shared Herdr billing reader: k, mini, nebula, and SOC-Kris-Williams.
   - path_regex: ^modules/hosts/ai-usage-gcp\.json$
     key_groups:
