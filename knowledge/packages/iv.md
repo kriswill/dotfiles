@@ -1,7 +1,7 @@
 ---
 type: Nix Package
 title: Iv
-description: 'A command-line image viewer using terminal graphics; links the bitcode-stripped resvg archive bundled with xo/resvg.'
+description: 'A command-line image viewer using terminal graphics; links the bitcode-stripped resvg and blitz archives bundled with xo/resvg and xo/blitz.'
 resource: pkgs/iv.nix
 tags: [package]
 generated: { by: okflight/0.4.0, at: 2026-11-29T13:30:00-08:00 }
@@ -30,6 +30,14 @@ Added per the [add-package playbook](../playbooks/add-package.md).
   that would risk the `vendorHash`. Verified 2026-11-29: Go's markers go to
   zero in all three archives with every member kept, and the nebula build
   renders SVG.
+- xo/blitz hits the same check on macOS. It ships one module per platform
+  (`libblitz/macos-arm64`, `libblitz/linux-amd64`, …). On macos-arm64 it
+  has a single `libblitz.a` with `__LLVM,__bitcode`. On linux-amd64 it has
+  `libblitz0.a` and `libblitz1.a` with no bitcode, which is why nebula built
+  without the strip. `postConfigure` strips every `*.a` in the current
+  platform's blitz module; on Linux that leaves the archives byte-identical.
+  Verified 2026-11-29: mini builds and `iv --version` runs, and the
+  `goModules` output path is unchanged.
 
 ## Source
 

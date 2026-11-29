@@ -4,6 +4,9 @@
 
 - **Creation**: [Hadolint](hadolint.md): TEMPORARY overlay jailbreaking language-docker and spdx so hadolint builds against nixpkgs' GHC 9.12 package set.
 - **Update**: [Iv](iv.md) strips the LLVM bitcode sections from xo/resvg's bundled `libresvg.a` (llvm-objcopy in `postConfigure`), which Go 1.27.4's cgo check otherwise rejects.
+- **Update**: [Iv](iv.md) also strips the archives in xo/blitz's per-platform
+  module, which fixes the aarch64-darwin build (macos-arm64's `libblitz.a`
+  carries bitcode; linux-amd64's archives do not).
 - **Update**: [Cognee](cognee.md) builds its 1.6.11 backend from the pinned
   `kriswill/cognee` fork for the Ladybug graph-writer ownership fix. Frontend,
   Hermes plugin, and other Python dependency pins are unchanged.

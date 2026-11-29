@@ -32,24 +32,33 @@ buildGo127Module rec {
   proxyVendor = true;
   vendorHash = "sha256-Hoxpk/z0as0OlX2F2JjonOvS0Ii3UDvwKVs1FWq2B0c=";
 
-  # xo/resvg links its bundled Rust staticlib through `#cgo LDFLAGS: -L<dir>
-  # -lresvg`, and that archive carries LLVM bitcode (ELF `.llvmbc`, Mach-O
-  # `__LLVM,__bitcode`). Go 1.27.4's cmd/go scans every -L dir named in a #cgo
-  # directive and refuses archives with LTO sections ("disallowed LTO section"),
-  # with no env override. Unpack the module and strip only those sections; the
-  # machine code is untouched, and iv links it statically as before.
+  # xo/resvg and xo/blitz link bundled Rust staticlibs through `#cgo LDFLAGS:
+  # -L<dir> -l<name>`, and those archives can carry LLVM bitcode (ELF
+  # `.llvmbc`, Mach-O `__LLVM,__bitcode`). Go 1.27.4's cmd/go scans every -L
+  # dir named in a #cgo directive and refuses archives with LTO sections
+  # ("disallowed LTO section"), with no env override. Unpack the modules and
+  # strip only those sections (a no-op on an archive without them); the machine
+  # code is untouched, and iv links it statically as before. blitz ships one
+  # module per platform, named macos-<arch>/linux-<arch>: macos-arm64 has a
+  # single libblitz.a with bitcode, linux-amd64 has libblitz0.a and
+  # libblitz1.a without it (stripping those is a byte-identical no-op).
   # postConfigure (not preBuild) so goModules, which inherits preBuild, keeps
   # its vendorHash; it runs after buildGoModule points GOPROXY at goModules.
   postConfigure = ''
-    go mod download github.com/xo/resvg
-    resvgLib="$(go list -m -f '{{.Dir}}' github.com/xo/resvg)/libresvg/$(go env GOOS)_$(go env GOARCH)"
-    chmod -R u+w "$resvgLib"
-    llvm-objcopy ${
-      if stdenv.hostPlatform.isDarwin then
-        "--remove-section=__LLVM,__bitcode --remove-section=__LLVM,__cmdline"
-      else
-        "--remove-section=.llvmbc --remove-section=.llvmcmd"
-    } "$resvgLib/libresvg.a"
+    stripLto() {
+      chmod -R u+w "$(dirname "$1")"
+      llvm-objcopy ${
+        if stdenv.hostPlatform.isDarwin then
+          "--remove-section=__LLVM,__bitcode --remove-section=__LLVM,__cmdline"
+        else
+          "--remove-section=.llvmbc --remove-section=.llvmcmd"
+      } "$1"
+    }
+    goos="$(go env GOOS)" goarch="$(go env GOARCH)"
+    blitzMod="github.com/xo/blitz/libblitz/''${goos/darwin/macos}-$goarch"
+    go mod download github.com/xo/resvg "$blitzMod"
+    stripLto "$(go list -m -f '{{.Dir}}' github.com/xo/resvg)/libresvg/''${goos}_$goarch/libresvg.a"
+    for a in "$(go list -m -f '{{.Dir}}' "$blitzMod")"/*.a; do stripLto "$a"; done
   '';
 
   buildInputs = [
