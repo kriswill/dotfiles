@@ -107,11 +107,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1788181969,
-        "narHash": "sha256-OUB6hPlFBB9FRdZgZXSye4lDOg+fbrqKe8ePv2IM7NY=",
+        "lastModified": 1794862072,
+        "narHash": "sha256-ftyytmVYzl0oUnMTmCBNS7TTMSjqCsHNlnGbswGxYY8=",
         "owner": "cachix",
         "repo": "cachix",
-        "rev": "98093e8eea6c1635ef1337a576fa76f3e8bd4f39",
+        "rev": "8231a10ca573fc5cbdd844d2a2802d6c7765f288",
         "type": "github"
       },
       "original": {

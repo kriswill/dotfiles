@@ -1,5 +1,10 @@
 # Log
 
+## 2026-11-29
+
+- **Creation**: [Hadolint](hadolint.md): TEMPORARY overlay jailbreaking language-docker and spdx so hadolint builds against nixpkgs' GHC 9.12 package set.
+- **Update**: [Iv](iv.md) strips the LLVM bitcode sections from xo/resvg's bundled `libresvg.a` (llvm-objcopy in `postConfigure`), which Go 1.27.4's cgo check otherwise rejects.
+
 ## 2026-11-27
 
 - **Update**: [Cognee](cognee.md) keeps the Python that runs inside the

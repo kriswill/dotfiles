@@ -2,6 +2,8 @@
   lib,
   buildGo127Module,
   fetchFromGitHub,
+  stdenv,
+  llvm,
   pkg-config,
   resvg,
   vips,
@@ -30,6 +32,26 @@ buildGo127Module rec {
   proxyVendor = true;
   vendorHash = "sha256-Hoxpk/z0as0OlX2F2JjonOvS0Ii3UDvwKVs1FWq2B0c=";
 
+  # xo/resvg links its bundled Rust staticlib through `#cgo LDFLAGS: -L<dir>
+  # -lresvg`, and that archive carries LLVM bitcode (ELF `.llvmbc`, Mach-O
+  # `__LLVM,__bitcode`). Go 1.27.4's cmd/go scans every -L dir named in a #cgo
+  # directive and refuses archives with LTO sections ("disallowed LTO section"),
+  # with no env override. Unpack the module and strip only those sections; the
+  # machine code is untouched, and iv links it statically as before.
+  # postConfigure (not preBuild) so goModules, which inherits preBuild, keeps
+  # its vendorHash; it runs after buildGoModule points GOPROXY at goModules.
+  postConfigure = ''
+    go mod download github.com/xo/resvg
+    resvgLib="$(go list -m -f '{{.Dir}}' github.com/xo/resvg)/libresvg/$(go env GOOS)_$(go env GOARCH)"
+    chmod -R u+w "$resvgLib"
+    llvm-objcopy ${
+      if stdenv.hostPlatform.isDarwin then
+        "--remove-section=__LLVM,__bitcode --remove-section=__LLVM,__cmdline"
+      else
+        "--remove-section=.llvmbc --remove-section=.llvmcmd"
+    } "$resvgLib/libresvg.a"
+  '';
+
   buildInputs = [
     zlib
     bzip2
@@ -54,6 +76,7 @@ buildGo127Module rec {
   # env.CGO_LD_FLAGS = "-L ${resvg}/lib -lresvg";
   nativeBuildInputs = [
     pkg-config
+    llvm # llvm-objcopy, see postConfigure
     vips
     makeWrapper
   ];

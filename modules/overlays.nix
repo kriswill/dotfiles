@@ -22,6 +22,7 @@
     flatpak-user = import ../overlays/flatpak-user.nix;
     gh-config = import ../overlays/gh-config.nix;
     gh-op = import ../overlays/gh-op.nix;
+    hadolint = import ../overlays/hadolint.nix; # TEMPORARY, see file header
     helium-config = import ../overlays/helium-config.nix;
     noctalia-config = import ../overlays/noctalia-config.nix;
     nrs = import ../overlays/nrs.nix;
