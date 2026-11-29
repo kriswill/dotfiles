@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Update**: [Dotfiles Cognee](dotfiles-cognee.md) stops capturing tool calls (`COGNEE_CAPTURE_DENY_TOOLS="*"`); session memory keeps prompts and answers only, after captured command output crowded real content out of recall.
+
 - **Creation**: [Dotfiles Cognee](dotfiles-cognee.md): the cognee-memory Claude Code plugin, enabled for this repo only in `.claude/settings.json`, writing session memory into `dotfiles-knowledge` as `dotfiles-claude@mini.home.lan` (read/write). Its API key is rendered from `modules/hosts/cognee-dotfiles.yaml` to `/run/secrets/rendered/cognee-dotfiles.env` on nebula, k, mini and SOC-Kris-Williams.
 
 - **Update**: [OKF Cognee Sync](okf-cognee-sync.md) manages only the items it uploaded (`source: knowledge/…` metadata, or an id in its state). It used to delete every item in `dotfiles-knowledge` that didn't match a committed doc, which would have erased the Claude Code sessions' memory. It also pages the dataset listing; the API returns 100 items by default.

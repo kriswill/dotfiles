@@ -56,6 +56,12 @@ modes) is plain text in the project settings.
   (`COGNEE_PLUGIN_READ_DATASET_IDS`) name the dataset by UUID. A name
   resolves only among datasets the principal owns, and this one belongs to
   `dotfiles-sync`, so a name would create a second dataset.
+- **No tool output.** `COGNEE_CAPTURE_DENY_TOOLS="*"` keeps every tool call
+  (commands, file reads, edits) out of capture. Session memory holds only
+  your prompts and Claude's answers. With tool capture on, raw log dumps
+  and directory listings outranked real knowledge in recall, in a dataset
+  other agents read too. Store findings worth keeping with the plugin's
+  `remember` tool.
 - **Nothing machine-wide.** `COGNEE_DISABLE_AUTO_MEMORY=false` stops the
   plugin turning off `autoMemoryEnabled` in `~/.claude/settings.json`, and
   `COGNEE_STATUSLINE=false` stops it touching the status line there.

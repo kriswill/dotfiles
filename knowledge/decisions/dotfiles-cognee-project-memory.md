@@ -45,6 +45,11 @@ It would also leave a plaintext key on nebula's unencrypted disk.
   `COGNEE_PREFER_MEMORY=false` drops the session-start instruction that
   would rank Cognee above this repo's curated `MEMORY.md`. Recall is still
   injected on every prompt.
+- **Prompts and answers only.** `COGNEE_CAPTURE_DENY_TOOLS="*"` drops every
+  tool trace. In the first recall tests, captured command output (plugin log
+  dumps, `ls` listings) ranked above the real content of every answer and
+  became graph entities other agents would read. Summaries stored with
+  `remember` recalled cleanly.
 - **Write into `dotfiles-knowledge`.** Kris picked the existing OKF mirror
   over a separate dataset, so sessions recall the curated `knowledge/` docs
   and their own lessons from one place. Cognee 1.6.11 can't transfer
