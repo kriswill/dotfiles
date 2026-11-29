@@ -232,9 +232,16 @@ Both run under `nix flake check` from this directory.
 
 ## Updating
 
-Change the Python pin in `pyproject.toml` and run `uv lock`. Update the
-matching dashboard tag and hashes in `frontend.nix` and check its source
-substitutions against the new tag. A failed `--replace-fail`, an overlay
+The Python backend uses the `fix/ladybug-writer-ownership-1.6.11` branch of
+`kriswill/cognee`, pinned to a commit in `pyproject.toml` and `uv.lock`. The
+branch keeps the 1.6.11 package version and fixes duplicate Ladybug writer
+opens after graph-cache eviction. The frontend and Hermes plugin keep their
+separate upstream pins. To update the backend, change `rev` and run `uv lock`;
+remove the Git source override when switching back to a release with the fix.
+
+For a version upgrade, change the Python pin in `pyproject.toml` and run
+`uv lock`. Update the matching dashboard tag and hashes in `frontend.nix` and
+check its source substitutions against the new tag. A failed `--replace-fail`, an overlay
 collision, a type error in an `upstream.ts`, or a failing feature test names
 what moved upstream. Build both packages on Apple Silicon and
 check dashboard access and an authenticated remember and recall. Back up

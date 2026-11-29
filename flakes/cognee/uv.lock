@@ -286,7 +286,7 @@ wheels = [
 [[package]]
 name = "cognee"
 version = "1.6.11"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/kriswill/cognee.git?rev=fba781b0418691125cd57c08d8ef734ec7391198#fba781b0418691125cd57c08d8ef734ec7391198" }
 dependencies = [
     { name = "aiofiles" },
     { name = "aiohttp" },
@@ -342,10 +342,6 @@ dependencies = [
     { name = "uvicorn" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8e/41/0be19a22592dd8f974bd75220b0d2500368502a804686f6eb5a81aebe87c/cognee-1.6.11.tar.gz", hash = "sha256:21057ab36646579e4c8a7fcfba7972410403c3331ec14869cd0acc26268f71f8", size = 43471452, upload-time = "2026-11-26T17:12:13.74Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/34/95/07a550a50903fadb6ff90894586c703908a64a2c9a872d6a8ced9810c0c0/cognee-1.6.11-py3-none-any.whl", hash = "sha256:d182df702670caec98f4ca3e53e78741df8ff6aa3a286f067c9f51295f0b2931", size = 25173607, upload-time = "2026-11-26T17:12:09.226Z" },
-]
 
 [package.optional-dependencies]
 postgres-binary = [
@@ -363,7 +359,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "cognee", extras = ["postgres-binary"], specifier = "==1.6.11" }]
+requires-dist = [{ name = "cognee", extras = ["postgres-binary"], git = "https://github.com/kriswill/cognee.git?rev=fba781b0418691125cd57c08d8ef734ec7391198" }]
 
 [[package]]
 name = "coloredlogs"

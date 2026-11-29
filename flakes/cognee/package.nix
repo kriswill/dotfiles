@@ -25,6 +25,12 @@ let
       (workspace.mkPyprojectOverlay { sourcePreference = "wheel"; })
       (final: prev: {
         cognee = prev.cognee.overrideAttrs (old: {
+          # The pinned Git source needs its build backend in the offline builder.
+          nativeBuildInputs =
+            old.nativeBuildInputs
+            ++ final.resolveBuildSystem {
+              hatchling = [ ];
+            };
           postInstall = (old.postInstall or "") + ''
             api="$out/${python312.sitePackages}/cognee/api"
             install -m644 ${./backend/admin_users.py} "$api/admin_users.py"

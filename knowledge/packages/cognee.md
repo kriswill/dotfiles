@@ -19,6 +19,13 @@ The root also re-exports it as `packages.aarch64-darwin.cognee`.
 The package uses uv2nix and a dedicated lockfile, following the
 [Hermes packaging](hermes-agent.md) pattern.
 
+The 1.6.11 Python backend is pinned to `fba781b` on the
+`kriswill/cognee` branch `fix/ladybug-writer-ownership-1.6.11`. The fix keeps
+an evicted Ladybug worker's ownership reserved until the worker closes,
+preventing another writer from opening the same graph. The
+[sub-flake](../../flakes/cognee/README.md#updating) uses an immutable Git pin
+without moving the dashboard, Hermes plugin, or other Python dependencies.
+
 The Ladybug release supplies a macOS 15 wheel. The derivation sets its
 wheel selection target accordingly and includes FastEmbed and PostgreSQL
 dependencies in the immutable runtime. The packaged graph extractor uses a
