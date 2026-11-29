@@ -641,6 +641,13 @@ render_activity() { # render_activity: style the activation stream on stdin, to 
           brew_done "$line"
           continue
           ;;
+        # Homebrew's own "==> " headers are bundle output, never a new step,
+        # even the ones ending in "...": with autoUpdate on, a bundle that is
+        # due an update opens with "==> Auto-updating Homebrew...".
+        '==> '*)
+          emit "  $line"
+          continue
+          ;;
         *...) brew_done '' ;; # the next activation step began without it
       esac
     fi

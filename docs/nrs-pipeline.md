@@ -271,7 +271,7 @@ recognise pass through unchanged.
 | `✔ stow 22 packages · 165 links · 8 skipped · 0.41s` | restow end | The summary. `⚠` instead of `✔` means some package conflicted. Listed under it: `↺` healed links, `✗` conflicts with stow's own message, `!` other stow output. |
 | `↻ reloaded hyprland` | NixOS restow | Hyprland was told to reload its config. |
 | `⚿ sops keys rsa → GPG … · ed25519 → age …` | sops-install-secrets | It runs twice (user secrets before `/etc`, the rest after), and both runs announce the same host keys. They collapse to one line, and repeats are dropped. Secret changes show as `+` adding, `~` modifying and `−` removing; errors show in red. |
-| `⠋ brew 7 checked …` → `✔ brew 10 Brewfile dependencies · 10 already installed` | darwin Homebrew | `brew bundle`'s one "Using" line per dependency collapses. Installs, upgrades and errors still print in full. |
+| `⠋ brew 7 checked …` → `✔ brew 10 Brewfile dependencies · 10 already installed` | darwin Homebrew | `brew bundle`'s one "Using" line per dependency collapses. Installs, upgrades, errors and Homebrew's own `==>` output (such as an auto-update) still print in full. `⚠ brew bundle ended without its completion line` means the next activation step began before brew said it was done. |
 | red lines · yellow lines | anything | Lines containing error/failed, or warning. |
 
 Without nrs, the restow's raw events show as JSON lines: in the boot journal,
@@ -385,6 +385,14 @@ refuses to delete a current generation. Preview it with
 Dated and verified; newest first. Correct an entry in place rather than adding a
 contradiction.
 
+- **2026-11-29 · Homebrew's auto-update looked like a new activation step.**
+  `homebrew.onActivation.autoUpdate` is on, so a bundle that is due an
+  update opens with `==> Auto-updating Homebrew...`. The renderer ended the
+  brew summary at any line ending in `...`, the sign of the next nix-darwin
+  step, so it printed `⚠ brew bundle ended without its completion line
+  (0 checked)`. Every `Using` line and brew's real `complete!` line then
+  printed raw. Brew itself was fine. Homebrew's `==> ` lines now count as
+  bundle output; nix-darwin's step lines never start with `==> `.
 - **2026-10-31 · dix 3.0 needs the `diff` subcommand.** The same nixpkgs
   bump brought dix 3.0.0, which takes `dix diff OLD NEW` and rejects the old
   bare `dix OLD NEW` (`error: unknown subcommand '/run/current-system'`). The

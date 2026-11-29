@@ -4,6 +4,10 @@
 
 - **Creation**: [Hadolint](hadolint.md): TEMPORARY overlay jailbreaking language-docker and spdx so hadolint builds against nixpkgs' GHC 9.12 package set.
 - **Update**: [Iv](iv.md) strips the LLVM bitcode sections from xo/resvg's bundled `libresvg.a` (llvm-objcopy in `postConfigure`), which Go 1.27.4's cgo check otherwise rejects.
+- **Update**: [Nrs](nrs.md) keeps Homebrew's own `==> ` lines (such as
+  `==> Auto-updating Homebrew...`) inside the brew summary instead of reading
+  them as the next activation step, which had produced a false
+  "bundle ended without its completion line (0 checked)" warning.
 - **Update**: [Iv](iv.md) also strips the archives in xo/blitz's per-platform
   module, which fixes the aarch64-darwin build (macos-arm64's `libblitz.a`
   carries bitcode; linux-amd64's archives do not).
