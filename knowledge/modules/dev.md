@@ -19,6 +19,12 @@ okf hacking now happens in a [checkout](../packages/okf.md) instead
 (`bun ~/src/okflight/okf.ts`, or rebuild the shell with
 `--override-input okf path:$HOME/src/okflight`).
 
+The shellHook unsets the generic-named stdenv attributes mkShell exports
+(`out`, `name`, `shell`, `system`, `builder`, `outputs`, `phases`, `patches`,
+`stdenv`): a large value assigned to an exported `out` reaches every child
+process, and every exec then fails with E2BIG. `.envrc` watches
+`modules/dev.nix` so nix-direnv rebuilds its cached shell when the module changes.
+
 Plumbing layer of the flake — see the [Dendritic module layout](../patterns/dendritic-modules.md).
 
 ## Source
