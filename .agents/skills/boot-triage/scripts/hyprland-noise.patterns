@@ -1,0 +1,18 @@
+# Known-benign ERR/WARN lines in $XDG_RUNTIME_DIR/hypr/<instance>/hyprland.log
+# on nebula. Extended regexes (grep -E); comment lines say why. The same rules
+# apply as in journal-noise.patterns.
+
+# aquamarine probes every backend at startup. The nested-Wayland backend fails
+# because Hyprland is the compositor.
+Wayland backend cannot start
+Requested backend \(wayland\) could not start
+Implementation wayland failed, erasing
+# Outputs without a CRTC yet, and commits racing an in-flight page flip.
+drm: getCurrentCRTC: No CRTC
+Cannot commit when a page-flip is awaiting
+# 10-bit on the OLED (bitdepth = 10): the NVIDIA primary backend rejects XR30,
+# and aquamarine falls back to XB30. Check that `hyprctl monitors` shows DP-3 on
+# XBGR2101010. If it doesn't, the fallback failed and this is a real finding.
+format XR30 isn't supported by primary backend
+Couldn't allocate a gbm buffer with size .* and format XR30
+Swapchain: Failed acquiring a buffer

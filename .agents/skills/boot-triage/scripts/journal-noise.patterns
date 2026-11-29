@@ -1,0 +1,65 @@
+# Known-benign journal lines on nebula. Each entry is an extended regex (grep -E)
+# matched against `journalctl -o short-monotonic` lines. Comment lines say why
+# the lines below them are harmless.
+#
+# Rules:
+#   - Add a pattern only after confirming the line is harmless.
+#   - Never add one for something that was a real problem and got fixed. Its
+#     absence is the regression check (see "Fixed, watch for regressions" in
+#     SKILL.md).
+
+# --- D-Bus ------------------------------------------------------------------
+# NixOS links every service file into both the package and system-path, and
+# dbus-broker logs each duplicate at err priority. About 80 lines per boot.
+Ignoring duplicate name '
+# blueman ships obex-data-server.service for the org.openobex name.
+is not named after the D-Bus name 'org\.openobex'
+# homed and resolved aren't enabled. accounts-daemon and NetworkManager probe
+# for them anyway.
+Activation request for 'org\.freedesktop\.(home1|resolve1)' failed
+couldn't list homed users
+Unable to open /etc/tcb
+
+# --- Kernel and firmware ------------------------------------------------------
+# The NVIDIA open module taints the kernel and announces itself. nvidia-nvlink
+# init prints one empty kernel line.
+nvidia: loading out-of-tree module taints kernel
+NVRM: loading NVIDIA UNIX
+kernel: *$
+# MSI AM5 firmware: ACPI _STA disagrees with PCI presence for some bridges.
+\[Firmware Bug\]: ACPI status differs from reality
+# Onboard Bluetooth quirks, present on every boot. Bluetooth works.
+HCI Enhanced Setup Synchronous Connection command is advertised, but not supported
+bluetoothd\[[0-9]+\]: Failed to set mode: Failed \(0x03\)
+# nebula has no swap by design.
+systemd-oomd\[[0-9]+\]: No swap
+# /tmp is on disk with boot.tmp.cleanOnBoot. tmpfiles logs each stale socket
+# it deletes.
+proceeding without lock: No such device or address
+
+# --- Login and desktop --------------------------------------------------------
+# gkr-pam's auth step runs before the keyring daemon exists. The session step
+# then starts it, and the later starts find it already running.
+gkr-pam: unable to locate daemon control file
+gnome-keyring-daemon\[[0-9]+\]: discover_other_daemon: 1
+# Tray applets start before the bar's tray host is ready.
+gtk_widget_get_scale_factor: assertion 'GTK_IS_WIDGET \(widget\)' failed
+
+# --- sudo from agents and nrs -------------------------------------------------
+# `sudo -n` probes with no cached credentials (nrs, agents) are logged as
+# "a password is required". sudo-agent-gate (modules/hosts/nebula/
+# sudo-1password.nix) exits 1 when the caller has no ssh-agent socket. Neither
+# authenticates or refuses anything: sudo just falls back to the password or
+# herdr-askpass.
+sudo\[[0-9]+\]: +[a-z_][a-z0-9_-]* : a password is required ;
+sudo-agent-gate failed: exit code 1
+
+# --- Shutdown and switch churn (previous-boot scans) --------------------------
+# systemd arms the hardware watchdog for reboot. This is expected.
+watchdog: watchdog0: watchdog did not stop!
+# Sessions and on-demand services being torn down during shutdown.
+mm_reap: child terminated by signal 15
+Activation request for 'org\.(bluez|freedesktop\.nm_dispatcher)' failed
+# switch-to-configuration re-arms automounts that are mounted at the time.
+automount: Path .* is already a mount point, refusing start
+Failed to set up automount

@@ -1,5 +1,12 @@
 # Log
 
+## 2026-11-29
+
+- **Creation**: [Triage a Boot or Switch on nebula](post-boot-triage.md) runs the new
+  `boot-triage` skill: a read-only post-boot sweep with a catalogue of known-benign
+  journal noise, and a switch review that reads the journal by cursor, because
+  boots with an RTC localtime shift break `journalctl --since/--until`.
+
 ## 2026-11-14
 
 - **Update**: [git-signing-agent-setup](git-signing-agent-setup.md) covers
