@@ -79,13 +79,22 @@ come from `GET /api/v1/local-overview/usage`
 ([router](../../flakes/cognee/backend/local_overview.py)), which sums the
 activity table on the server.
 
+The **Activity** page (`/activity`), also a Cloud notice upstream, is the
+full log. It filters by agent type, work, failures, dataset, account and
+session, and keeps the filters in its query string, so upstream's links in
+(`?via=Claude%20Code` from an agent's dialog, `?session=<id>` from
+Connections) open it filtered. An operation expands to the pipeline runs it
+launched, with their errors. Older records load 500 at a time; the session
+and dataset filters are applied by the feed itself, so their whole history
+is reachable.
+
 No dashboard feature is a patch. Each is source under
 `flakes/cognee/dashboard/<feature>/`, copied over the upstream tree at build
 time and mounted by a few one-line edits to upstream files
 ([decision](../decisions/cognee-dashboard-source-overlays.md)):
 `manage-users`, `api-keys` (the API Keys page and the agent setup dialogs
 that create a key), `memory-reader` (the document reader above), `overview`
-(the Overview panels above) and
+(the Overview panels and the Activity page above) and
 `releases` (the release notes of the running version and of a newer stable
 release, with an update link in the top bar). The build runs each feature's
 tests. Two small patches remain for restyling upstream's own markup: the

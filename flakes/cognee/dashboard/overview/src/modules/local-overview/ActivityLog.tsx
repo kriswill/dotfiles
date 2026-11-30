@@ -18,7 +18,7 @@ import {
   workKind,
 } from "./usage";
 import type { WorkKind } from "./usage";
-import { agentDisplayName, AsciiFrame, channelForSessionId, FONT, T, timeAgo } from "./upstream";
+import { agentDisplayName, AsciiFrame, channelDisplayName, channelForSessionId, FONT, T, timeAgo, viaChannel } from "./upstream";
 import type { ActivityPanel, Agent, Dataset, PipelineRun } from "./upstream";
 
 type Props = React.ComponentProps<typeof ActivityPanel>;
@@ -32,9 +32,19 @@ export interface ActivityRow {
   at: number;
   name: string;
   kind: WorkKind;
+  /** Who, as the Overview names it: the client, else the account, else the surface. */
   agent: string;
+  /** The kind of agent, as the dashboard's `?via=` links name it ("Claude Code"). */
+  via: string;
+  /** The account that ran it, when the feed recorded one. */
+  account: string | null;
+  userId: string | null;
   sessionId: string | null;
+  sessionIds: string[];
   dataset: string | null;
+  datasetId: string | null;
+  /** The id the pipeline runs it launched carry as parent_operation_id. */
+  runId: string | null;
   result: Result;
   error: string | null;
   tokens: number | null;
@@ -42,7 +52,30 @@ export interface ActivityRow {
   children: number;
 }
 
-const RESULT_STYLE: Record<Result, { word: string; color: string }> = {
+/** Rows with nothing that names their surface. */
+export const UNKNOWN_VIA = "Unknown";
+
+/**
+ * The kind of agent behind a row. A session id names its client by prefix,
+ * the same table the rest of the dashboard reads; a run with no session falls
+ * back to its account's client type, then to the surface it came in through.
+ */
+export function viaOf(run: Pick<PipelineRun, "origin" | "session_ids">, account?: Agent): string {
+  const channels = new Set(run.session_ids.map(channelForSessionId));
+  if (channels.size === 1) {
+    const [channel] = channels;
+    if (channel !== "API") return channel;
+  }
+  const accountChannel = account ? channelDisplayName(account.agent_type) : undefined;
+  if (accountChannel) return accountChannel;
+  return viaChannel({ origin: run.origin, session_ids: [] }) ?? UNKNOWN_VIA;
+}
+
+export function accountName(agent: Agent): string {
+  return agent.is_default ? "You" : agentDisplayName(agent.agent_type);
+}
+
+export const RESULT_STYLE: Record<Result, { word: string; color: string }> = {
   succeeded: { word: "Done", color: T.muted },
   failed: { word: "Failed", color: T.red },
   noop: { word: "Nothing to do", color: T.faint },
@@ -50,7 +83,7 @@ const RESULT_STYLE: Record<Result, { word: string; color: string }> = {
   running: { word: "Running", color: T.amber },
 };
 
-function resultOf(run: PipelineRun): Result {
+export function resultOf(run: PipelineRun): Result {
   if (run.outcome === "failed") return "failed";
   if (run.outcome === "noop") return "noop";
   // A background call's "succeeded" means the work was accepted, not finished.
@@ -64,7 +97,7 @@ function resultOf(run: PipelineRun): Result {
  * ran it, else the surface it came in through.
  */
 export function activityRows(runs: PipelineRun[], agents: Agent[], datasets: Dataset[]): ActivityRow[] {
-  const accountName = new Map(agents.map((a) => [a.id, a.is_default ? "You" : agentDisplayName(a.agent_type)]));
+  const accountById = new Map(agents.map((a) => [a.id, a]));
   const datasetName = new Map(datasets.map((d) => [d.id, d.name]));
   const children = new Map<string, number>();
   // A failed improve often records no error class itself; the pipeline run
@@ -86,14 +119,22 @@ export function activityRows(runs: PipelineRun[], agents: Agent[], datasets: Dat
       const started = parseUtc(run.started_at);
       const ended = parseUtc(run.ended_at);
       const tokens = run.tokens_in == null && run.tokens_out == null ? null : (run.tokens_in ?? 0) + (run.tokens_out ?? 0);
+      const accountAgent = run.user_id ? accountById.get(run.user_id) : undefined;
+      const account = accountAgent ? accountName(accountAgent) : null;
       return {
         id: run.id,
         at: parseUtc(run.ended_at ?? run.created_at),
         name,
         kind: workKind(name),
-        agent: (channel && channel !== "API" ? channel : null) ?? (run.user_id ? accountName.get(run.user_id) : null) ?? (run.origin ? run.origin.toUpperCase() : "API"),
+        agent: (channel && channel !== "API" ? channel : null) ?? account ?? (run.origin ? run.origin.toUpperCase() : "API"),
+        via: viaOf(run, accountAgent),
+        account,
+        userId: run.user_id,
         sessionId,
+        sessionIds: run.session_ids,
         dataset: run.dataset_name ?? (run.dataset_id ? datasetName.get(run.dataset_id) ?? null : null),
+        datasetId: run.dataset_id,
+        runId: run.pipeline_run_id,
         result: resultOf(run),
         error: run.error_class ?? (run.outcome === "failed" && run.pipeline_run_id ? childError.get(run.pipeline_run_id) ?? null : null),
         tokens,
@@ -121,14 +162,14 @@ function matches(row: ActivityRow, filter: Filter): boolean {
   return row.kind === filter;
 }
 
-function clock(ms: number): string {
+export function clock(ms: number): string {
   const date = new Date(ms);
   const sameDay = new Date().toDateString() === date.toDateString();
   const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   return sameDay ? time : `${date.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
 }
 
-export function ActivityLog({ runs, agents, datasets, loading, error, partial, onOpenSession }: Props): React.ReactElement {
+export function ActivityLog({ runs, agents, datasets, loading, error, partial, onViewFullLog, onOpenSession }: Props): React.ReactElement {
   const rows = useMemo(() => activityRows(runs, agents, datasets), [runs, agents, datasets]);
   const [filter, setFilter] = useState<Filter>("all");
   const [limit, setLimit] = useState(PAGE);
@@ -256,15 +297,25 @@ export function ActivityLog({ runs, agents, datasets, loading, error, partial, o
           </div>
         )}
 
-        {visible.length > limit && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+          {visible.length > limit && (
+            <button
+              type="button"
+              onClick={() => setLimit((l) => l + PAGE)}
+              style={{ ...FONT, background: "none", border: "none", padding: 0, fontSize: 12, color: T.lavender, cursor: "pointer" }}
+            >
+              {`Show ${Math.min(PAGE, visible.length - limit)} more`}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setLimit((l) => l + PAGE)}
-            style={{ ...FONT, alignSelf: "flex-start", background: "none", border: "none", padding: 0, fontSize: 12, color: T.lavender, cursor: "pointer" }}
+            onClick={onViewFullLog}
+            className="local-overview-link"
+            style={{ ...FONT, background: "none", border: "none", padding: 0, fontSize: 12, color: T.lavender, cursor: "pointer" }}
           >
-            {`Show ${Math.min(PAGE, visible.length - limit)} more`}
+            Open the full log →
           </button>
-        )}
+        </div>
         {partial && (
           <p style={{ margin: 0, fontSize: 11, color: T.amber }}>Sessions didn’t load, so agent names may fall back to account names.</p>
         )}

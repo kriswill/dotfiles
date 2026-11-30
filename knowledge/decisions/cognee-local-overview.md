@@ -64,6 +64,16 @@ summed in the browser are truncated without warning.[^activity-router]
 - **No metrics stack.** Cognee can push OpenTelemetry metrics over OTLP, but
   `pipeline_runs` already holds durable, timestamped per-operation records, so
   nothing else (such as Prometheus) needs to run.
+- **`/activity` is the full log, read straight from the feed** (added
+  2026-11-30). Upstream stubs that page too, while its own links still point
+  at it: an agent's dialog opens `/activity?via=Claude%20Code`, and
+  Connections opens `/activity?session=<id>`. The page keeps those parameters
+  and adds work, failures, dataset and account, all in the query string. It
+  pages the feed with `offset`, 500 rows at a time, and passes the session
+  and dataset filters to the feed (`session_id`, `dataset_id`), which
+  supports them, so no new route is needed. Agent type is read the way the
+  rest of the dashboard reads it: the session id's client prefix, then the
+  account's client type, then the surface the call arrived on.
 
 ## Consequences
 

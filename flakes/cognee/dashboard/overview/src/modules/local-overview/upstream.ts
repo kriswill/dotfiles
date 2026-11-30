@@ -7,7 +7,7 @@ export type { CogneeInstance } from "@/modules/instances/types";
 export { useFilter } from "@/ui/layout/FilterContext";
 export type { Agent, Dataset } from "@/ui/layout/FilterContext";
 export { agentDisplayName } from "@/modules/agents/getAgents";
-export { channelForSessionId } from "@/modules/sessions/getSessions";
+export { channelDisplayName, channelForSessionId, normalizeActivityRows, viaChannel } from "@/modules/sessions/getSessions";
 export type { PipelineRun, SessionRow } from "@/modules/sessions/getSessions";
 export { timeAgo } from "@/utils/timeAgo";
 
@@ -22,3 +22,7 @@ export type { CostPanel } from "@/app/(app)/dashboard/partials/redesign/CostPane
 export type { PerformancePanel } from "@/app/(app)/dashboard/partials/redesign/PerformancePanel";
 export type { ActivityPanel } from "@/app/(app)/dashboard/partials/redesign/ActivityPanel";
 export type { MemoryFlowDiagram } from "@/app/(app)/dashboard/partials/redesign/MemoryFlowDiagram";
+
+// The /activity page, upstream's Cloud notice, renders ActivityPage; its
+// links in (`?via=` from an agent's dialog, `?session=` from Connections)
+// are upstream's.

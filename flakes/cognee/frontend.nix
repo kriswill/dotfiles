@@ -125,6 +125,12 @@ buildNpmPackage (finalAttrs: {
       --replace-fail 'import { ActivityPanel } from "./partials/redesign/ActivityPanel";' 'import { ActivityLog as ActivityPanel } from "@/modules/local-overview/ActivityLog";' \
       --replace-fail 'Balance, spend, and usage across your workspace' 'Memory, LLM spend and agent activity on this server'
 
+    # overview: /activity, also a Cloud notice upstream, is the full log.
+    # Upstream's links into it (`?via=<agent type>`, `?session=<id>`) work
+    # unchanged; the notice stays in the file, unexported and unused.
+    substituteInPlace 'src/app/(app)/activity/page.tsx' \
+      --replace-fail 'export default function Page() {' $'export { default } from "@/modules/local-overview/ActivityPage";\n\n// eslint-disable-next-line @typescript-eslint/no-unused-vars\nfunction CloudNotice() {'
+
     # The browser uses Caddy's HTTPS origin. Server-side routes use loopback.
     substituteInPlace src/modules/config/serverRuntimeConfig.ts \
       --replace-fail '  return (' $'  return (\n    normalizeBackendUrl(process.env.COGNEE_INTERNAL_BACKEND_URL, "COGNEE_INTERNAL_BACKEND_URL") ??'
