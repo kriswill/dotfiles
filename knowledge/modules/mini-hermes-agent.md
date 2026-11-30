@@ -18,6 +18,9 @@ sources:
   - id: cognee-hermes
     resource: https://github.com/topoteretes/cognee-integrations/tree/main/integrations/hermes-agent
     title: Cognee Memory Plugin for Hermes Agent
+  - id: codex-speed
+    resource: https://developers.openai.com/codex/speed
+    title: Codex speed (fast mode)
 ---
 
 Turns on [hermes-agent](hermes-agent.md) for [mini](../hosts/mini.md),
@@ -145,6 +148,37 @@ without resolving that Hermes's full Core delegation can reach them too.
 The [credential review](../../docs/mini-agent-credentials.md) records verified
 metadata, existing host GitHub access, and the pending authority decision.
 
+## Turn latency and context
+
+On 2026-11-30, a cognee-manager session that had been running for three days
+spent nearly all of its turn time in model calls on `gpt-6.2-sol`:
+
+- **Effort and fast mode.** Requests went out at `high` effort without a
+  service tier. The median call took 10 s, a turn made about 10 calls, and
+  each turn took 3–13 minutes. The harness measured 0.17 s from turn start to
+  the first request, and tool calls took about 0.1 s.
+- **Compaction.** Compaction used the main model and effort, and it blocked
+  each affected turn for 4.5–6.5 minutes. A 500k window triggered it at 375k
+  tokens, so earlier tool output remained in every request until then.
+- **Background review.** The review ran 86 times and patched a skill in 45 of
+  them. `skill_view` produced a quarter of the session's tool-result text.
+  The session viewed `herdr-delegation` and its references about 155 times.
+  One of those references had grown to 45k characters.
+
+The module therefore sets `agent.reasoning_effort: medium`,
+`auxiliary.compression.reasoning_effort: low` and
+`auxiliary.background_review.enabled: false`. `/refine` can still run the
+review. It also sets `compression.proactive_prune_tokens: 150000`, which prunes
+tool results over 8,000 characters without an LLM call; each prune causes one
+prompt-cache miss. Finally, it lowers `tool_output.max_bytes` from 50000 to 20000.
+
+Fast mode is the Codex `priority` tier. On a ChatGPT login, it consumes plan
+limits at 2.5× the standard rate.[^codex-speed] In that session, 44% of calls
+started within 60 s of a turn starting. Its `auto` mode therefore would have
+put about half of the usage at the higher rate, so fast mode stays off. A
+session-level `/reasoning` overrides the configured effort, so a running
+session keeps its own effort until it is changed there or restarted.
+
 ## LAN dashboard
 
 Mini declares a persistent `org.nixos.hermes-backend` launchd user agent
@@ -235,3 +269,5 @@ key) or `hermes -z hi`.
 [^cognee-hermes]: Cognee's native plugin exposes a Hermes memory provider and distinct remember and recall tools.
 
 [^cua-launch-grants]: CuaDriver enforces a matching per-app launch grant before dispatching launch_app.
+
+[^codex-speed]: Codex speed (fast mode)

@@ -125,6 +125,21 @@ in
         # Model selection belongs to Hermes (/model, including --global); see
         # nebula's file for why it is not declared here.
 
+        # Turn latency and context growth, measured on 2026-11-30 in a long
+        # cognee-manager session (knowledge/modules/mini-hermes-agent.md).
+        # A session-level `/reasoning` still overrides the effort default.
+        settings.agent.reasoning_effort = "medium";
+        # Compaction defaults to the main model and effort and blocked turns
+        # for 4.5–6.5 min.
+        settings.auxiliary.compression.reasoning_effort = "low";
+        # The post-turn self-review patched a skill in about half its runs, and
+        # the grown skills were then re-read. `/refine` still runs it on demand.
+        settings.auxiliary.background_review.enabled = false;
+        # A 500k window compacts at 375k; until then old tool output is re-sent
+        # on every call. Prune results over 8000 chars without an LLM call.
+        settings.compression.proactive_prune_tokens = 150000;
+        settings.tool_output.max_bytes = 20000;
+
         # The passive startup check reports a bogus "Update available" on
         # every Nix build (it compares the pinned tag with main's tip).
         # Updates come from bumping ./flakes/hermes-agent.
