@@ -82,7 +82,9 @@ modes) is plain text in the project settings.
   can decrypt it (on nebula, root's `/root/.config/sops/age/keys.txt`),
   and `programs.dotfiles-cognee.enable`.
 - The principal has no `delete`, so the plugin's forget skill can't remove
-  memory. Ask mini's cognee-manager for that.
+  memory. Ask mini's cognee-manager for that. The [Cognee Project Memory
+  Key](cognee-cognee.md) avoids this: its account created and owns its
+  dataset.
 - `okf-cognee-sync` used to delete every item in the dataset it hadn't
   uploaded. It now manages only its own (`source: knowledge/…` metadata).
   Keep it that way, or the sync erases session memory.

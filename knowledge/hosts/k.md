@@ -27,6 +27,8 @@ are opted into below per the
 - [claude-account-selector](../modules/claude-account-selector.md)
 - [Cognee client trust](../modules/cognee.md) adds [mini](mini.md)'s CA to
   the system PEM bundle and the macOS System Keychain.
+- [Cognee Project Memory Key](../modules/cognee-cognee.md): renders the key
+  of `cognee@mini.home.lan` for the sessions that maintain the Cognee forks.
 - The Cognee Codex pilot uses an agent credential in `~/.cognee/.env` and
   forwards explicit memory writes and recalls to [mini](mini.md). The
   pilot dataset is shared back to the dashboard account for viewing.

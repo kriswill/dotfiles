@@ -7,6 +7,8 @@
 
 ## 2026-11-30
 
+- **Creation**: [Cognee Project Memory Key](cognee-cognee.md): darwin and NixOS twins render the key of `cognee@mini.home.lan`, which owns mini's new `cognee` dataset and reads `dotfiles-knowledge`, for the sessions that maintain the Cognee forks; on mini, k and nebula.
+
 - **Update** [Hermes Agent on mini](mini-hermes-agent.md): opt same-profile delegated children into native, read-only Cognee recall and disable automatic parent-side capture of task/results; the parent explicitly saves verified findings.
 
 - **Update**: [Cognee Agents](cognee-agents.md): the coordinators' key now writes the coordinator group's single store `fed0cb1b…`, with delete and share, after Kris moved to one dataset per product group. The worker rows are marked as the provisioned layout.

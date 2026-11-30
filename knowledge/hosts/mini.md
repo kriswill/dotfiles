@@ -20,6 +20,8 @@ are opted into below per the
 - [caddy](../modules/caddy.md): the LAN HTTPS front for Cognee
   (`cognee.mini.home.lan`), Hermes (`hermes.mini.home.lan`) and the Nix
   cache (`cache.mini.home.lan`), on 443.
+- [Cognee Project Memory Key](../modules/cognee-cognee.md): renders the key
+  of `cognee@mini.home.lan` for the sessions that maintain the Cognee forks.
 - [nix-cache](../modules/nix-cache.md): serves this store at `https://cache.mini.home.lan`
   (priority 10, signing key in `nix-cache.yaml`), pulls from [k](k.md), and
   pre-builds every Mac's system from `main`
