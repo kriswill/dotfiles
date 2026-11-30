@@ -222,7 +222,7 @@ No upstream test file is edited.
 | `api-keys` | Working **API Keys**, and agent setup dialogs that create a key on request | the three stubs in `src/modules/apiKeys/`; the import of the setup modal in `OverviewPage.tsx` and `SetupConnectorSection.tsx` |
 | `memory-reader` | The document reader on **Datasets** and on a dataset's own page | `datasets/[id]/page.tsx`, `FilesTable.tsx`, `DocumentsPanel.tsx`, `DocumentList.tsx` |
 | `releases` | The `/api/releases` route, the self-hosted **Release notes** page, the update link in the top bar | `releases/page.tsx`, `useReleases.ts`, `HelpMenu.tsx` |
-| `overview` | The four **Overview** panels upstream ships as Cognee Cloud notices: a memory map of datasets, server and agents; LLM spend by work type; memory health per dataset; an activity log. Also the **Activity** page, `/activity`, the full log, filterable by agent type, work, failures, dataset, account and session from its query string (upstream's `?via=` and `?session=` links) | the four panel imports and the subtitle in `OverviewPage.tsx`; the default export of `activity/page.tsx` |
+| `overview` | The four **Overview** panels upstream ships as Cognee Cloud notices: a memory map of datasets, server and agents; LLM spend by work type; memory health per dataset; an activity log. Also the **Activity** page, `/activity`, the full log, filterable by agent type, work, failures, dataset, account and session from its query string (upstream's `?via=` and `?session=` links), with **Retry** on a failed operation the server can still run again | the four panel imports and the subtitle in `OverviewPage.tsx`; the default export of `activity/page.tsx` |
 
 Next's router is file-based, so a new page or route handler needs no seam.
 The `api-keys` build step also fails if any other upstream file starts
@@ -254,6 +254,14 @@ because the activity feed returns at most 500 rows and a busy server writes
 that many in hours. Its visibility is the feed's own, and it prices tokens at
 the configured LLM's rate from Cognee's pricing table. Every total also carries
 the part its failed operations spent (`failed_tokens_*`, `failed_cost_usd`).
+The same module serves the Activity page's Retry: `POST
+/api/v1/local-overview/retryable` says which failed operations can run again
+and why not, and `POST /api/v1/local-overview/retry/{operation_id}` runs one
+again in the background as the account it ran as: an improve for its
+sessions while the session cache still holds them (answering with its
+ticket), a remember's cognify over its dataset. Recalls and deletes are not
+retried. Both are superuser-only through the dashboard's session cookie, with
+the admin routes' intent header.
 `checks.cognee-local-overview` runs `backend/test-local-overview.py`. Every route requires a superuser's dashboard session
 cookie; API keys and bearer tokens are refused. `checks.cognee-admin-users`
 runs `backend/test-admin-users.py` against the packaged app. `checks.cognee-dual-listener`

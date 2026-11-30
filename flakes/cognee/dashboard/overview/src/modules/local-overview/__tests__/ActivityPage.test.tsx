@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { viaOf } from "../ActivityLog";
 import { ActivityExplorer } from "../ActivityPage";
 import type { ActivityExplorerProps } from "../ActivityPage";
@@ -101,4 +101,53 @@ it("says when nothing matches, keeps the asked-for type on offer, and loads olde
 it("tells an outage apart from a quiet server", () => {
   renderExplorer({ runs: [], error: true });
   expect(screen.getByRole("alert")).toHaveTextContent("didn’t load");
+});
+
+it("offers Retry on a failed operation the server can run again, and says why not otherwise", () => {
+  const onRetry = jest.fn();
+  renderExplorer({
+    retryable: { "op-1": { retryable: true, kind: "improve", reason: "Runs the improve again for its session." } },
+    onRetry,
+  });
+  const button = screen.getByRole("button", { name: "Retry" });
+  expect(button).toBeEnabled();
+  expect(button).toHaveAttribute("title", "Runs the improve again for its session.");
+  fireEvent.click(button);
+  expect(onRetry).toHaveBeenCalledWith("op-1");
+  cleanup();
+
+  renderExplorer({
+    retryable: { "op-1": { retryable: false, reason: "Its session is no longer in the server's cache." } },
+    onRetry: jest.fn(),
+  });
+  expect(screen.getByRole("button", { name: "Retry" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Retry" })).toHaveAttribute("title", "Its session is no longer in the server's cache.");
+});
+
+it("shows a retry's progress, and lets a failed retry be tried again", () => {
+  const show = (state: object) => {
+    cleanup();
+    renderExplorer({
+      retryable: { "op-1": { retryable: true, kind: "improve", reason: "Runs the improve again." } },
+      retries: { "op-1": state as never },
+      onRetry: jest.fn(),
+    });
+  };
+
+  show({ phase: "queued", ticket: "t1" });
+  expect(screen.getByRole("status")).toHaveTextContent("Retry queued");
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+
+  show({ phase: "done", outcome: "failed" });
+  expect(screen.getByText("Failed again")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+
+  show({ phase: "done", outcome: "succeeded" });
+  expect(screen.getByText("Retried ✓")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
+
+it("offers no Retry where the page was given no way to retry", () => {
+  renderExplorer({ retryable: { "op-1": { retryable: true, reason: "x" } } });
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });

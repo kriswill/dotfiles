@@ -99,7 +99,12 @@ session, and keeps the filters in its query string, so upstream's links in
 Connections) open it filtered. An operation expands to the pipeline runs it
 launched, with their errors. Older records load 500 at a time; the session
 and dataset filters are applied by the feed itself, so their whole history
-is reachable.
+is reachable. A failed operation whose input the server still holds has a
+**Retry** button (superusers only): an improve runs again for its sessions
+while the session cache holds them, and the button follows its ticket to
+the end; a failed remember runs cognify again over its dataset. Either runs
+as the account the operation ran as. The button says why when a retry is
+not possible.
 
 No dashboard feature is a patch. Each is source under
 `flakes/cognee/dashboard/<feature>/`, copied over the upstream tree at build

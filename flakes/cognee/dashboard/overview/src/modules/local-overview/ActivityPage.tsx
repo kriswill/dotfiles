@@ -25,6 +25,8 @@ import {
   shortSession,
 } from "./activityFilters";
 import type { ActivityFilters } from "./activityFilters";
+import { RetryError, useRetries, useRetryable } from "./retry";
+import type { RetryState, RetryVerdict } from "./retry";
 import { formatCount, formatSeconds, formatTokens, kindDef, operationLabel, parseUtc, TABULAR, WORK_KINDS } from "./usage";
 import { AsciiFrame, FONT, normalizeActivityRows, T, timeAgo, useCogniInstance, useFilter } from "./upstream";
 import type { Agent, Dataset, PipelineRun } from "./upstream";
@@ -73,6 +75,19 @@ function ActivityRoute(): React.ReactElement {
   const feed = useActivityFeed(filters.session, filters.dataset);
   const runs = useMemo(() => mergePages(feed.data?.pages ?? []), [feed.data]);
 
+  // Retry is offered on failed operations whose input the server still holds;
+  // the server says which, and only to a superuser (anyone else gets none).
+  const failedIds = useMemo(
+    () =>
+      runs
+        .filter((run) => !run.parent_operation_id && run.outcome === "failed" && run.pipeline_run_id)
+        .map((run) => run.pipeline_run_id!),
+    [runs],
+  );
+  const verdicts = useRetryable(failedIds);
+  const retries = useRetries();
+  const mayRetry = !(verdicts.error instanceof RetryError && verdicts.error.status === 403);
+
   const onFiltersChange = useCallback(
     (next: ActivityFilters) => {
       const query = filtersQuery(next);
@@ -95,6 +110,9 @@ function ActivityRoute(): React.ReactElement {
         loadingOlder={feed.isFetchingNextPage}
         onLoadOlder={() => void feed.fetchNextPage()}
         onOpenSession={(id) => router.push(`/sessions?session=${encodeURIComponent(id)}`)}
+        retryable={mayRetry ? verdicts.data : undefined}
+        retries={retries.states}
+        onRetry={mayRetry ? (id) => void retries.start(id) : undefined}
       />
     </div>
   );
@@ -112,6 +130,11 @@ export interface ActivityExplorerProps {
   loadingOlder: boolean;
   onLoadOlder: () => void;
   onOpenSession: (sessionId: string) => void;
+  /** Per failed operation id: whether the server can run it again, and why not. */
+  retryable?: Record<string, RetryVerdict>;
+  /** Retries started from this page, by operation id. */
+  retries?: Record<string, RetryState>;
+  onRetry?: (operationId: string) => void;
 }
 
 const LINK: React.CSSProperties = { ...FONT, background: "none", border: "none", padding: 0, fontSize: 12, color: T.lavender, cursor: "pointer" };
@@ -230,6 +253,9 @@ export function ActivityExplorer({
   loadingOlder,
   onLoadOlder,
   onOpenSession,
+  retryable,
+  retries,
+  onRetry,
 }: ActivityExplorerProps): React.ReactElement {
   const rows = useMemo(() => activityRows(runs, agents, datasets), [runs, agents, datasets]);
   const children = useMemo(() => childRuns(runs), [runs]);
@@ -403,6 +429,9 @@ export function ActivityExplorer({
                     onToggle={() => toggle(row.id)}
                     onFilter={change}
                     onOpenSession={onOpenSession}
+                    verdict={row.runId ? retryable?.[row.runId] : undefined}
+                    retry={row.runId ? retries?.[row.runId] : undefined}
+                    onRetry={onRetry && row.runId ? () => onRetry(row.runId!) : undefined}
                   />
                 ))}
               </tbody>
@@ -437,6 +466,59 @@ export function ActivityExplorer({
   );
 }
 
+const RETRY_WORDS: Record<RetryState["phase"], string> = {
+  sending: "Retrying…",
+  queued: "Retry queued",
+  running: "Retrying",
+  started: "Retry started",
+  done: "",
+  error: "",
+};
+
+/** Retry on a failed row: the server's verdict, then the retry's progress. */
+function RetryControl({ verdict, state, onRetry }: { verdict?: RetryVerdict; state?: RetryState; onRetry: () => void }): React.ReactElement | null {
+  let progress: React.ReactNode = null;
+  if (state?.phase === "done") {
+    const ok = state.outcome === "succeeded";
+    const word = ok ? "Retried ✓" : state.outcome === "noop" ? "Retried: nothing to do" : "Failed again";
+    progress = <span style={{ color: ok ? T.green : state.outcome === "noop" ? T.muted : T.red }}>{word}</span>;
+  } else if (state?.phase === "error") {
+    progress = <span style={{ color: T.amber }} title={state.message}>{`Retry failed: ${state.message}`}</span>;
+  } else if (state) {
+    progress = <span role="status" style={{ color: T.cyan }}>{RETRY_WORDS[state.phase]}</span>;
+  }
+  // A finished or failed retry may be tried again, while the server still can.
+  const again = !state || state.phase === "done" || state.phase === "error";
+  const button =
+    verdict && again && !(state?.phase === "done" && state.outcome === "succeeded") ? (
+      <button
+        type="button"
+        onClick={onRetry}
+        disabled={!verdict.retryable}
+        title={verdict.reason}
+        className="local-activity-link"
+        style={{
+          ...FONT,
+          background: "none",
+          border: `1px solid ${verdict.retryable ? T.frameStrong : T.frame}`,
+          padding: "0 6px",
+          fontSize: 11,
+          color: verdict.retryable ? T.lavender : T.ghost,
+          cursor: verdict.retryable ? "pointer" : "not-allowed",
+        }}
+      >
+        Retry
+      </button>
+    ) : null;
+  if (!progress && !button) return null;
+  return (
+    <span style={{ display: "inline-flex", gap: 8, alignItems: "baseline", marginLeft: 10 }}>
+      {progress}
+      {button}
+    </span>
+  );
+}
+
 function OperationRow({
   row,
   childRows,
@@ -444,6 +526,9 @@ function OperationRow({
   onToggle,
   onFilter,
   onOpenSession,
+  verdict,
+  retry,
+  onRetry,
 }: {
   row: ActivityRow;
   childRows: PipelineRun[];
@@ -451,6 +536,9 @@ function OperationRow({
   onToggle: () => void;
   onFilter: (patch: Partial<ActivityFilters>) => void;
   onOpenSession: (sessionId: string) => void;
+  verdict?: RetryVerdict;
+  retry?: RetryState;
+  onRetry?: () => void;
 }): React.ReactElement {
   const def = kindDef(row.kind);
   const result = RESULT_STYLE[row.result];
@@ -515,6 +603,7 @@ function OperationRow({
         <td style={{ ...CELL, color: result.color }} title={row.error ?? undefined}>
           {result.word}
           {row.error && <span style={{ color: T.faint, marginLeft: 6 }}>{row.error}</span>}
+          {row.result === "failed" && onRetry && <RetryControl verdict={verdict} state={retry} onRetry={onRetry} />}
         </td>
         <td style={{ ...CELL, textAlign: "right", color: row.tokens ? T.text : T.faint }}>{row.tokens == null ? "–" : formatTokens(row.tokens)}</td>
         <td style={{ ...CELL, padding: "7px 0", textAlign: "right", color: T.muted }}>{formatSeconds(row.seconds)}</td>

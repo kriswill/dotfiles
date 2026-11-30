@@ -10,6 +10,8 @@ export { agentDisplayName } from "@/modules/agents/getAgents";
 export { channelDisplayName, channelForSessionId, normalizeActivityRows, viaChannel } from "@/modules/sessions/getSessions";
 export type { PipelineRun, SessionRow } from "@/modules/sessions/getSessions";
 export { timeAgo } from "@/utils/timeAgo";
+// The backend's own origin, for the dashboard-cookie routes (retry), as Manage Users calls it.
+export { getLocalApiUrl } from "@/modules/users/getLocalApiUrl";
 
 // The four stubbed Overview panels and the frame and tokens they share. The
 // replacements keep each stub's props, so OverviewPage passes them unchanged.

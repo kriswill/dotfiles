@@ -78,6 +78,15 @@ summed in the browser are truncated without warning.[^activity-router]
   supports them, so no new route is needed. Agent type is read the way the
   rest of the dashboard reads it: the session id's client prefix, then the
   account's client type, then the surface the call arrived on.
+- **Retry a failed operation from `/activity`** (added 2026-11-30). Two
+  superuser-only routes in `backend/local_overview.py`: `retryable` reports,
+  per failed operation, whether its input is still on the server and why not;
+  `retry` runs it again in the background **as the account it ran as**. That
+  is a requirement, not a choice: a session's turns are cached under its own
+  user, so an improve run as the dashboard's superuser would find no session.
+  Improves need their session still cached and answer with a ticket the page
+  follows; remembers rerun cognify over their dataset. Recalls are questions
+  to ask again, and deletes are never repeated from a button.
 
 ## Consequences
 
