@@ -1,33 +1,85 @@
 ---
-type: NixOS Module
+type: Dual Module
 title: Determinate
-description: 'Determinate Nix replaces snowglobe-factory''s Lix default: snowglobe sets nix.package at priority 1337 (setDefault); the determinate module''s plain assignment wins — no fork, no mkForce.'
-resource: modules/nixos/determinate.nix
-tags: [nixos-module]
-generated: { by: okflight/0.4.0, at: 2026-07-03T21:31:10-07:00 }
+description: 'Determinate Nix — Nix plus determinate-nixd, which owns /etc/nix/nix.conf — wired on both OSes through the determinate flake''s modules, so each host''s own Nix settings are declared and land in /etc/nix/nix.custom.conf.'
+resource: modules/darwin/determinate.nix
+tags: [darwin-module, nixos-module]
+generated: { by: claude-code/opus-5.5, at: 2026-11-29T16:30:00-08:00 }
+sources:
+  - id: determinate-nixd
+    resource: https://docs.determinate.systems/determinate-nix/determinate-nixd/
+    title: Determinate Nixd (configuration and defaults)
+  - id: determinate-flake
+    resource: https://github.com/DeterminateSystems/determinate
+    title: determinate flake (nixosModules / darwinModules)
 ---
 
-Determinate Nix replaces snowglobe-factory's Lix default: snowglobe sets nix.package at priority 1337 (setDefault); the determinate module's plain assignment wins — no fork, no mkForce. Its determinate-nixd owns /etc/nix/nix.conf and includes the NixOS-generated settings via /etc/nix/nix.custom.conf, so snowglobe's nix.settings survive. Why we left Lix: no Nix ≥2.26 relative-path input locking (lix#641), which made the ./flakes/* sub-flake inputs churn flake.lock on every rebuild.
+determinate-nixd owns `/etc/nix/nix.conf` and includes
+`/etc/nix/nix.custom.conf`, where the host's own settings go. Both twins
+import the `determinate` flake input's module for their class.[^determinate-flake]
+They are a cross-OS twin
+([pattern](../patterns/cross-os-module-twins.md)), universal within each
+class, auto-discovered via the
+[Dendritic module layout](../patterns/dendritic-modules.md).
 
-Universal within the nixos class (always-on: the imported determinate module's
-`determinate.enable` defaults to true); imports the `determinate` flake input's
-`nixosModules.default` and adds the install.determinate.systems substituter +
-FlakeHub cache key declaratively, plus a `nix.registry.nixpkgs.flake` pin to
-this flake's own nixpkgs (otherwise determinate pins the registry to FlakeHub's
+## NixOS (nebula)
+
+Determinate Nix replaces snowglobe-factory's Lix default. snowglobe sets
+`nix.package` at priority 1337 (setDefault), so the determinate module's
+plain assignment wins, with no fork and no mkForce. The NixOS-generated
+`nix.settings` reach `nix.custom.conf`, so snowglobe's settings survive.
+Why Lix had to go: [Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md).
+
+On top of that the module adds the install.determinate.systems substituter
+and FlakeHub cache key, and pins `nix.registry.nixpkgs.flake` to this
+flake's nixpkgs (otherwise determinate pins the registry to FlakeHub's
 nixpkgs-weekly). It also sets `narinfo-cache-negative-ttl = 300` (default
 3600). Without it, an `nrs` run before CI has pushed nebula's toplevel to
 FlakeHub Cache leaves the misses cached, and later runs keep building
 locally for up to an hour after the paths arrive. The daemon does the
-lookups and `k` is not trusted, so it can't be overridden per command. This
-is nebula only; the Macs' Determinate Nix is not managed by nix-darwin.
+lookups and `k` is not trusted, so it can't be overridden per command.
 Measured 2026-10-24 against a throwaway HTTP cache on localhost. A path
 published 2 s after a recorded miss was found at t=303 s with 300. With the
 old 3600 it was still missing at t=343 s. No HTTP request was made while the
 miss was cached.
-Auto-discovered via the
-[Dendritic module layout](../patterns/dendritic-modules.md). Rationale:
-[Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md).
+
+## darwin (the Macs)
+
+Since 2026-11-29 the Macs import `darwinModules.default` too. Before that,
+`nix.custom.conf` was the installer's untouched stub and no setting of the
+Macs' own was declared anywhere. The first settings come from the
+[nix-cache](nix-cache.md) module, and the reason the twin exists is
+[LAN Nix cache](../decisions/lan-nix-cache.md). Three things the module's
+users need to know:
+
+- **The installer stub blocks first activation.** mini and SOC-Kris-Williams
+  had the installer's two-comment `nix.custom.conf`, and nix-darwin refuses
+  to replace an `/etc` file it doesn't recognise. The module lists the stub's
+  sha256 in `knownSha256Hashes`, so activation moves it to
+  `nix.custom.conf.before-nix-darwin`.
+- **determinate-nixd restarts nix-daemon on a settings change.** It watches
+  `nix.custom.conf`. On mini's first activation its log
+  (`/var/log/determinate-nix-daemon.log`) said "Restarting the Determinate
+  Nix daemon because /etc/nix/nix.custom.conf changed", and the new
+  substituters were live at once. Builds in flight at that moment end. A
+  `postActivation` step of ours that compared `/run/current-system`'s copy
+  with the new file never fired: the reloaded `org.nixos.activate-system`
+  daemon had already pointed `/run/current-system` at the new system.
+- **It always writes `/etc/determinate/config.json`.** The Native Linux
+  Builder's `cpuCount = 1` and `memoryBytes = 8 GiB` can't be null in the
+  module, so the file always appears. Those are determinate-nixd's documented
+  defaults (one CPU is faster under macOS's Virtualization
+  framework),[^determinate-nixd] so the builder is unchanged. With no settings
+  of ours, `nix.custom.conf` holds the module's defaults, `cores = 0` and
+  `sandbox = false`, which are what the Macs already used.
+
+[core](core.md)'s `nix.enable = lib.mkForce false` stays. The darwin module
+sets the same value.
 
 ## Source
 
-- Module: [`modules/nixos/determinate.nix`](../../modules/nixos/determinate.nix)
+- darwin module: [`modules/darwin/determinate.nix`](../../modules/darwin/determinate.nix)
+- NixOS module: [`modules/nixos/determinate.nix`](../../modules/nixos/determinate.nix)
+
+[^determinate-nixd]: Determinate Nixd (configuration and defaults)
+[^determinate-flake]: determinate flake (nixosModules / darwinModules)

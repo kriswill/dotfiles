@@ -17,6 +17,9 @@ are opted into below per the
 
 - [agent-remote](../modules/agent-remote.md): a second, key-only sshd on
   port 2122, independent of Remote Login.
+- [nix-cache](../modules/nix-cache.md): serves this store on port 5050
+  (priority 20, signing key in `nix-cache.yaml`) and pulls from
+  [mini](mini.md) first ([decision](../decisions/lan-nix-cache.md)).
 - [apple-container](../modules/apple-container.md)
 - [ai-usage](../modules/ai-usage.md)
 - [claude-account-selector](../modules/claude-account-selector.md)

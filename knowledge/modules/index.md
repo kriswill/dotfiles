@@ -25,7 +25,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [Core](core.md) - The always-on darwin system baseline shared by every host — stateVersion, primary user, baseline packages, touch-ID sudo, fonts, shell enables, nix/nixpkgs settings.
 * [Credential Startup](credential-startup.md) - Mini keeps SOPS secrets on the protected RAM filesystem, imports only its age identity, and timestamps boot installation independently of activation.
 * [Darwin](darwin.md) - Declares `configurations.darwin.<name>` and realises each into a `darwinConfigurations.<name>` flake output (plus a toplevel build check).
-* [Determinate](determinate.md) - Determinate Nix replaces snowglobe-factory's Lix default: snowglobe sets nix.package at priority 1337 (setDefault); the determinate module's plain assignment wins — no fork, no mkForce.
+* [Determinate](determinate.md) - Determinate Nix — Nix plus determinate-nixd, which owns /etc/nix/nix.conf — wired on both OSes through the determinate flake's modules, so each host's own Nix settings are declared and land in /etc/nix/nix.custom.conf.
 * [Dev](dev.md) - Development shell (deadnix, statix, nixfmt-tree, just, okf) and formatter.
 * [Devenv](devenv.md) - devenv.sh's Nix developer-environment CLI on both OSes; cd auto-activation comes from devenv 2.1's native zsh hook in the stowed integrations.zsh, not direnv.
 * [Diffnav](diffnav.md) - diffnav git diff pager.
@@ -77,6 +77,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [Nixploit](nebula-nixploit.md) - Turns on nixploit's daily vulnerability scan on nebula with upstream's recommended settings plus the OSV provider (and with it the upstream-history check), renders the HTML report for k, and keeps the node_exporter the module brings in bound to loopback.
 * [Nebula Machine SSH Client](nebula-ssh-client.md) - OpenSSH client identity for nebula, decrypted by sops-nix for unattended Herdr connections to managed machines independently of the root-only SSH server identity.
 * [Neovim](neovim.md) - Installs Neovim plus every LSP/linter/formatter binary on the global PATH; the Lua config itself is stow-deployed and documented in the nvim knowledge area.
+* [Nix Cache](nix-cache.md) - harmonia — a Rust HTTP binary cache serving a local /nix/store — run here so the Macs substitute from each other over the home LAN, with mini pre-building every Mac's system.
 * [Nixos](nixos.md) - Declares `configurations.nixos.<name>` and realises each into a `nixosConfigurations.<name>` flake output (plus a toplevel build check), building through snowglobe-factory's `mkNixosHost` so all the `snowglobe-factory.profiles.*` / `snowglobe-factory.desktop.*` machinery and the hardware wiring are still applied.
 * [Nixploit](nixploit.md) - Re-export of the nixploit sub-flake's NixOS module: upstream's scheduled vulnerability scanner (the running system's Nix closure matched against NVD, plus optional OSV/VulnCheck, published as a JSON report and node_exporter metrics) plus services.nixploit.report for the HTML viewer and its readers; enabled on nebula.
 * [Node Runtime](node-runtime.md) - System-wide Node.js + Bun — infrastructure, not dev convenience: npx-launched MCP servers (Claude Code plugins) silently fail on NixOS without a node on PATH.

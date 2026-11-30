@@ -53,6 +53,17 @@ creation_rules:
     key_groups:
       - age:
           - *mini
+  # Nix binary cache signing keys (modules/darwin/nix-cache.nix, registry in
+  # lib/nix-cache-peers.nix): each serving Mac's own, readable only by it.
+  # Encrypting needs only the public recipient, so any checkout can rotate one.
+  - path_regex: ^modules/hosts/mini/nix-cache\.yaml$
+    key_groups:
+      - age:
+          - *mini
+  - path_regex: ^modules/hosts/k/nix-cache\.yaml$
+    key_groups:
+      - age:
+          - *k
   # The git commit-signing key itself (services.git-signing-agent with
   # keySecret), shared by every host that loads it straight from sops. mini
   # signs with the same key but reads it from 1Password with the service

@@ -75,6 +75,11 @@
     # this checkout (modules/darwin/dotfiles-cognee.nix).
     programs.dotfiles-cognee.enable = true;
 
+    # The LAN Nix cache (modules/darwin/nix-cache.nix): pull from mini and k
+    # while on the home network. Client only: an MDM-managed laptop that
+    # also sits on office networks doesn't serve its store.
+    services.nix-cache.enable = true;
+
     nixpkgs.hostPlatform = "aarch64-darwin";
     nixpkgs.overlays = builtins.attrValues config.flake.overlays;
   };

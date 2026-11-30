@@ -17,6 +17,10 @@ are opted into below per the
 
 - [agent-remote](../modules/agent-remote.md): a second, key-only sshd on
   port 2122, independent of Remote Login.
+- [nix-cache](../modules/nix-cache.md): serves this store on port 5050
+  (priority 10, signing key in `nix-cache.yaml`), pulls from [k](k.md), and
+  pre-builds every Mac's system from `main`
+  ([decision](../decisions/lan-nix-cache.md)).
 - [git-signing-agent](../modules/git-signing-agent.md): enabled; commits sign
   through a root-loaded ssh-agent with no 1Password prompt, for headless
   Claude sessions under herdr core

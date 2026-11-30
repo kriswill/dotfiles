@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+- **Creation**: [Nix Cache](nix-cache.md): harmonia serves mini's and k's stores on port 5050 as `_nix-cache`, every Mac with `services.nix-cache.enable` substitutes from the others (registry `lib/nix-cache-peers.nix`), and mini pre-builds every Mac's system from `main`.
+
+- **Update**: [Determinate](determinate.md) is now a Dual Module: the Macs import Determinate's nix-darwin module, which writes `nix.custom.conf` (installer stub named in `knownSha256Hashes`); determinate-nixd restarts nix-daemon when it changes.
+
+- **Update**: [agent-remote](agent-remote.md) notes that nix-cache reuses its application-firewall registration.
+
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md) gains a gotcha: the first session on a host, the one in which Claude Code installs the plugin, skips the plugin's SessionStart hook and is never registered on mini. Recall, capture and a clean exit's `improve` still work; the unclean-exit fallback doesn't. Running the hook by hand registers the session.
 
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md) stops capturing tool calls (`COGNEE_CAPTURE_DENY_TOOLS="*"`); session memory keeps prompts and answers only, after captured command output crowded real content out of recall.

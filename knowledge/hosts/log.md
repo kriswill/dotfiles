@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Update**: [mini](mini.md) and [k](k.md) serve their Nix stores ([Nix Cache](../modules/nix-cache.md)), mini also pre-builds every Mac's system, and [SOC-Kris-Williams](SOC-Kris-Williams.md) pulls from both.
+
 - **Update**: [k](k.md), [mini](mini.md) and [SOC-Kris-Williams](SOC-Kris-Williams.md) enable `programs.dotfiles-cognee` ([Dotfiles Cognee](../modules/dotfiles-cognee.md)); mini and SOC-Kris-Williams now import Cognee's client trust, as k and [nebula](nebula.md) already did, so the plugin's hooks verify `https://mini.home.lan:8443`.
 
 ## 2026-11-26

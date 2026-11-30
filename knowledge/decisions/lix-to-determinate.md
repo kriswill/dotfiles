@@ -6,8 +6,10 @@ tags: [nix, flakes, sub-flakes]
 generated: { by: okflight/0.4.0, at: 2026-07-03T21:45:00-07:00 }
 ---
 
-**Status:** active. **Where:** [determinate](../modules/determinate.md); only
-nebula — the Macs were already on Determinate (installer-managed,
+**Status:** active. **Where:** [determinate](../modules/determinate.md). Since
+2026-11-29 the Macs also import Determinate's nix-darwin module, for their own
+settings ([LAN Nix cache](lan-nix-cache.md)); this decision was nebula's
+only — the Macs were already on Determinate (installer-managed,
 `nix.enable = mkForce false` in [core](../modules/core.md)).
 
 ## Context

@@ -79,6 +79,8 @@ managed by MDM (SOC-Kris-Williams has a `com.apple.security.firewall`
 profile), where `socketfilterfw` answers "Firewall settings cannot be
 modified from command line on managed Mac computers" with exit 0. Whether it
 also refuses root is untested; the next `nrs` there will show it.
+[nix-cache](nix-cache.md) registers harmonia's binary the same way, which
+matters on k, the only serving Mac with its firewall on.
 
 On SOC-Kris-Williams the firewall queued every connection to port 2122 from
 the switch to nixpkgs OpenSSH (2026-11-16 22:24) until the prompt was

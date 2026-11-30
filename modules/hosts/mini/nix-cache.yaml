@@ -1,0 +1,16 @@
+nix-cache-signing-key: ENC[AES256_GCM,data:ibL9P35QDkR4b8LpwC3ckjneLS2TEH4/5Rh1qHmjmKJEuRjEjgDuveTyeendN6XS+XDBcQdQS+qF7iAnhK9Pq4t8BnlUsJNo3ihFW3wwVqeG1H0ztCVBg7FRMzzjYnmgi6OzZdFT3Ks=,iv:fXjflfJUwrfCntIUfOMHC7AiQ7U9yJVT/Fc+WSx51zQ=,tag:BY1NOy6BWqnegBJ9phSWaA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBmUnF5ZUw1TVFyZzgyRmhq
+            TXRaUlhOeDgxckZxMHFyMlhzL04vZ2NHVmxvCkZBSGsza1kyK2RXazk3YnBSUllm
+            cTFXUGdtbGZ6cGhiTWhNa09Cc1hjYm8KLS0tIFlKNXViUURpZTZOTUdnMVp3RmNo
+            b0E0S0FETmMzZlR1NmdGSWZGb3p5N1EK6uR0bY7lxNR8ZO2JYV0iPf2Og0iQbrg5
+            KKQES//Rwpl61WywBWUaih6M//0K1oS5zNuvS57GL6125OULdueWPQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1l3xh6zwrwtlgrepvt05sjn73sd7x93my3rfjuhxtgnsj7alxx9aslwhdjw
+    lastmodified: "2026-11-30T00:19:54Z"
+    mac: ENC[AES256_GCM,data:/Zf+1qmid7lxP1BOey8jhHBGdAEoQGl5EOTcH73EhVa1XGrNof6c1EK8FRURnhawAN8wo7ukUFJHTmAY02hdeVjjjC4r/QWlu3RXdQLlO9Kc0sZd60cCfDlG1ufwmiznN/WfKIw6W6rfyukvYvvn1ymILmoaHSo0VtQLL21jPTM=,iv:bc2ABfTljozaZ4a/lX/BfFQjvOlW7EeLGfbzl9xdpZ0=,tag:zkbtHdcYj0pgh6qK+IiCgA==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

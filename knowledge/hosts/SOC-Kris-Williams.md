@@ -17,6 +17,9 @@ are opted into below per the
 
 - [agent-remote](../modules/agent-remote.md): a second, key-only sshd on
   port 2122, independent of Remote Login.
+- [nix-cache](../modules/nix-cache.md): pulls from [mini](mini.md) and
+  [k](k.md) on the home network; client only, it serves nothing
+  ([decision](../decisions/lan-nix-cache.md)).
 - [apple-container](../modules/apple-container.md)
 - [git-signing-agent](../modules/git-signing-agent.md): prompt-free commit
   signing with the shared key from `modules/hosts/git-signing.yaml`.

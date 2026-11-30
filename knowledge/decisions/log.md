@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- **Creation**: [Share the Macs' Nix Stores Over the LAN](lan-nix-cache.md): harmonia on mini and k, a registry rather than a hub, SOC-Kris-Williams client only, mini pre-building every Mac's system, and the Macs adopting Determinate's nix-darwin module to declare the settings.
+
+- **Update**: [Replace Lix With Determinate Nix](lix-to-determinate.md) notes that the Macs now import Determinate's nix-darwin module too.
+
 - **Creation**: [Project-Scoped Cognee Memory for the Dotfiles Checkout](dotfiles-cognee-project-memory.md): project-scope plugin instead of the dashboard's user install, writing into `dotfiles-knowledge` as `dotfiles-claude@mini.home.lan` with read/write (1.6.11 can't transfer ownership), the dataset by UUID, and the key from sops per host.
 
 - **Update**: [Mirror OKF Bundle into a Read-Only Cognee Dataset](okf-cognee-read-only-mirror.md): the mirror is no longer read-only for every principal; the dotfiles Claude Code principal writes into it, and the sync now manages only its own items.

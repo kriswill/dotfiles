@@ -69,6 +69,15 @@
     # this checkout (modules/darwin/dotfiles-cognee.nix).
     programs.dotfiles-cognee.enable = true;
 
+    # The LAN Nix cache (modules/darwin/nix-cache.nix): serve this store to
+    # the other Macs, pull from k's, and pre-build every Mac's system from
+    # origin/main so they find it here first.
+    services.nix-cache = {
+      enable = true;
+      server = "mini";
+      prebuild.enable = true;
+    };
+
     nixpkgs.hostPlatform = "aarch64-darwin";
     nixpkgs.overlays = builtins.attrValues config.flake.overlays;
   };

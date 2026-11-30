@@ -122,6 +122,13 @@
 
     services.ai-usage.gcpBilling.enable = true;
 
+    # The LAN Nix cache (modules/darwin/nix-cache.nix): serve this store to
+    # the other Macs and pull from mini's first.
+    services.nix-cache = {
+      enable = true;
+      server = "k";
+    };
+
     nixpkgs.hostPlatform = "aarch64-darwin";
     nixpkgs.overlays = builtins.attrValues config.flake.overlays;
   };
