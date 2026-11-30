@@ -152,8 +152,11 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   migration. A Nix generation rollback does not restore database contents.
 
 The service starts one API worker,
-limits active datasets to two, and sets the Ladybug buffer pool to 256 MiB
-per graph. Measure memory during ingestion and concurrent recall before
+limits active datasets to two, and sets the Ladybug buffer pool to 1 GiB
+per graph. 256 MiB ran out during an improve of a 24-manual dataset
+("The buffer pool is full and no memory could be freed"), when all graphs
+together took 592 MB on disk; the pool is allocated as pages are used.
+Measure memory during ingestion and concurrent recall before
 expanding capture. Size the model cache, data directory, database, and
 backups using the amount of content you plan to ingest.
 

@@ -271,7 +271,12 @@ in
             DATASET_QUEUE_MAX_CONCURRENT = "2";
             DATABASE_MAX_LRU_CACHE_SIZE = "2";
             KUZU_NUM_THREADS = "2";
-            KUZU_BUFFER_POOL_SIZE = "268435456";
+            # Per open graph (at most two, above). 256 MiB ran out during an
+            # improve of dotfiles-knowledge on 2026-11-29 ("Buffer manager
+            # exception: Unable to allocate memory! The buffer pool is full").
+            # All 19 graphs then totalled 592 MB, so 1 GiB holds any one of
+            # them whole; pages are allocated as used, not up front.
+            KUZU_BUFFER_POOL_SIZE = "1073741824";
             POOL_ARGS = builtins.toJSON {
               pool_size = 2;
               max_overflow = 2;

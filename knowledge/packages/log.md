@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Update**: [Cognee](cognee.md) raises the Ladybug buffer pool from 256 MiB to 1 GiB per graph (`KUZU_BUFFER_POOL_SIZE`). An improve of `dotfiles-knowledge` after 24 `docs/` manuals were added failed with "The buffer pool is full and no memory could be freed"; all 19 graphs then totalled 592 MB, and mini's Cognee ran at 1.4–2.0 GiB resident on 16 GiB with normal memory pressure.
+
 - **Creation**: [Hadolint](hadolint.md): TEMPORARY overlay jailbreaking language-docker and spdx so hadolint builds against nixpkgs' GHC 9.12 package set.
 - **Update**: [Iv](iv.md) strips the LLVM bitcode sections from xo/resvg's bundled `libresvg.a` (llvm-objcopy in `postConfigure`), which Go 1.27.4's cgo check otherwise rejects.
 - **Update**: [Nrs](nrs.md) keeps Homebrew's own `==> ` lines (such as

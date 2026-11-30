@@ -30,7 +30,8 @@ datasets (`mini-antigravity`, `mini-hermes`, Codex, etc.).
 Replacing OKF in git with Cognee would lose PR diffs, branch accuracy,
 `okf validate`, and zero-cost exact lookup. Meanwhile, Cognee on `mini` runs
 embedded databases with `DATABASE_MAX_LRU_CACHE_SIZE=2` and a 256 MiB Ladybug
-buffer pool per graph on 16 GB RAM,[^cognee-readme] so ingesting the full bundle
+buffer pool per graph on 16 GB RAM (1 GiB since 2026-11-29, after an improve
+ran out of it),[^cognee-readme] so ingesting the full bundle
 blindly or allowing concurrent writes from multiple agents would cause stale
 duplicates (`409` conflicts or ghost versions) and memory pressure.
 
