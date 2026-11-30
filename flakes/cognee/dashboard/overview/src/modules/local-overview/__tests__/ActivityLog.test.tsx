@@ -1,0 +1,61 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { ActivityLog, activityRows } from "../ActivityLog";
+import type { Agent, PipelineRun } from "../upstream";
+
+const run = (over: Partial<PipelineRun>): PipelineRun => ({
+  id: over.id ?? Math.random().toString(36),
+  pipeline_name: null, status: "", dataset_id: null, dataset_name: null, owner_id: null, owner_email: null,
+  created_at: "2026-11-30T17:00:00", pipeline_run_id: null, kind: "operation", operation_name: null,
+  origin: "api", outcome: "succeeded", error_class: null, tokens_in: 0, tokens_out: 0,
+  started_at: "2026-11-30T16:59:59", ended_at: "2026-11-30T17:00:00", user_id: null, session_ids: [],
+  parent_operation_id: null, background: null,
+  ...over,
+});
+
+const hermes: Agent = { id: "u-hermes", email: "hermes-mini+x@cognee.agent", agent_type: "hermes mini", agent_short_id: "x", is_agent: true, is_default: false, status: "LIVE" };
+
+const runs = [
+  run({ id: "improve", operation_name: "improve", pipeline_run_id: "op-1", outcome: "failed", dataset_name: "notes",
+        session_ids: ["claude_abc"], tokens_in: 900, tokens_out: 100, ended_at: "2026-11-30T17:05:00" }),
+  run({ id: "child-1", kind: "pipeline", pipeline_name: "memify_pipeline", parent_operation_id: "op-1", outcome: "failed", error_class: "LookupError" }),
+  run({ id: "child-2", kind: "pipeline", pipeline_name: "memify_pipeline", parent_operation_id: "op-1" }),
+  run({ id: "recall", operation_name: "recall", user_id: "u-hermes", tokens_in: null, tokens_out: null, ended_at: "2026-11-30T17:04:00" }),
+  run({ id: "accepted", operation_name: "improve", background: true, origin: "mcp", ended_at: "2026-11-30T17:03:00" }),
+];
+
+it("lists operations once, newest first, with what they launched and why they failed", () => {
+  const rows = activityRows(runs, [hermes], []);
+  expect(rows.map((r) => r.id)).toEqual(["improve", "recall", "accepted"]);
+  expect(rows[0]).toMatchObject({ agent: "Claude Code", children: 2, result: "failed", error: "LookupError", tokens: 1000, dataset: "notes" });
+  // No session: the account that ran it, then the surface it came in through.
+  expect(rows[1]).toMatchObject({ agent: "Hermes Mini", tokens: null, kind: "recall" });
+  expect(rows[2]).toMatchObject({ agent: "MCP", result: "started" });
+});
+
+it("filters by work and failure, and opens an agent's session", () => {
+  const onOpenSession = jest.fn();
+  render(
+    <ActivityLog runs={runs} sessions={[]} agents={[hermes]} datasets={[]} loading={false} error={false}
+      partial={false} onViewFullLog={jest.fn()} onOpenSession={onOpenSession} />,
+  );
+  const table = screen.getByRole("table");
+  expect(within(table).getAllByRole("row")).toHaveLength(4);
+
+  fireEvent.click(screen.getByRole("button", { name: /^Failed/ }));
+  expect(within(table).getAllByRole("row")).toHaveLength(2);
+  expect(within(table).getByText("LookupError")).toBeInTheDocument();
+
+  fireEvent.click(within(table).getByRole("button", { name: "Claude Code" }));
+  expect(onOpenSession).toHaveBeenCalledWith("claude_abc");
+
+  fireEvent.click(screen.getByRole("button", { name: /^Recall/ }));
+  expect(within(table).getByText("Hermes Mini")).toBeInTheDocument();
+});
+
+it("tells an outage apart from a quiet server", () => {
+  const props = { runs: [], sessions: [], agents: [], datasets: [], partial: false, onViewFullLog: jest.fn(), onOpenSession: jest.fn() };
+  const { rerender } = render(<ActivityLog {...props} loading={false} error />);
+  expect(screen.getByRole("alert")).toHaveTextContent("didn’t load");
+  rerender(<ActivityLog {...props} loading={false} error={false} />);
+  expect(screen.getByText(/Nothing has happened yet/)).toBeInTheDocument();
+});

@@ -214,6 +214,7 @@ No upstream test file is edited.
 | `api-keys` | Working **API Keys**, and agent setup dialogs that create a key on request | the three stubs in `src/modules/apiKeys/`; the import of the setup modal in `OverviewPage.tsx` and `SetupConnectorSection.tsx` |
 | `memory-reader` | The document reader on **Datasets** and on a dataset's own page | `datasets/[id]/page.tsx`, `FilesTable.tsx`, `DocumentsPanel.tsx`, `DocumentList.tsx` |
 | `releases` | The `/api/releases` route, the self-hosted **Release notes** page, the update link in the top bar | `releases/page.tsx`, `useReleases.ts`, `HelpMenu.tsx` |
+| `overview` | The four **Overview** panels upstream ships as Cognee Cloud notices: a memory map of datasets, server and agents; LLM spend by work type; memory health per dataset; an activity log | the four panel imports and the subtitle in `OverviewPage.tsx` |
 
 Next's router is file-based, so a new page or route handler needs no seam.
 The `api-keys` build step also fails if any other upstream file starts
@@ -238,7 +239,13 @@ are their tests.
 
 The backend half of Manage Users is `backend/admin_users.py`, installed into the
 Cognee package by `package.nix` and mounted with one `--replace-fail` edit to
-`cognee/api/client.py`. Every route requires a superuser's dashboard session
+`cognee/api/client.py`. The same edit mounts `backend/local_overview.py`,
+the read-only `GET /api/v1/local-overview/usage` behind the Overview. It sums
+the activity table's terminal, top-level rows over a window on the server,
+because the activity feed returns at most 500 rows and a busy server writes
+that many in hours. Its visibility is the feed's own, and it prices tokens at
+the configured LLM's rate from Cognee's pricing table.
+`checks.cognee-local-overview` runs `backend/test-local-overview.py`. Every route requires a superuser's dashboard session
 cookie; API keys and bearer tokens are refused. `checks.cognee-admin-users`
 runs `backend/test-admin-users.py` against the packaged app. `checks.cognee-dual-listener`
 runs `backend/test-dual-listener.py` with the packaged Python and Uvicorn.

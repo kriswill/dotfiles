@@ -34,9 +34,10 @@ let
           postInstall = (old.postInstall or "") + ''
             api="$out/${python312.sitePackages}/cognee/api"
             install -m644 ${./backend/admin_users.py} "$api/admin_users.py"
-            # One seam: mount the router just before the module's entry point.
+            install -m644 ${./backend/local_overview.py} "$api/local_overview.py"
+            # One seam: mount the routers just before the module's entry point.
             substituteInPlace "$api/client.py" \
-              --replace-fail 'if __name__ == "__main__":' $'from cognee.api.admin_users import router as admin_users_router\n\napp.include_router(admin_users_router)\n\n\nif __name__ == "__main__":'
+              --replace-fail 'if __name__ == "__main__":' $'from cognee.api.admin_users import router as admin_users_router\nfrom cognee.api.local_overview import router as local_overview_router\n\napp.include_router(admin_users_router)\napp.include_router(local_overview_router)\n\n\nif __name__ == "__main__":'
 
             # Credential management must not inherit the optional default user.
             substituteInPlace "$api/v1/api_keys/routers/get_api_key_management_router.py" \

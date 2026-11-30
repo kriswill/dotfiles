@@ -60,12 +60,25 @@ token to the password hash. Changes go through Cognee's own user manager,
 key, permission, tenant and role functions. API key management also requires
 an authenticated user and cannot fall back to the built-in account.
 
+**Overview** replaces the four panels upstream ships as Cognee Cloud notices
+with ones built from this server's own records
+([decision](../decisions/cognee-local-overview.md)). A memory map shows
+datasets, the server and agents, with wires as thick as the last day's
+traffic. **LLM spend** shows recorded tokens priced at the configured model's
+list rate and split by work type. **Memory by dataset** shows graph size,
+whether a search can use each dataset now, and its failures. **Activity** is
+one row per operation, with the pipeline runs it launched folded in. Totals
+come from `GET /api/v1/local-overview/usage`
+([router](../../flakes/cognee/backend/local_overview.py)), which sums the
+activity table on the server.
+
 No dashboard feature is a patch. Each is source under
 `flakes/cognee/dashboard/<feature>/`, copied over the upstream tree at build
 time and mounted by a few one-line edits to upstream files
 ([decision](../decisions/cognee-dashboard-source-overlays.md)):
 `manage-users`, `api-keys` (the API Keys page and the agent setup dialogs
-that create a key), `memory-reader` (the document reader above) and
+that create a key), `memory-reader` (the document reader above), `overview`
+(the Overview panels above) and
 `releases` (the release notes of the running version and of a newer stable
 release, with an update link in the top bar). The build runs each feature's
 tests. Two small patches remain for restyling upstream's own markup: the

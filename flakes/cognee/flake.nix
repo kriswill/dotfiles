@@ -62,6 +62,21 @@
           ${config.packages.cognee}/bin/python ${./backend/test-admin-users.py}
           touch "$out"
         '';
+        checks.cognee-local-overview = pkgs.runCommand "cognee-local-overview" { } ''
+          export HOME="$TMPDIR"
+          export SYSTEM_ROOT_DIRECTORY="$TMPDIR/system"
+          export DATA_ROOT_DIRECTORY="$TMPDIR/data"
+          export PYTHON_DOTENV_DISABLED=1
+          export TELEMETRY_DISABLED=1
+          export COGNEE_LOG_FILE=false
+          export REQUIRE_AUTHENTICATION=true
+          export ENABLE_BACKEND_ACCESS_CONTROL=false
+          export LLM_MODEL=openai/gpt-5.6-luna
+          export EMBEDDING_PROVIDER=fastembed
+          export EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+          ${config.packages.cognee}/bin/python ${./backend/test-local-overview.py}
+          touch "$out"
+        '';
         # The test loads dual-listener.py from its own directory, so pass the
         # directory. It binds a loopback port and a Unix socket.
         checks.cognee-dual-listener =

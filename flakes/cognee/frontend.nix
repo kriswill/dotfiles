@@ -114,6 +114,17 @@ buildNpmPackage (finalAttrs: {
       --replace-fail ') : releaseLog?.available ? (' ') : releaseLog?.available && !releaseLog.upstream ? (' \
       --replace-fail 'Cloud {runningVersion}' '{releaseLog?.upstream ? "Cognee" : "Cloud"} {runningVersion}'
 
+    # overview: the four Overview panels upstream ships as Cognee Cloud
+    # notices are this deployment's own, under the names the page imports,
+    # and the subtitle stops promising a balance there is none of.
+    overviewPage='src/app/(app)/dashboard/OverviewPage.tsx'
+    substituteInPlace "$overviewPage" \
+      --replace-fail 'import { MemoryFlowDiagram } from "./partials/redesign/MemoryFlowDiagram";' 'import { MemoryMap as MemoryFlowDiagram } from "@/modules/local-overview/MemoryMap";' \
+      --replace-fail 'import { CostPanel } from "./partials/redesign/CostPanel";' 'import { SpendPanel as CostPanel } from "@/modules/local-overview/SpendPanel";' \
+      --replace-fail 'import { PerformancePanel } from "./partials/redesign/PerformancePanel";' 'import { DatasetsPanel as PerformancePanel } from "@/modules/local-overview/DatasetsPanel";' \
+      --replace-fail 'import { ActivityPanel } from "./partials/redesign/ActivityPanel";' 'import { ActivityLog as ActivityPanel } from "@/modules/local-overview/ActivityLog";' \
+      --replace-fail 'Balance, spend, and usage across your workspace' 'Memory, LLM spend and agent activity on this server'
+
     # The browser uses Caddy's HTTPS origin. Server-side routes use loopback.
     substituteInPlace src/modules/config/serverRuntimeConfig.ts \
       --replace-fail '  return (' $'  return (\n    normalizeBackendUrl(process.env.COGNEE_INTERNAL_BACKEND_URL, "COGNEE_INTERNAL_BACKEND_URL") ??'
