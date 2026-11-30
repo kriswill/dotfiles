@@ -10,7 +10,7 @@
 import React, { Suspense, useCallback, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { activityRows, clock, RESULT_STYLE, resultOf } from "./ActivityLog";
+import { activityRows, clock, latestRecords, RESULT_STYLE, resultOf } from "./ActivityLog";
 import type { ActivityRow } from "./ActivityLog";
 import {
   childRuns,
@@ -258,7 +258,7 @@ export function ActivityExplorer({
   onRetry,
 }: ActivityExplorerProps): React.ReactElement {
   const rows = useMemo(() => activityRows(runs, agents, datasets), [runs, agents, datasets]);
-  const children = useMemo(() => childRuns(runs), [runs]);
+  const children = useMemo(() => childRuns(latestRecords(runs)), [runs]);
   const matching = useMemo(() => rows.filter((row) => rowMatches(row, filters)), [rows, filters]);
   const [shown, setShown] = useState(SHOWN);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());

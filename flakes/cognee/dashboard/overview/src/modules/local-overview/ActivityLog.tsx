@@ -102,11 +102,31 @@ export function resultOf(run: PipelineRun): Result {
 }
 
 /**
+ * One record per run. The feed returns a pipeline run's start record and its
+ * terminal record under one pipeline_run_id, and only the terminal one carries
+ * the outcome, tokens and, for a run an operation launched, its
+ * parent_operation_id. Without this the start record read as an operation of
+ * its own, still running. A run with no terminal record yet keeps its latest.
+ */
+export function latestRecords(runs: PipelineRun[]): PipelineRun[] {
+  const kept = new Map<string, PipelineRun>();
+  const better = (a: PipelineRun, b: PipelineRun) =>
+    (a.outcome != null) !== (b.outcome != null) ? a.outcome != null : (a.created_at ?? "") > (b.created_at ?? "");
+  for (const run of runs) {
+    const key = run.pipeline_run_id ?? run.id;
+    const current = kept.get(key);
+    if (!current || better(run, current)) kept.set(key, run);
+  }
+  return runs.filter((run) => kept.get(run.pipeline_run_id ?? run.id) === run);
+}
+
+/**
  * Top-level operations, newest first, each with the count of pipeline runs
  * it launched. Agent: the client its session names, else the account that
  * ran it, else the surface it came in through.
  */
-export function activityRows(runs: PipelineRun[], agents: Agent[], datasets: Dataset[]): ActivityRow[] {
+export function activityRows(feed: PipelineRun[], agents: Agent[], datasets: Dataset[]): ActivityRow[] {
+  const runs = latestRecords(feed);
   const accountById = new Map(agents.map((a) => [a.id, a]));
   const datasetName = new Map(datasets.map((d) => [d.id, d.name]));
   const children = new Map<string, number>();

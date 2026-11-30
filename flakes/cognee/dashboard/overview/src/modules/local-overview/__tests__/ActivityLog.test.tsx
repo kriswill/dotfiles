@@ -32,6 +32,22 @@ it("lists operations once, newest first, with what they launched and why they fa
   expect(rows[2]).toMatchObject({ agent: "MCP", result: "started" });
 });
 
+it("keeps one record per run: a pipeline's start record is not an operation of its own", () => {
+  const records = [
+    run({ id: "op", operation_name: "remember", pipeline_run_id: "op-r" }),
+    // The feed's start record has no parent and no outcome; its terminal twin has both.
+    run({ id: "start", kind: "pipeline", pipeline_name: "cognify_pipeline", pipeline_run_id: "p1",
+          outcome: null, parent_operation_id: null, created_at: "2026-11-30T16:59:00" }),
+    run({ id: "end", kind: "pipeline", pipeline_name: "cognify_pipeline", pipeline_run_id: "p1",
+          outcome: "succeeded", parent_operation_id: "op-r", created_at: "2026-11-30T17:00:00" }),
+  ];
+  const rows = activityRows(records, [], []);
+  expect(rows.map((r) => r.id)).toEqual(["op"]);
+  expect(rows[0].children).toBe(1);
+  // A run that has not finished yet keeps its start record.
+  expect(activityRows([records[1]], [], []).map((r) => r.result)).toEqual(["running"]);
+});
+
 it("reads a background improve's success as done: its record is written when the run ends", () => {
   const [row] = activityRows([run({ operation_name: "improve", background: true, outcome: "succeeded" })], [], []);
   expect(row.result).toBe("succeeded");
