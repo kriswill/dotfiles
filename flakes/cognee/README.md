@@ -170,13 +170,16 @@ root to the system CA bundle. On macOS it also manages TLS trust in the
 System Keychain. On NixOS, set `chromiumDnsNames` to issue a managed Chromium
 policy for the dashboard hostname.
 
-The dotfiles hosts `k` and `nebula` use the same pinned certificate from
-`lib/cognee-root-ca.nix`. Seed the public PEM into the Nix store on a new
-build machine with `nix-store --add-fixed sha256 cognee-root.crt` after
-checking its fingerprint against `mini`. Keep the signing keys with Caddy.
-Changing the root CA requires seeding its replacement and updating the
-hash. For macOS removal, keep the client module imported and switch once
-with `clientTrust.enable = false` to remove its admin trust entry.
+The dotfiles hosts (`k`, `mini`, `SOC-Kris-Williams`, `nebula`) use the same
+certificate: the public PEM is committed as `lib/cognee-root.crt`, and
+`lib/cognee-root-ca.nix` checks it against a pinned sha256 on every
+evaluation, so a new build machine needs no manual step. It used to be a
+`requireFile` that each machine seeded with `nix-store --add-fixed`; the
+committed file lands at the same store path. Keep the signing keys with
+Caddy. Changing the root CA means replacing the PEM with mini's new
+`root.crt`, after checking its fingerprint against what mini serves, and
+updating the hash. For macOS removal, keep the client module imported and
+switch once with `clientTrust.enable = false` to remove its admin trust entry.
 
 ## Dashboard changes
 

@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Update**: [Cognee](cognee.md) client trust takes mini's root CA from a committed PEM (`lib/cognee-root.crt`), checked against the pinned sha256 on every evaluation, instead of a `requireFile` each machine had to seed with `nix-store --add-fixed`. SOC-Kris-Williams' first `nrs` with client trust failed on the unseeded file. The store path is unchanged.
+
 - **Update**: [Cognee](cognee.md) raises the Ladybug buffer pool from 256 MiB to 1 GiB per graph (`KUZU_BUFFER_POOL_SIZE`). An improve of `dotfiles-knowledge` after 24 `docs/` manuals were added failed with "The buffer pool is full and no memory could be freed"; all 19 graphs then totalled 592 MB, and mini's Cognee ran at 1.4–2.0 GiB resident on 16 GiB with normal memory pressure.
 
 - **Creation**: [Hadolint](hadolint.md): TEMPORARY overlay jailbreaking language-docker and spdx so hadolint builds against nixpkgs' GHC 9.12 package set.
