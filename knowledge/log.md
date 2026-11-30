@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-30
+
+- **Update**: [Cognee on mini](modules/mini-cognee.md) documents the profile-local Hermes memory report and the hourly watch's canonical HTTPS probe. A healthy watch stays silent.
+
 ## 2026-11-27
 
 - **Update**: [Cognee on mini](modules/mini-cognee.md) separates service growth from host capacity and documents the disk-runway alerts.

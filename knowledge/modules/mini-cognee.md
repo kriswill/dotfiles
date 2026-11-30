@@ -31,6 +31,18 @@ The hourly Hermes watchdog retains 180 days of numeric samples in
 schedules are managed in the live Hermes profile, not installed by this
 module. Run `python3 $HERMES_HOME/scripts/cognee_capacity.py` for the weekly
 review's input.
+The hourly `cognee-watch.py` checks loopback backend health separately from
+the canonical HTTPS dashboard (`200`) and anonymous API auth gate (`401`).
+On a Caddy route change, check the live profile script for stale hostnames or
+ports. `python3 "$HERMES_HOME/scripts/cognee-watch.py" --baseline` verifies
+the checks; the scheduled invocation must produce no output when healthy.
+
+The profile-local `cognee-report` skill on mini is separate from monitoring.
+It aggregates Hermes credit diagnostics and the authenticated principal's
+Recall, Remember and Improve ledger rows without running those operations.
+It reports server-side latency and distinguishes background acceptance from
+completion; it cannot establish an overall recall hit rate or answer quality.
+
 Host disk headroom, memory pressure, swap, load, API-account RSS/CPU and
 health latency are distinct from Cognee's own growth. After `nrs`, the
 `org.nixos.cognee-capacity` job publishes service-state bytes, document
