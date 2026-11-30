@@ -48,7 +48,7 @@ let
       extraAddresses = mkOption {
         type = types.listOf types.str;
         default = [ ];
-        example = [ "https://mini.home.lan:9443" ];
+        example = [ "https://app.home.lan:8443" ];
         description = "Further Caddy site addresses, such as the host:port an app used before.";
       };
       upstream = mkOption {

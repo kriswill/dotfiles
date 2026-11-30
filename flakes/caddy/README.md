@@ -71,10 +71,10 @@ CA (public root `lib/cognee-root.crt`; key in sops,
 `modules/hosts/caddy-ca.yaml`, for mini and k) and an allowlist of loopback,
 the home LAN and the work VLAN. Sites today:
 
-| Host | Site | Hostnames (extra addresses) | Upstream |
+| Host | Site | Hostnames | Upstream |
 |---|---|---|---|
 | mini | cognee | `cognee.mini.home.lan` | Cognee's routes |
-| mini | hermes | `hermes.mini.home.lan` (`mini.home.lan:9443`) | `127.0.0.1:9119` |
+| mini | hermes | `hermes.mini.home.lan` | `127.0.0.1:9119` |
 | mini | nix-cache | `cache.mini.home.lan` | harmonia's socket |
 | k | nix-cache | `cache.k.home.lan` | harmonia's socket |
 

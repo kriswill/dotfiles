@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Update**: [Hermes on mini](mini-hermes-agent.md) drops its `https://mini.home.lan:9443` alias as well; the dashboard is `https://hermes.mini.home.lan` only, and `~/.hermes-agent/dashboard/login.json` on mini records that URL.
+
 - **Creation**: [Cognee Agents](cognee-agents.md): nebula renders three Cognee keys from sops for the coordinating agents and their workers (`cognee-coordinators.env`, `cognee-worker-wowdps.env`, `cognee-worker-a2a.env`), provisioned by mini's cognee-manager to Kris's three-key layout.
 
 - **Update**: [Cognee on mini](mini-cognee.md) drops its `https://mini.home.lan:8443` alias; clients use `https://cognee.mini.home.lan` only. k's Codex pilot `~/.cognee/.env` was moved first; Hermes's `:9443` alias stays.

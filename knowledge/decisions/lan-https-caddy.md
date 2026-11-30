@@ -34,9 +34,9 @@ A third tenant on Cognee's proxy was the wrong shape.
   `cognee.mini.home.lan`, `hermes.mini.home.lan`, `cache.mini.home.lan`,
   `cache.k.home.lan`. The records are on the UniFi gateway, created through
   its API ([unifi-api](../modules/unifi-api.md)); `cache.k.home.lan` is a
-  CNAME so it follows k's DHCP address. The old `mini.home.lan:9443` stays
-  as an alias for clients not yet moved; Cognee's `:8443` alias was removed
-  on 2026-11-29 once its clients used the name.
+  CNAME so it follows k's DHCP address. The old `mini.home.lan:8443`
+  (Cognee) and `:9443` (Hermes) were kept as aliases for the rollout and
+  removed on 2026-11-29 once their clients used the names.
 - **Bind the wildcard, allowlist clients.** macOS lets an unprivileged
   process bind ports below 1024 only on the wildcard address, so `_caddy`
   listens on all interfaces, and each site aborts clients outside loopback,

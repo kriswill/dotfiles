@@ -54,13 +54,11 @@ in
       launchd.user.agents.hermes-agent.serviceConfig.ProcessType = lib.mkForce "Standard";
 
       # The dashboard on mini's shared Caddy (flakes/caddy), signed by the LAN
-      # CA, without exposing the backend's TCP port. mini.home.lan:9443 was its
-      # address before; it stays as an alias.
+      # CA, without exposing the backend's TCP port.
       services.caddy = {
         enable = true;
         sites.hermes = {
           hostNames = [ "hermes.mini.home.lan" ];
-          extraAddresses = [ "https://mini.home.lan:9443" ];
           upstream = "127.0.0.1:9119";
         };
       };

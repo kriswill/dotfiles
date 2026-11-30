@@ -149,8 +149,9 @@ and sandbox. It binds only `127.0.0.1:9119`. This starts at user login,
 not before a GUI/user session exists; the [headless login policy](headless-login.md)
 remains unchanged.
 
-mini's shared [Caddy](caddy.md) serves it as `https://hermes.mini.home.lan`
-(and `https://mini.home.lan:9443`, its address before), signed by the LAN CA.
+mini's shared [Caddy](caddy.md) serves it as `https://hermes.mini.home.lan`,
+signed by the LAN CA. (`https://mini.home.lan:9443`, its address before, was
+dropped on 2026-11-29.)
 `dashboard.public_url` declares that origin and **engages Hermes's
 authentication gate even though the backend is loopback-bound**. Do not remove it while proxying the
 backend. WebSockets pass through Caddy without a separate route.
