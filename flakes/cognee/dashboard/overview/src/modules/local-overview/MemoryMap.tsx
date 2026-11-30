@@ -25,6 +25,14 @@ type Props = React.ComponentProps<typeof MemoryFlowDiagram>;
 
 /** Below this width the three columns stack and the wires are left out. */
 const STACK_BELOW_PX = 760;
+/**
+ * The side columns are as wide as their rows and the three stay together in
+ * the middle; on a wide screen the gaps the wires cross grow instead, so
+ * datasets and agents are never left at the far edges.
+ */
+const COLUMNS = "minmax(0, max-content) minmax(220px, 260px) minmax(0, max-content)";
+/** Percentages are of the map's own width, so the sidebar doesn't count. */
+const WIRE_GAP = "clamp(40px, calc(16% - 80px), 260px)";
 const MAX_DATASETS = 6;
 const PULSE_MS = 1400;
 
@@ -261,6 +269,9 @@ export function MemoryMap({ agents: flowAgents, healthy, onCoreClick, onNodeNavi
       const right = coreBox.right - outer.left;
       const fan = (i: number, n: number) => cy + (i - (n - 1) / 2) * Math.min(10, 80 / Math.max(1, n));
       const wires: Wire[] = [];
+      // Rows are as wide as their content, so a wire starts where its
+      // dataset's text ends and ends at its agent's logo, however wide the
+      // columns are.
       shownDatasets.forEach((d, i) => {
         const el = anchors.current.get(`dataset:${d.id}`);
         if (!el) return;
@@ -268,7 +279,7 @@ export function MemoryMap({ agents: flowAgents, healthy, onCoreClick, onNodeNavi
         const failed = d.state.endsWith("failed");
         wires.push({
           id: `dataset:${d.id}`,
-          d: curve(r.right - outer.left + 10, r.top - outer.top + r.height / 2, left, fan(i, shownDatasets.length)),
+          d: curve(r.right - outer.left + 4, r.top - outer.top + r.height / 2, left, fan(i, shownDatasets.length)),
           width: wireWidth(d.calls),
           color: failed ? T.red : T.lavender,
           opacity: d.calls > 0 ? 0.75 : 0.28,
@@ -282,7 +293,7 @@ export function MemoryMap({ agents: flowAgents, healthy, onCoreClick, onNodeNavi
         const r = el.getBoundingClientRect();
         wires.push({
           id: `agent:${a.key}`,
-          d: curve(r.left - outer.left - 10, r.top - outer.top + r.height / 2, right, fan(i, agents.length)),
+          d: curve(r.left - outer.left - 4, r.top - outer.top + r.height / 2, right, fan(i, agents.length)),
           width: wireWidth(a.calls),
           color: a.status === "live" ? T.green : T.lavender,
           opacity: a.calls > 0 || a.status === "live" ? 0.75 : 0.28,
@@ -293,8 +304,12 @@ export function MemoryMap({ agents: flowAgents, healthy, onCoreClick, onNodeNavi
       setGeometry({ w: outer.width, h: outer.height, wires });
     };
     measure();
+    // The rows too: a row widens without the map resizing when a count
+    // arrives or a web font loads, and its wire has to follow its edge.
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     observer?.observe(box);
+    if (core.current) observer?.observe(core.current);
+    anchors.current.forEach((el) => observer?.observe(el));
     return () => observer?.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutKey]);
@@ -327,8 +342,9 @@ export function MemoryMap({ agents: flowAgents, healthy, onCoreClick, onNodeNavi
         ...FONT,
         position: "relative",
         display: "grid",
-        gridTemplateColumns: stacked ? "1fr" : "minmax(0, 1fr) minmax(220px, 260px) minmax(0, 1fr)",
-        columnGap: 72,
+        gridTemplateColumns: stacked ? "1fr" : COLUMNS,
+        justifyContent: "center",
+        columnGap: stacked ? 72 : WIRE_GAP,
         rowGap: 28,
         alignItems: "start",
         padding: stacked ? "4px 0" : "8px 4px",
@@ -392,12 +408,12 @@ export function MemoryMap({ agents: flowAgents, healthy, onCoreClick, onNodeNavi
               ref={anchor(`dataset:${d.id}`)}
               title={`${d.name}: ${word.word}`}
               className="local-overview-node"
-              style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", margin: "0 -8px", color: T.text, textDecoration: "none", minWidth: 0 }}
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", margin: "0 -8px", color: T.text, textDecoration: "none", minWidth: 0, alignSelf: "flex-start", maxWidth: "calc(100% + 16px)" }}
             >
               <Constellation id={d.id} nodes={d.nodes} edges={d.edges} color={d.state === "ready" ? T.lavender : word.color} />
-              <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+              <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: "0 1 auto" }}>
                 <span style={{ fontSize: 13, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
-                <span style={{ ...TABULAR, fontSize: 12, color: T.muted, whiteSpace: "nowrap" }}>
+                <span style={{ ...TABULAR, fontSize: 12, color: T.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {d.nodes != null ? `${formatCount(d.nodes)} nodes` : health.isLoading ? "Measuring graph" : "No graph yet"}
                   {d.calls > 0 && <span style={{ color: T.faint }}>{`, ${formatCount(d.calls)} ops in 24h`}</span>}
                 </span>
@@ -488,20 +504,21 @@ export function MemoryMap({ agents: flowAgents, healthy, onCoreClick, onNodeNavi
                   <span aria-hidden style={{ fontSize: 11, color: T.muted }}>{a.name.charAt(0)}</span>
                 )}
               </span>
-              <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1, textAlign: "left" }}>
+              <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: "0 1 auto", textAlign: "left" }}>
                 <span style={{ fontSize: 13, fontWeight: 500, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</span>
                 <span style={{ ...TABULAR, fontSize: 12, color: T.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {a.calls > 0 ? `${formatCount(a.calls)} ops in 24h` : counted ? "No ops in 24h" : "Counting activity"}
                   {a.lastAt && <span style={{ color: T.faint }}>{`, last ${timeAgo(new Date(parseUtc(a.lastAt)).toISOString())}`}</span>}
                 </span>
               </span>
-              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: dot === T.faint ? T.faint : T.muted, whiteSpace: "nowrap" }}>
+              <span style={{ display: "flex", flexShrink: 0, alignItems: "center", gap: 6, marginLeft: 4, fontSize: 11, color: dot === T.faint ? T.faint : T.muted, whiteSpace: "nowrap" }}>
                 {state && <span aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: dot }} />}
                 {state}
               </span>
             </>
           );
-          const rowStyle: React.CSSProperties = { ...FONT, display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", margin: "0 -8px", minWidth: 0, background: "none", border: "none", width: "calc(100% + 16px)" };
+          // As wide as its content, so the status sits by the name and not at the far edge.
+          const rowStyle: React.CSSProperties = { ...FONT, display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", margin: "0 -8px", minWidth: 0, background: "none", border: "none", alignSelf: "flex-start", maxWidth: "calc(100% + 16px)" };
           return a.flow && onNodeNavigate ? (
             <button
               key={a.key}
