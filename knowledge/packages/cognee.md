@@ -104,7 +104,11 @@ is reachable. A failed operation whose input the server still holds has a
 while the session cache holds them, and the button follows its ticket to
 the end; a failed remember runs cognify again over its dataset. Either runs
 as the account the operation ran as. The button says why when a retry is
-not possible.
+not possible. Accounts are named by their email without the domain (an
+agent's `name+<parent id>@cognee.agent` reads `name`), shortened from the
+middle in table columns (`coordi…-wowdps`) with the whole email on hover. A
+superuser sees every account's name, read from Manage Users; anyone else,
+only their own agents'.
 
 No dashboard feature is a patch. Each is source under
 `flakes/cognee/dashboard/<feature>/`, copied over the upstream tree at build

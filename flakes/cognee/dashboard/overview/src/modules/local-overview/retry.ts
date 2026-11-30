@@ -6,7 +6,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getLocalApiUrl } from "./upstream";
+import { LocalApiError, localApi } from "./localApi";
+
+/** The error a retry request fails with (the server's status and its reason). */
+export { LocalApiError as RetryError };
 
 export interface RetryVerdict {
   retryable: boolean;
@@ -21,61 +24,21 @@ export type RetryState =
   | { phase: "started" }
   | { phase: "error"; message: string };
 
-export class RetryError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
 /** How often a retried improve's ticket is read. */
 export const TICKET_POLL_MS = 5_000;
 /** The most failed operations asked about at once (the route's own limit). */
 export const MAX_ASKED = 200;
 
-async function call<T>(path: string, method: "GET" | "POST", body?: unknown): Promise<T> {
-  const headers: Record<string, string> = {};
-  // The backend refuses a retry that does not declare it came from here.
-  if (method === "POST") headers["X-Cognee-Admin"] = "1";
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  let response: Response;
-  try {
-    response = await fetch(`${getLocalApiUrl()}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: "include",
-      cache: "no-store",
-      redirect: "error",
-    });
-  } catch {
-    throw new RetryError(0, "Could not reach the server.");
-  }
-  if (!response.ok) {
-    let detail = `The server answered ${response.status}.`;
-    try {
-      const parsed = (await response.json()) as { detail?: unknown };
-      if (typeof parsed?.detail === "string" && parsed.detail) detail = parsed.detail;
-    } catch {
-      // No JSON body to read.
-    }
-    throw new RetryError(response.status, detail);
-  }
-  return (await response.json()) as T;
-}
-
 export const retryApi = {
   retryable: (operationIds: string[]) =>
-    call<Record<string, RetryVerdict>>("/api/v1/local-overview/retryable", "POST", { operation_ids: operationIds }),
+    localApi<Record<string, RetryVerdict>>("/api/v1/local-overview/retryable", "POST", { operation_ids: operationIds }),
   retry: (operationId: string) =>
-    call<{ kind: "improve" | "cognify"; ticket: string | null }>(
+    localApi<{ kind: "improve" | "cognify"; ticket: string | null }>(
       `/api/v1/local-overview/retry/${encodeURIComponent(operationId)}`,
       "POST",
     ),
   ticket: (ticket: string) =>
-    call<{ state: "queued" | "running" | "finished"; outcome: "succeeded" | "failed" | "noop" | null }>(
+    localApi<{ state: "queued" | "running" | "finished"; outcome: "succeeded" | "failed" | "noop" | null }>(
       `/api/v1/improve/${encodeURIComponent(ticket)}`,
       "GET",
     ),
@@ -94,7 +57,7 @@ export function useRetryable(operationIds: string[]) {
     enabled: asked.length > 0,
     staleTime: 30_000,
     refetchInterval: 60_000,
-    retry: (count, error) => !(error instanceof RetryError && error.status === 403) && count < 2,
+    retry: (count, error) => !(error instanceof LocalApiError && error.status === 403) && count < 2,
   });
 }
 
@@ -146,7 +109,7 @@ export function useRetries(api: typeof retryApi = retryApi) {
           })
           .catch((error: unknown) => {
             // 404: the server lost the run (a restart); say so and allow another try.
-            if (error instanceof RetryError && error.status === 404) {
+            if (error instanceof LocalApiError && error.status === 404) {
               set(id, { phase: "error", message: "The server lost the retried run; try again." });
             }
           });

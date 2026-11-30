@@ -25,6 +25,7 @@ import {
   shortSession,
 } from "./activityFilters";
 import type { ActivityFilters } from "./activityFilters";
+import { ACCOUNT_NAME_CHARS, middleEllipsis, useAccountEmails } from "./accounts";
 import { RetryError, useRetries, useRetryable } from "./retry";
 import type { RetryState, RetryVerdict } from "./retry";
 import { formatCount, formatSeconds, formatTokens, kindDef, operationLabel, parseUtc, TABULAR, WORK_KINDS } from "./usage";
@@ -85,6 +86,8 @@ function ActivityRoute(): React.ReactElement {
     [runs],
   );
   const verdicts = useRetryable(failedIds);
+  // Every account's name for a superuser; otherwise only the viewer's agents.
+  const accountEmails = useAccountEmails();
   const retries = useRetries();
   const mayRetry = !(verdicts.error instanceof RetryError && verdicts.error.status === 403);
 
@@ -110,6 +113,7 @@ function ActivityRoute(): React.ReactElement {
         loadingOlder={feed.isFetchingNextPage}
         onLoadOlder={() => void feed.fetchNextPage()}
         onOpenSession={(id) => router.push(`/sessions?session=${encodeURIComponent(id)}`)}
+        accountEmails={accountEmails}
         retryable={mayRetry ? verdicts.data : undefined}
         retries={retries.states}
         onRetry={mayRetry ? (id) => void retries.start(id) : undefined}
@@ -130,6 +134,8 @@ export interface ActivityExplorerProps {
   loadingOlder: boolean;
   onLoadOlder: () => void;
   onOpenSession: (sessionId: string) => void;
+  /** Every account's email by id, where the viewer may read them. */
+  accountEmails?: ReadonlyMap<string, string>;
   /** Per failed operation id: whether the server can run it again, and why not. */
   retryable?: Record<string, RetryVerdict>;
   /** Retries started from this page, by operation id. */
@@ -253,11 +259,12 @@ export function ActivityExplorer({
   loadingOlder,
   onLoadOlder,
   onOpenSession,
+  accountEmails,
   retryable,
   retries,
   onRetry,
 }: ActivityExplorerProps): React.ReactElement {
-  const rows = useMemo(() => activityRows(runs, agents, datasets), [runs, agents, datasets]);
+  const rows = useMemo(() => activityRows(runs, agents, datasets, accountEmails), [runs, agents, datasets, accountEmails]);
   const children = useMemo(() => childRuns(latestRecords(runs)), [runs]);
   const matching = useMemo(() => rows.filter((row) => rowMatches(row, filters)), [rows, filters]);
   const [shown, setShown] = useState(SHOWN);
@@ -552,9 +559,13 @@ function OperationRow({
         <td style={{ ...CELL, color: T.text }}>
           <CellFilter label={row.via} title={`Only ${row.via}`} onClick={() => onFilter({ via: row.via })} />
         </td>
-        <td style={{ ...CELL, color: row.account ? T.muted : T.faint, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }}>
+        <td style={{ ...CELL, color: row.account ? T.muted : T.faint }}>
           {row.userId ? (
-            <CellFilter label={row.account ?? `Account ${row.userId.slice(0, 8)}`} title="Only this account" onClick={() => onFilter({ account: row.userId })} />
+            <CellFilter
+              label={middleEllipsis(row.account ?? `Account ${row.userId.slice(0, 8)}`, ACCOUNT_NAME_CHARS)}
+              title={`Only ${row.accountEmail ?? row.account ?? row.userId}`}
+              onClick={() => onFilter({ account: row.userId })}
+            />
           ) : (
             "–"
           )}

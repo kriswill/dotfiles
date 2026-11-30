@@ -18,6 +18,7 @@ import {
   workKind,
 } from "./usage";
 import type { WorkKind } from "./usage";
+import { ACCOUNT_NAME_CHARS, emailName, middleEllipsis, useAccountEmails } from "./accounts";
 import { agentDisplayName, AsciiFrame, channelDisplayName, channelForSessionId, FONT, T, timeAgo, viaChannel } from "./upstream";
 import type { ActivityPanel, Agent, Dataset, PipelineRun } from "./upstream";
 
@@ -36,8 +37,10 @@ export interface ActivityRow {
   agent: string;
   /** The kind of agent, as the dashboard's `?via=` links name it ("Claude Code"). */
   via: string;
-  /** The account that ran it, when the feed recorded one. */
+  /** The account that ran it, by name (its email without the domain), when known. */
   account: string | null;
+  /** That account's whole email, when known. */
+  accountEmail: string | null;
   userId: string | null;
   sessionId: string | null;
   sessionIds: string[];
@@ -72,7 +75,7 @@ export function viaOf(run: Pick<PipelineRun, "origin" | "session_ids">, account?
 }
 
 export function accountName(agent: Agent): string {
-  return agent.is_default ? "You" : agentDisplayName(agent.agent_type);
+  return agent.is_default ? "You" : emailName(agent.email) ?? agentDisplayName(agent.agent_type);
 }
 
 export const RESULT_STYLE: Record<Result, { word: string; color: string }> = {
@@ -125,7 +128,17 @@ export function latestRecords(runs: PipelineRun[]): PipelineRun[] {
  * it launched. Agent: the client its session names, else the account that
  * ran it, else the surface it came in through.
  */
-export function activityRows(feed: PipelineRun[], agents: Agent[], datasets: Dataset[]): ActivityRow[] {
+/**
+ * ``emails``: every account's email by id where the viewer may read them
+ * (a superuser, ``useAccountEmails``); the dashboard's own agent list names
+ * only the viewer's agents.
+ */
+export function activityRows(
+  feed: PipelineRun[],
+  agents: Agent[],
+  datasets: Dataset[],
+  emails: ReadonlyMap<string, string> = new Map(),
+): ActivityRow[] {
   const runs = latestRecords(feed);
   const accountById = new Map(agents.map((a) => [a.id, a]));
   const datasetName = new Map(datasets.map((d) => [d.id, d.name]));
@@ -150,7 +163,8 @@ export function activityRows(feed: PipelineRun[], agents: Agent[], datasets: Dat
       const ended = parseUtc(run.ended_at);
       const tokens = run.tokens_in == null && run.tokens_out == null ? null : (run.tokens_in ?? 0) + (run.tokens_out ?? 0);
       const accountAgent = run.user_id ? accountById.get(run.user_id) : undefined;
-      const account = accountAgent ? accountName(accountAgent) : null;
+      const accountEmail = accountAgent?.email ?? (run.user_id ? emails.get(run.user_id) ?? null : null);
+      const account = accountAgent ? accountName(accountAgent) : emailName(accountEmail);
       return {
         id: run.id,
         at: parseUtc(run.ended_at ?? run.created_at),
@@ -159,6 +173,7 @@ export function activityRows(feed: PipelineRun[], agents: Agent[], datasets: Dat
         agent: (channel && channel !== "API" ? channel : null) ?? account ?? (run.origin ? run.origin.toUpperCase() : "API"),
         via: viaOf(run, accountAgent),
         account,
+        accountEmail,
         userId: run.user_id,
         sessionId,
         sessionIds: run.session_ids,
@@ -200,7 +215,8 @@ export function clock(ms: number): string {
 }
 
 export function ActivityLog({ runs, agents, datasets, loading, error, partial, onViewFullLog, onOpenSession }: Props): React.ReactElement {
-  const rows = useMemo(() => activityRows(runs, agents, datasets), [runs, agents, datasets]);
+  const emails = useAccountEmails();
+  const rows = useMemo(() => activityRows(runs, agents, datasets, emails), [runs, agents, datasets, emails]);
   const [filter, setFilter] = useState<Filter>("all");
   const [limit, setLimit] = useState(PAGE);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.key, rows.filter((r) => matches(r, f.key)).length])), [rows]);
@@ -291,10 +307,12 @@ export function ActivityLog({ runs, agents, datasets, loading, error, partial, o
                             className="local-overview-link"
                             style={{ ...FONT, background: "none", border: "none", padding: 0, fontSize: 12, color: T.text, cursor: "pointer", textDecoration: "underline", textDecorationColor: T.ghost, textUnderlineOffset: 3 }}
                           >
-                            {row.agent}
+                            {middleEllipsis(row.agent, ACCOUNT_NAME_CHARS)}
                           </button>
                         ) : (
-                          <span style={{ color: T.text }}>{row.agent}</span>
+                          <span style={{ color: T.text }} title={row.accountEmail ?? row.agent}>
+                            {middleEllipsis(row.agent, ACCOUNT_NAME_CHARS)}
+                          </span>
                         )}
                       </td>
                       <td style={{ padding: "7px 10px 7px 0", whiteSpace: "nowrap" }}>

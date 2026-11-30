@@ -147,6 +147,12 @@ it("shows a retry's progress, and lets a failed retry be tried again", () => {
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });
 
+it("names accounts by email, shortened from the middle, with the whole email on hover", () => {
+  renderExplorer({ accountEmails: new Map([["u-claude", "coordinator-worker-wowdps@mini.home.lan"]]) });
+  const cell = screen.getByRole("button", { name: "coordi…-wowdps" });
+  expect(cell).toHaveAttribute("title", "Only coordinator-worker-wowdps@mini.home.lan");
+});
+
 it("offers no Retry where the page was given no way to retry", () => {
   renderExplorer({ retryable: { "op-1": { retryable: true, reason: "x" } } });
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();

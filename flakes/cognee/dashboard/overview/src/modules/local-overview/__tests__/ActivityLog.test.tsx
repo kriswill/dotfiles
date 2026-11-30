@@ -1,5 +1,15 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import React from "react";
+import { fireEvent, render as renderPlain, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityLog, activityRows } from "../ActivityLog";
+
+// The panel reads every account's email (for a superuser); here, none.
+function render(ui: React.ReactElement) {
+  const client = new QueryClient();
+  client.setQueryData(["local-overview-account-emails"], []);
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return renderPlain(ui, { wrapper });
+}
 import type { Agent, PipelineRun } from "../upstream";
 
 const run = (over: Partial<PipelineRun>): PipelineRun => ({
@@ -28,8 +38,14 @@ it("lists operations once, newest first, with what they launched and why they fa
   expect(rows.map((r) => r.id)).toEqual(["improve", "recall", "accepted"]);
   expect(rows[0]).toMatchObject({ agent: "Claude Code", children: 2, result: "failed", error: "LookupError", tokens: 1000, dataset: "notes" });
   // No session: the account that ran it, then the surface it came in through.
-  expect(rows[1]).toMatchObject({ agent: "Hermes Mini", tokens: null, kind: "recall" });
+  expect(rows[1]).toMatchObject({ agent: "hermes-mini", account: "hermes-mini", tokens: null, kind: "recall" });
   expect(rows[2]).toMatchObject({ agent: "MCP", result: "started" });
+});
+
+it("names another account by its email, for a viewer who may read it", () => {
+  const [row] = activityRows([run({ operation_name: "recall", user_id: "u-other" })], [], [],
+    new Map([["u-other", "coordinator-worker-wowdps@mini.home.lan"]]));
+  expect(row).toMatchObject({ account: "coordinator-worker-wowdps", accountEmail: "coordinator-worker-wowdps@mini.home.lan" });
 });
 
 it("keeps one record per run: a pipeline's start record is not an operation of its own", () => {
@@ -70,7 +86,7 @@ it("filters by work and failure, and opens an agent's session", () => {
   expect(onOpenSession).toHaveBeenCalledWith("claude_abc");
 
   fireEvent.click(screen.getByRole("button", { name: /^Recall/ }));
-  expect(within(table).getByText("Hermes Mini")).toBeInTheDocument();
+  expect(within(table).getByText("hermes-mini")).toBeInTheDocument();
 });
 
 it("tells an outage apart from a quiet server", () => {
