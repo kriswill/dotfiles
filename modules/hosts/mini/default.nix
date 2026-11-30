@@ -68,6 +68,9 @@
     # The dotfiles project's Cognee memory key for Claude Code sessions in
     # this checkout (modules/darwin/dotfiles-cognee.nix).
     programs.dotfiles-cognee.enable = true;
+    # The Cognee project's memory key for the sessions that maintain the
+    # Cognee forks (modules/darwin/cognee-cognee.nix).
+    programs.cognee-cognee.enable = true;
     # The UniFi gateway API key for Claude Code sessions in this checkout
     # (modules/darwin/unifi-api.nix).
     programs.unifi-api.enable = true;

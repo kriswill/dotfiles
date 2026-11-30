@@ -102,6 +102,16 @@ creation_rules:
           - *k
           - *mini
           - *soc
+  # The Cognee project's memory key (cognee@mini.home.lan: owns mini's `cognee`
+  # dataset, reads `dotfiles-knowledge`), for the sessions that maintain the
+  # Cognee forks (kriswill/cognee, kriswill/cognee-integrations) on the hosts
+  # that work on them.
+  - path_regex: ^modules/hosts/cognee-cognee\.yaml$
+    key_groups:
+      - age:
+          - *nebula
+          - *k
+          - *mini
   # The UniFi gateway's official API key (X-API-KEY, Network Integration API),
   # for the unifi-network plugin and API calls from Claude Code sessions in
   # this checkout: every host that works in this repo
