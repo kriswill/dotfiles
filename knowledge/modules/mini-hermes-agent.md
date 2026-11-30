@@ -112,6 +112,14 @@ are separate warm and cold measurements, with multiple changes between boots.
   nothing else, which leaves dataset, URL and recall mode to the environment.
   The earlier `hermes-pilot` dataset held the cross-session save/recall test;
   switching the default does not migrate its contents or its dashboard sharing.
+  `delegation.subagent_cognee_recall` opts mini into explicit `cognee_recall`
+  for same-profile children inheriting a parent's recall tool. The packaged
+  patch does not enable delegated automatic recall or capture, memory-write
+  tools, or cross-profile access. Cognee still enforces the active profile's
+  dataset grants; child tool filtering is not a separate server ACL.
+  `COGNEE_CAPTURE_DELEGATION=false` also blocks the parent's automatic
+  task/result capture hook, independently of the trace filter. The parent
+  verifies and explicitly saves durable findings with `cognee_remember`.
 - **Herdr integration and delegation are enabled.** Status hooks support
   OSC reporting to the pane. Separately, the host allows
   `/Users/k/.local/state/herdr-core/default/default.sock` and sets `HC_SOCKET`

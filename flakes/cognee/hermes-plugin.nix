@@ -16,6 +16,7 @@ buildPythonPackage {
     hash = "sha256-uFBaCtdEdBtvZMs5GxkTgU4jCRwrE7KGNT1C5I3W80c=";
   };
   sourceRoot = "source/integrations/hermes-agent";
+  patches = [ ./hermes-subagent-read-only.patch ];
   build-system = [
     setuptools
     wheel

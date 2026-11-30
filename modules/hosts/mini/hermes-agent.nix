@@ -107,6 +107,8 @@ in
           # Give Improve prompts and answers without uploading raw tool traces.
           COGNEE_CAPTURE = "true";
           COGNEE_CAPTURE_DENY_TOOLS = "*";
+          # The parent explicitly selects verified delegation findings to retain.
+          COGNEE_CAPTURE_DELEGATION = "false";
           COGNEE_UPDATE_CHECK = "false";
         };
         environmentFiles = lib.optional haveSecrets config.sops.secrets.hermes-env.path ++ [
@@ -117,6 +119,7 @@ in
           (inputs.cognee.lib.mkHermesPlugin config.services.hermes-agent.package.python.pkgs)
         ];
         settings.memory.provider = "cognee";
+        settings.delegation.subagent_cognee_recall = true;
         # The plugin lets cognee.json override the COGNEE_* environment above
         # (only the recall mode is exempt), and `hermes memory setup cognee`
         # writes that file even on this managed install. Activation replaces

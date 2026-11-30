@@ -7,6 +7,8 @@
 
 ## 2026-11-30
 
+- **Update** [Hermes Agent on mini](mini-hermes-agent.md): opt same-profile delegated children into native, read-only Cognee recall and disable automatic parent-side capture of task/results; the parent explicitly saves verified findings.
+
 - **Update**: [Cognee Agents](cognee-agents.md): the coordinators' key now writes the coordinator group's single store `fed0cb1b…`, with delete and share, after Kris moved to one dataset per product group. The worker rows are marked as the provisioned layout.
 - **Update**: [Hermes on mini](mini-hermes-agent.md) sets medium agent effort and low compaction effort, disables the post-turn background review, and prunes large old tool results at 150k tokens. Measurements from a slow cognee-manager session justify each setting.
 

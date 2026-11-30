@@ -150,6 +150,8 @@ let
                 ./writable-skill-copies.patch
                 # Ours: non-owning adapter for an externally bounded CuaDriver.
                 ./external-cua-socket.patch
+                # Ours: same-profile, opt-in Cognee recall for delegated children.
+                ./subagent-cognee-recall.patch
               ];
               HERMES_NIX_BUILD = "1";
             });

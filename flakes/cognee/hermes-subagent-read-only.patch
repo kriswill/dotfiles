@@ -1,0 +1,61 @@
+--- a/cognee_integration_hermes/provider.py
++++ b/cognee_integration_hermes/provider.py
+@@ -724,6 +724,19 @@
+         service_url = str(self._config.get("service_url") or "")
+         embedded = str_to_bool(self._config.get("embedded"), False)
+ 
++        # A delegated recall-only client must not bootstrap a server, write
++        # an identity/dataset, or arm the session's process-wide exit watcher.
++        if kwargs.get("agent_context") == "subagent_recall":
++            from .http_backend import HttpBackend
++
++            api_key = str(self._config.get("api_key") or "").strip()
++            if not service_url or not api_key or not isinstance(self._backend, HttpBackend):
++                raise RuntimeError("Delegated Cognee recall requires a configured HTTP service and API key")
++            self._backend.connect(url=service_url, api_key=api_key, timeout=30, register=False)
++            self._remote_mode = True
++            self._initialized = True
++            return
++
+         # No silent fallbacks between modes: a failure in an explicitly chosen mode
+         # is surfaced. Falling back to embedded would reintroduce the exact DB-lock
+         # risk this PR removes. Falling back from remote to local would mask config
+@@ -1603,6 +1616,8 @@
+         child_session_id: str = "",
+         **kwargs,
+     ) -> None:
++        if not str_to_bool(self._config.get("capture_delegation"), False):
++            return
+         if not task and not result:
+             return
+         content = f"Delegated task: {task}\nResult: {result}"
+--- a/cognee_integration_hermes/config.py
++++ b/cognee_integration_hermes/config.py
+@@ -308,6 +308,7 @@
+         "top_k": str_to_int(os.environ.get("COGNEE_TOP_K"), 5),
+         "auto_route": str_to_bool(os.environ.get("COGNEE_AUTO_ROUTE"), True),
+         "improve_on_end": str_to_bool(os.environ.get("COGNEE_IMPROVE_ON_END"), True),
++        "capture_delegation": str_to_bool(os.environ.get("COGNEE_CAPTURE_DELEGATION"), False),
+         # Tri-state: "" = auto (background only in server/remote mode, where the
+         # server outlives this process; synchronous in embedded). Set to force.
+         "improve_background": os.environ.get("COGNEE_IMPROVE_BACKGROUND", ""),
+--- a/cognee_integration_hermes/http_backend.py
++++ b/cognee_integration_hermes/http_backend.py
+@@ -373,7 +373,7 @@
+ 
+     # -- transport ---------------------------------------------------------
+ 
+-    def connect(self, *, url: str, api_key: str, timeout: float) -> None:
++    def connect(self, *, url: str, api_key: str, timeout: float, register: bool = True) -> None:
+         """Health-check *url*, resolve an API key, and register this connection.
+ 
+         The health check is what makes an unreachable target a hard failure.
+@@ -388,6 +388,8 @@
+         del health  # any 2xx is healthy; body shape is not part of the contract
+ 
+         self.api_key = self._resolve_api_key(api_key, timeout=timeout)
++        if not register:
++            return
+ 
+         # Registration drives the server's idle-shutdown watchdog. Useful, but not
+         # required for correctness — never fail a session over it.

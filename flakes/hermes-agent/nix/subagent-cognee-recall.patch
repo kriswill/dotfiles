@@ -1,0 +1,95 @@
+--- a/tools/delegate_tool.py
++++ b/tools/delegate_tool.py
+@@ -313,6 +313,14 @@
+         from agent.conversation_compression_checkpoint import checkpoint_required_from_config
+ 
+         child_checkpoint_required = checkpoint_required_from_config()
++        # Explicit Cognee recall is opt-in, same-profile, and inherited only
++        # if the parent actually holds the tool. A narrowed toolset stays narrow.
++        child_cognee_recall = (
++            delegation_cfg.get("subagent_cognee_recall") is True
++            and profile_home is None
++            and not toolsets
++            and "cognee_recall" in (getattr(parent_agent, "valid_tool_names", None) or ())
++        )
+         child_persistence = _open_child_persistence(child_session_db)
+         with delegated_child_context():
+             try:
+@@ -321,8 +329,9 @@
+                     enabled_toolsets=child_toolsets, disabled_toolsets=child_disabled_toolsets, quiet_mode=True,
+                     ephemeral_system_prompt=child_prompt, log_prefix=f"[subagent-{task_index}]", platform="subagent",
+                     side_agent=True,
+-                    skip_context_files=True, skip_memory=not child_checkpoint_required,
+-                    memory_agent_context="subagent", clarify_callback=None,
++                    skip_context_files=True, skip_memory=not (child_checkpoint_required or child_cognee_recall),
++                    memory_agent_context="subagent_recall" if child_cognee_recall else "subagent",
++                    clarify_callback=None,
+                     thinking_callback=(
+                         (lambda text: _safe_progress(child_progress_cb, "_thinking", text) if text else None)
+                         if child_progress_cb else None
+--- a/agent/agent_init.py
++++ b/agent/agent_init.py
+@@ -1172,7 +1172,7 @@
+             # A fork that holds the provider only for the checkpoint gate (memory_agent_context="subagent",
+             # skip_memory=False) keeps MEMORY.md/USER.md out of its prompt, as skip_memory=True did; a
+             # requested memory toolset still gets the store, exactly as with the gate off.
+-            if getattr(agent, "memory_agent_context", None) == "subagent" and not _memory_toolset_requested:
++            if getattr(agent, "memory_agent_context", None) in {"subagent", "subagent_recall"} and not _memory_toolset_requested:
+                 agent._memory_enabled = agent._user_profile_enabled = False
+             agent._memory_nudge_interval = int(mem_config.get("nudge_interval", 10))
+             if agent._memory_enabled or agent._user_profile_enabled:
+--- a/agent/memory_manager.py
++++ b/agent/memory_manager.py
+@@ -265,7 +265,7 @@
+         stay off on the host, independent of whether each provider honours ``agent_context``: before the
+         checkpoint gate armed them, forks ran with no provider at all. ``initialize``, ``on_session_switch``
+         and ``on_pre_compress`` (the checkpoint) are not gated."""
+-        return self._agent_context == "subagent"
++        return self._agent_context in {"subagent", "subagent_recall"}
+ 
+     def _tool_call_keywords(self, provider: MemoryProvider) -> Optional[frozenset[str]]:
+         """The keywords ``provider.handle_tool_call`` declares; None when it takes any (``**kwargs``, or
+@@ -351,6 +351,8 @@
+ 
+     def build_system_prompt(self) -> str:
+         """Join every provider's non-empty ``system_prompt_block()`` with blank lines."""
++        if self._agent_context == "subagent_recall":
++            return ""  # The provider prompt advertises write tools that this fork cannot use.
+         blocks = self._each_provider("system_prompt_block() failed", lambda p: p.system_prompt_block(),
+                                       level=logging.WARNING)
+         return "\n\n".join(b for b in blocks if b and b.strip())
+@@ -595,6 +597,10 @@
+                         "Memory provider '%s' returned a tool schema with "
+                         "no resolvable name; skipping (%r)", provider.name, raw_schema,
+                     )
++                elif self._agent_context == "subagent_recall" and not (
++                    provider.name == "cognee" and schema["name"] == "cognee_recall"
++                ):
++                    continue
+                 elif schema["name"] not in _HERMES_CORE_TOOLS and schema["name"] not in seen:
+                     schemas.append(schema)
+                     seen.add(schema["name"])
+@@ -956,6 +962,12 @@
+         self._bound_scope = bound_scope(kwargs["hermes_home"], kwargs.get("agent_identity"))
+         _context = kwargs.get("agent_context")
+         self._agent_context = _context if isinstance(_context, str) and _context.strip() else "primary"
++        if self._agent_context == "subagent_recall":
++            # Restrict dispatch, not just the advertised schemas.
++            self._tool_to_provider = {
++                name: provider for name, provider in self._tool_to_provider.items()
++                if provider.name == "cognee" and name == "cognee_recall"
++            }
+         # One instance, one profile: never rebind an instance another profile's manager bound (#140058).
+         for provider in [p for p in self._providers if p.name != "builtin"]:
+             if not claim_instance(provider, kwargs["hermes_home"], manager=self):
+--- a/agent/memory_manager_tools.py
++++ b/agent/memory_manager_tools.py
+@@ -57,6 +57,10 @@
+     tools = getattr(agent, "tools", None)
+     present = isinstance(tools, (list, tuple)) and any(_tool_name(t) == "memory" for t in tools)
+     enabled, disabled = getattr(agent, "enabled_toolsets", None), getattr(agent, "disabled_toolsets", None)
++    if getattr(agent, "memory_agent_context", None) == "subagent_recall":
++        # Delegation already checked the parent's tool grant. The child's
++        # synthetic `memory` deny still blocks the built-in shared-file tool.
++        return not {"all", "*"}.intersection(disabled or ())
+     return memory_provider_tools_enabled(enabled, disabled, memory_tool_present=present)
