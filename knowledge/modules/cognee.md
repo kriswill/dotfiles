@@ -44,7 +44,11 @@ graceful Cognee restart when the dotenv contents change. A private digest
 under `/var/run` lets unchanged activations leave the API running.
 
 Each job logs to its own state directory. Launchd opens the files as the
-service account, which can write there at first startup.
+service account, which can write there at first startup. Accounts in
+`services.cognee.logs.readers` join a `cognee-logs` group whose ACLs let it
+open each log and pass through the directories above it, not list them, so
+reading logs needs no sudo while the database and datasets stay the service's
+alone (mini lists `k`).
 
 The [native hosting decision](../decisions/native-cognee-on-darwin.md)
 covers boot ordering, the database credential, and the roles of launchd

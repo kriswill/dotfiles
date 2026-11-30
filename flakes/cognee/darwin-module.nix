@@ -15,6 +15,7 @@ let
   uiUser = "_cognee-frontend";
   uiState = "${cfg.stateDirectory}-frontend";
   group = "_cognee";
+  logGroup = "cognee-logs";
   passwordFile = "${pg.stateDirectory}/password";
   postgres = pkgs.postgresql_17.withPackages (ps: [ ps.pgvector ]);
   emptyEnvironment = pkgs.writeText "cognee-empty.env" "";
@@ -38,6 +39,32 @@ let
     VECTOR_DB_PORT = pgPort;
     VECTOR_DB_NAME = "cognee";
     VECTOR_DB_USERNAME = "cognee";
+  };
+
+  # Each enabled job's log, with the directories a reader passes through to
+  # open it (the parent of the state directory is already searchable).
+  logFiles = [
+    {
+      file = "${cfg.stateDirectory}/cognee.log";
+      owner = appUser;
+      ownerGroup = group;
+      dirs = [ cfg.stateDirectory ];
+    }
+  ]
+  ++ lib.optional pg.enable {
+    file = "${pg.stateDirectory}/cluster/cognee-postgresql.log";
+    owner = pgUser;
+    ownerGroup = group;
+    dirs = [
+      pg.stateDirectory
+      "${pg.stateDirectory}/cluster"
+    ];
+  }
+  ++ lib.optional ui.enable {
+    file = "${uiState}/cognee-frontend.log";
+    owner = uiUser;
+    ownerGroup = uiUser;
+    dirs = [ uiState ];
   };
 
   mkUser = uid: home: {
@@ -121,6 +148,25 @@ in
       type = lib.types.attrsOf lib.types.str;
       default = { };
       description = "Non-secret Cognee settings inherited by the API process.";
+    };
+    logs = {
+      readers = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "alice" ];
+        description = ''
+          Accounts that may read the jobs' logs without sudo. They join the
+          cognee-logs group, which an ACL lets open each log file and pass
+          through the directories above it, but not list those directories
+          or read anything else in them: the state directories hold the
+          database, every dataset, and the API key and password hashes.
+        '';
+      };
+      gid = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 456;
+        description = "GID of the cognee-logs group.";
+      };
     };
     frontend = {
       enable = lib.mkEnableOption "the Cognee web dashboard behind its HTTPS proxy";
@@ -311,6 +357,37 @@ in
           };
         };
       }
+      {
+        # Listed even with no readers, so that emptying the list deletes the group.
+        users.knownGroups = [ logGroup ];
+      }
+      (lib.mkIf (cfg.logs.readers != [ ]) {
+        users.groups.${logGroup} = {
+          gid = cfg.logs.gid;
+          members = cfg.logs.readers;
+          description = "Read access to the Cognee service logs";
+        };
+        # After the jobs are loaded. A log that does not exist yet is created
+        # as its job would create it, so the grant has a file to attach to.
+        # Grants are re-applied on every activation: a log that is deleted
+        # and recreated by its job loses its ACL until the next one.
+        system.activationScripts.postActivation.text = lib.mkOrder 1950 ''
+          cognee_log_grant() {
+            /bin/chmod -a "group:${logGroup} allow $2" "$1" 2>/dev/null || true
+            /bin/chmod +a "group:${logGroup} allow $2" "$1" \
+              || echo "cognee: could not let ${logGroup} $2 $1" >&2
+          }
+          ${lib.concatMapStrings (log: ''
+            ${lib.concatMapStrings (dir: ''
+              cognee_log_grant ${lib.escapeShellArg dir} search
+            '') log.dirs}
+            if [[ ! -e ${lib.escapeShellArg log.file} ]]; then
+              /usr/bin/install -m 0600 -o ${log.owner} -g ${log.ownerGroup} /dev/null ${lib.escapeShellArg log.file}
+            fi
+            cognee_log_grant ${lib.escapeShellArg log.file} read
+          '') logFiles}
+        '';
+      })
       (lib.mkIf capacityEnabled {
         system.activationScripts.launchd.text = lib.mkBefore ''
           test ! -L ${capacityApiSocketDir} || exit 1

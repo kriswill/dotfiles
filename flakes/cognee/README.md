@@ -144,6 +144,14 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   `/var/lib/cognee/cognee.log`,
   and `/var/lib/cognee-postgresql/cluster/cognee-postgresql.log`, with the
   dashboard log at `/var/lib/cognee-frontend/cognee-frontend.log`.
+  Accounts in `services.cognee.logs.readers` can read these logs without
+  sudo. They join the `cognee-logs` group (GID `logs.gid`, default 456).
+  An ACL on each log lets that group read the file, and one on each
+  directory above it lets the group pass through. The directories stay
+  0700, so members cannot list them or read the database, datasets or key
+  hashes beside the logs. Activation reapplies the ACLs, because a log its
+  job deletes and recreates loses its ACL until then. Emptying the list
+  deletes the group.
   Cognee waits for a successful authenticated database query when managed
   PostgreSQL is enabled.
 - Managed PostgreSQL 17 listens on loopback port 55432 and starts before

@@ -71,6 +71,8 @@
           capacitySocket = pageSocket;
         };
         secretsFile = lib.mkIf haveSecrets config.sops.secrets.cognee-env.path;
+        # tail and grep the API, dashboard and database logs without sudo.
+        logs.readers = [ "k" ];
         environment = {
           EMBEDDING_PROVIDER = "fastembed";
           EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5";
