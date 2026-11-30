@@ -1,0 +1,50 @@
+---
+type: NixOS Module
+title: Cognee Agents
+description: 'Cognee memory keys for the coordinating agents and their workers on nebula: three sops-rendered env files, one per principal, read by the cognee-memory Claude Code plugin in each project.'
+resource: modules/hosts/nebula/cognee-agents.nix
+tags: [nixos-module, host-specific, agent-memory, sops]
+generated: { by: claude-code/opus-5.5, at: 2026-11-29T22:15:00-08:00 }
+---
+
+Host-specific file for [nebula](../hosts/nebula.md). It delivers three
+[Cognee](mini-cognee.md) API keys the same way
+[Dotfiles Cognee](dotfiles-cognee.md) delivers the dotfiles key. sops-nix
+decrypts `modules/hosts/nebula/cognee-<name>.yaml` (nebula's recipient only)
+and renders `/run/secrets/rendered/cognee-<name>.env`, one
+`COGNEE_API_KEY=` line, owned by k, mode 0400. Each project's
+`.claude/settings.json` (kept in the coordinator's repos, not here) names
+one of them in `COGNEE_ENV_FILE`.
+
+| File | Principal | Writes | Reads | Used by |
+| --- | --- | --- | --- | --- |
+| `cognee-coordinators.env` | `coordinators-claude@mini.home.lan` | coordinator store `8d6efec5…` | old coordinator-worker store `fed0cb1b…`, all six project knowledge datasets | every coordinating session (coordinator, a2a and suite homes) and the coordinator project's workers |
+| `cognee-worker-wowdps.env` | `wowdps-worker@mini.home.lan` | wowdps workers' memory `58542404…` | suite, wowdps, replay and editors knowledge | workers of every wowdps project |
+| `cognee-worker-a2a.env` | `a2a-worker@wowdps.example.org` (existing principal, extra key) | a2a workers' memory `7e7e45c7…` | a2a knowledge, `herdr` `9d990922…` | workers of the a2a projects |
+
+None of the three has delete or share, or write on a knowledge dataset.
+mini's cognee-manager provisioned them on 2026-11-29 (Kris's layout) and
+keeps the grants; this file only delivers the keys. The four older
+per-project wowdps worker keys and the a2a worker's first key still work
+until the launcher switches over.
+
+## Gotchas
+
+- **One uploader per key.** Upstream cognee-memory 1.8.14 runs a single
+  cloud worker per `HOME` that delivers only the key of the session that
+  started it. Items queued under other keys stay in the spool until they
+  expire after 7 days. These three keys share `HOME=/home/k` with the
+  dotfiles key, so they need the coordinator's patched plugin
+  (`cognee-local` marketplace, one uploader per key) or a separate `HOME`
+  per key.
+- **Separate files on purpose**, so a launcher can expose one key to its
+  workers and hide the others. `/run/secrets/rendered` is `0751 root:keys`:
+  k can open its own files there but can't list the directory.
+- Each key stays off until its ciphertext is git-tracked
+  (`builtins.pathExists`). To add one: name it in the file, widen the
+  `.sops.yaml` rule, and ask cognee-manager for the principal and the
+  ciphertext.
+
+## Source
+
+- Module: [`modules/hosts/nebula/cognee-agents.nix`](../../modules/hosts/nebula/cognee-agents.nix)

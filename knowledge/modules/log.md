@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Creation**: [Cognee Agents](cognee-agents.md): nebula renders three Cognee keys from sops for the coordinating agents and their workers (`cognee-coordinators.env`, `cognee-worker-wowdps.env`, `cognee-worker-a2a.env`), provisioned by mini's cognee-manager to Kris's three-key layout.
+
 - **Creation**: [Caddy](caddy.md): imports flakes/caddy with this repo's defaults, the LAN CA (root `lib/cognee-root.crt`, key in sops `modules/hosts/caddy-ca.yaml` for mini and k) and an allowlist of loopback, the home LAN and the work VLAN.
 
 - **Creation**: [UniFi API Key](unifi-api.md): darwin and NixOS twins that decrypt the gateway's API key to `/run/secrets/unifi-api-key` for the project-scoped unifi-network plugin and direct API calls; nebula gets `uv` for the plugin.

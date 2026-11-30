@@ -113,6 +113,12 @@ creation_rules:
           - *mini
           - *nebula
           - *soc
+  # Cognee memory keys for the coordinating agents and their workers on
+  # nebula (modules/hosts/nebula/cognee-agents.nix).
+  - path_regex: ^modules/hosts/nebula/cognee-(coordinators|worker-wowdps|worker-a2a)\.yaml$
+    key_groups:
+      - age:
+          - *nebula
   # Shared Herdr billing reader: k, mini, nebula, and SOC-Kris-Williams.
   - path_regex: ^modules/hosts/ai-usage-gcp\.json$
     key_groups:
