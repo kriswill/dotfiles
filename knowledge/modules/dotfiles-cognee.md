@@ -93,6 +93,29 @@ modes) is plain text in the project settings.
 - The plugin reads `COGNEE_ENV_FILE` from Claude Code's environment, which
   takes the project settings' `env` at launch. A key rotated by `nrs`
   takes effect in the next session.
+- **First launch on a host skips session-start.** Claude Code installs the
+  plugin while the first session in this checkout is starting, and that
+  session never runs the plugin's SessionStart hook (seen on k, 2026-11-29,
+  plugin 1.8.14: the cache directory and the session share a start time,
+  and `hook.log` has no `session_resolved`). The session is not registered
+  on mini. Until the first prompt, `hook.log` shows `switch_failed` ("no
+  launch record found") from the status row; after it,
+  `runtime_state_connection_lookup_failed` (HTTP 404) one to three times a
+  turn. Recall and capture work anyway, and a clean exit still queues the
+  final `improve`. The gap is an unclean exit: the cloud worker's fallback
+  needs `sessions/<id>/worker.json` and the record's `host_pid`, which only
+  session-start writes. Restart the session, or run the hook by hand from
+  inside it (`source: resume` keeps the session and connection ids):
+
+  ```sh
+  R=$(echo ~/.claude*/plugins/cache/cognee/cognee-memory/*/ | awk '{print $NF}')
+  printf '{"session_id":"%s","cwd":"%s","hook_event_name":"SessionStart","source":"resume"}' \
+    "<session id>" "$PWD" |
+    CLAUDE_PLUGIN_ROOT=$R python3 "$R/scripts/hook_runner.py" "$R/scripts/session-start.py"
+  ```
+
+  `agent_register_result` with `registered: true` in `hook.log` confirms
+  it, and the 404s stop.
 - Wrap anything that must not be captured in `<private>…</private>`.
   `.env`, credential and key files are never captured, and common secret
   patterns are redacted.[^cognee-memory]

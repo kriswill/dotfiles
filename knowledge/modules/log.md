@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Update**: [Dotfiles Cognee](dotfiles-cognee.md) gains a gotcha: the first session on a host, the one in which Claude Code installs the plugin, skips the plugin's SessionStart hook and is never registered on mini. Recall, capture and a clean exit's `improve` still work; the unclean-exit fallback doesn't. Running the hook by hand registers the session.
+
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md) stops capturing tool calls (`COGNEE_CAPTURE_DENY_TOOLS="*"`); session memory keeps prompts and answers only, after captured command output crowded real content out of recall.
 
 - **Creation**: [Dotfiles Cognee](dotfiles-cognee.md): the cognee-memory Claude Code plugin, enabled for this repo only in `.claude/settings.json`, writing session memory into `dotfiles-knowledge` as `dotfiles-claude@mini.home.lan` (read/write). Its API key is rendered from `modules/hosts/cognee-dotfiles.yaml` to `/run/secrets/rendered/cognee-dotfiles.env` on nebula, k, mini and SOC-Kris-Williams.
