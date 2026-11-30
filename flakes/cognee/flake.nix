@@ -62,6 +62,25 @@
           ${config.packages.cognee}/bin/python ${./backend/test-admin-users.py}
           touch "$out"
         '';
+        # Issues a key into sops ciphertext and decrypts it with a throwaway age key.
+        checks.cognee-admin-socket = pkgs.runCommand "cognee-admin-socket" { } ''
+          export HOME="$TMPDIR"
+          export SYSTEM_ROOT_DIRECTORY="$TMPDIR/system"
+          export DATA_ROOT_DIRECTORY="$TMPDIR/data"
+          export PYTHON_DOTENV_DISABLED=1
+          export TELEMETRY_DISABLED=1
+          export COGNEE_LOG_FILE=false
+          export REQUIRE_AUTHENTICATION=true
+          export ENABLE_BACKEND_ACCESS_CONTROL=false
+          export HASH_API_KEY=true
+          export COGNEE_ADMIN_SOPS=${pkgs.sops}/bin/sops
+          ${pkgs.age}/bin/age-keygen -o "$TMPDIR/age.txt" 2>/dev/null
+          export TEST_AGE_KEY_FILE="$TMPDIR/age.txt"
+          TEST_AGE_RECIPIENT=$(${pkgs.age}/bin/age-keygen -y "$TMPDIR/age.txt")
+          export TEST_AGE_RECIPIENT
+          ${config.packages.cognee}/bin/python ${./backend}/test-admin-socket.py
+          touch "$out"
+        '';
         checks.cognee-local-overview = pkgs.runCommand "cognee-local-overview" { } ''
           export HOME="$TMPDIR"
           export SYSTEM_ROOT_DIRECTORY="$TMPDIR/system"

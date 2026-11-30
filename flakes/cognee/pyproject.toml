@@ -9,6 +9,7 @@ environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
 
 [tool.uv.sources]
 # fix/ladybug-writer-ownership-1.6.11 (writer ownership, the global context
-# index vector repair, a row's own writer may replace it, then improve
-# tickets), pinned for reproducible builds.
-cognee = { git = "https://github.com/kriswill/cognee.git", rev = "652803cddf2e892e88563f73ae966f2d067aa2ff" }
+# index vector repair, a row's own writer may replace it, improve tickets,
+# then a renamed dataset's old name may name a new dataset), pinned for
+# reproducible builds.
+cognee = { git = "https://github.com/kriswill/cognee.git", rev = "2994c83d90a85be42fd58bfefb7265cbfff422c5" }

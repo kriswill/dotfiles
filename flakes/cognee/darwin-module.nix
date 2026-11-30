@@ -16,6 +16,25 @@ let
   uiState = "${cfg.stateDirectory}-frontend";
   group = "_cognee";
   logGroup = "cognee-logs";
+  adminGroup = "cognee-admins";
+  adminDir = "/var/lib/cognee-admin";
+  adminSocket = "${adminDir}/admin.sock";
+  adminEnabled = cfg.admin.operators != [ ];
+  adminLog = "${cfg.stateDirectory}/admin-audit.log";
+  # Serves the admin socket only when there is one: dual-listener.py.
+  listenerArgs =
+    lib.optionals capacityEnabled [
+      "--unix"
+      proxy.capacityApiSocket
+    ]
+    ++ lib.optionals adminEnabled [
+      "--admin-unix"
+      adminSocket
+    ];
+  cogneeAdmin = pkgs.writeShellScriptBin "cognee-admin" ''
+    export COGNEE_ADMIN_SOCKET="''${COGNEE_ADMIN_SOCKET:-${adminSocket}}"
+    exec ${pkgs.python3}/bin/python3 -I ${./backend/cognee-admin.py} "$@"
+  '';
   passwordFile = "${pg.stateDirectory}/password";
   postgres = pkgs.postgresql_17.withPackages (ps: [ ps.pgvector ]);
   emptyEnvironment = pkgs.writeText "cognee-empty.env" "";
@@ -59,6 +78,12 @@ let
       pg.stateDirectory
       "${pg.stateDirectory}/cluster"
     ];
+  }
+  ++ lib.optional adminEnabled {
+    file = adminLog;
+    owner = appUser;
+    ownerGroup = group;
+    dirs = [ cfg.stateDirectory ];
   }
   ++ lib.optional ui.enable {
     file = "${uiState}/cognee-frontend.log";
@@ -166,6 +191,44 @@ in
         type = lib.types.ints.positive;
         default = 456;
         description = "GID of the cognee-logs group.";
+      };
+    };
+    admin = {
+      operators = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "alice" ];
+        description = ''
+          Accounts that may use the operator interface, without sudo. They
+          join the cognee-admins group, the only one that can open the admin
+          socket. The Cognee process serves it with its own authority, so no
+          superuser account or password is involved: an operator can create
+          passwordless service accounts, issue their API keys as sops
+          ciphertext, create datasets as their owners, set service accounts'
+          permissions on datasets no superuser owns, rename those datasets,
+          and restart the server. Nothing can be deleted through it. The
+          `cognee-admin` command is its client; every change is appended to
+          admin-audit.log in the state directory.
+        '';
+      };
+      gid = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 457;
+        description = "GID of the cognee-admins group.";
+      };
+      recipients = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.strMatching "age1[0-9a-z]+");
+        default = { };
+        example = {
+          mini = "age1...";
+        };
+        description = "Age public keys, by name, that an issued API key may be encrypted to.";
+      };
+      socket = lib.mkOption {
+        type = lib.types.str;
+        readOnly = true;
+        default = adminSocket;
+        description = "The operator interface's Unix socket.";
       };
     };
     frontend = {
@@ -315,6 +378,11 @@ in
             HASH_API_KEY = "true";
           }
           // lib.optionalAttrs proxy.enable { AUTH_TOKEN_COOKIE_SECURE = "true"; }
+          // lib.optionalAttrs adminEnabled {
+            COGNEE_ADMIN_SOPS = "${pkgs.sops}/bin/sops";
+            COGNEE_ADMIN_RECIPIENTS = builtins.toJSON cfg.admin.recipients;
+            COGNEE_ADMIN_AUDIT_LOG = adminLog;
+          }
           // lib.optionalAttrs pg.enable postgresEnvironment;
           script = ''
               set -euo pipefail
@@ -343,8 +411,8 @@ in
                 done
               ''}
               exec ${
-                if capacityEnabled then
-                  "${cfg.package}/bin/python -I ${./backend/dual-listener.py} --port ${toString cfg.port} --unix ${proxy.capacityApiSocket}"
+                if listenerArgs != [ ] then
+                  "${cfg.package}/bin/python -I ${./backend/dual-listener.py} --port ${toString cfg.port} ${lib.escapeShellArgs listenerArgs}"
                 else
                   "${cfg.package}/bin/uvicorn cognee.api.client:app --host 127.0.0.1 --port ${toString cfg.port} --workers 1 --timeout-graceful-shutdown 10"
               } \
@@ -387,6 +455,24 @@ in
             cognee_log_grant ${lib.escapeShellArg log.file} read
           '') logFiles}
         '';
+      })
+      {
+        # Listed even with no operators, so that emptying the list deletes the group.
+        users.knownGroups = [ adminGroup ];
+      }
+      (lib.mkIf adminEnabled {
+        users.groups.${adminGroup} = {
+          gid = cfg.admin.gid;
+          members = cfg.admin.operators;
+          description = "Cognee operators: the admin socket";
+        };
+        # Only _cognee writes here and only the operators pass through, so the
+        # socket's group (inherited from the directory) is the whole grant.
+        system.activationScripts.launchd.text = lib.mkBefore ''
+          test ! -L ${adminDir} || exit 1
+          /usr/bin/install -d -m 0750 -o ${appUser} -g ${adminGroup} ${adminDir} || exit 1
+        '';
+        environment.systemPackages = [ cogneeAdmin ];
       })
       (lib.mkIf capacityEnabled {
         system.activationScripts.launchd.text = lib.mkBefore ''

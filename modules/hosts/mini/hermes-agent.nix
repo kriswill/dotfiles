@@ -95,6 +95,10 @@ in
           # Full access to the existing desktop core: deliberately permits
           # unsandboxed commands, other terminals, and configured machines.
           "/Users/k/.local/state/herdr-core/default/default.sock"
+          # Cognee's operator interface, for cognee-manager (`cognee-admin`):
+          # bounded account, key, dataset and grant operations, no deletes.
+          # Seatbelt matches the resolved path; /var is a symlink.
+          "/private/var/lib/cognee-admin/admin.sock"
         ];
         # Shared environment is loaded by both the CLI and launchd gateway.
         # HOME stays confined; hc must not discover a separate core there.

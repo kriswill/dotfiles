@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-30
+
+- **Creation**: [Administer Cognee Through an Operator Socket, Not a Manager Superuser](cognee-operator-socket.md): the Cognee process serves bounded administration on a socket only `cognee-admins` (k) can open, so cognee-manager needs no superuser account, password or browser sign-in.
+
 ## 2026-11-29
 
 - **Creation**: [Serve LAN Web Apps Through One Caddy per Mac](lan-https-caddy.md): Caddy out of the Cognee flake into its own, hostnames per app on 443, wildcard bind with an allowlist, and the LAN CA's root key shared with k through sops.

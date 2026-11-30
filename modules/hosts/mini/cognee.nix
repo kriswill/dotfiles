@@ -73,6 +73,19 @@
         secretsFile = lib.mkIf haveSecrets config.sops.secrets.cognee-env.path;
         # tail and grep the API, dashboard and database logs without sudo.
         logs.readers = [ "k" ];
+        # The operator socket, for k and so for Hermes's cognee-manager
+        # (`cognee-admin`): service accounts, their keys as sops ciphertext,
+        # datasets created as their owners, grants and renames on datasets no
+        # superuser owns. The recipients are the host keys in .sops.yaml.
+        admin = {
+          operators = [ "k" ];
+          recipients = {
+            nebula = "age1gduheq5k8trpxduq56qt3yy6g0mveshx4h06nshccejvv6yxp4vq77m3qf";
+            k = "age19lm2fsr2ugl0e2m4s84z885vluma0dlg8xv3vua72dn8zmu7paeq7tmqv2";
+            mini = "age1l3xh6zwrwtlgrepvt05sjn73sd7x93my3rfjuhxtgnsj7alxx9aslwhdjw";
+            soc = "age12r0fj4p0k693xl8gtedjfe84l8ny5pc0s30jqs0ln8asqxt0p4csm8dzvs";
+          };
+        };
         environment = {
           EMBEDDING_PROVIDER = "fastembed";
           EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5";

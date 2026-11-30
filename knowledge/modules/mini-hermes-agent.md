@@ -126,7 +126,10 @@ are separate warm and cold measurements, with multiple changes between boots.
   for both CLI and gateway. `hc` can therefore reach the existing Core
   from inside the sandbox. Core can execute unsandboxed commands as k,
   interact with other terminals and reach configured remote machines:
-  this is intentionally not an end-to-end confinement boundary. A read-only
+  this is intentionally not an end-to-end confinement boundary. The sandbox
+  also allows `/private/var/lib/cognee-admin/admin.sock`, Cognee's operator
+  socket, so cognee-manager can run `cognee-admin` directly
+  ([decision](../decisions/cognee-operator-socket.md)). A read-only
   post-boot check through the actual sandbox launcher and Core successfully
   read the host's `gpg.ssh.program`. This verifies that delegation path,
   not an LLM-driven Git workflow or every status-reporting transport.

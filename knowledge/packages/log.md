@@ -1,5 +1,9 @@
 # Log
 
+## 2026-11-30
+
+- **Update**: [Cognee](cognee.md): the operator socket (`services.cognee.admin`, `cognee-admin`, `backend/admin_socket.py`) and the backend pin at `2994c83`, where a renamed dataset's old name can name a new dataset.
+
 ## 2026-11-29
 
 - **Creation**: [caddy](caddy.md): a sub-flake whose nix-darwin module runs one Caddy per Mac (`_caddy`, uid 455) in front of its LAN web apps. Apps declare `services.caddy.sites`; each site gets hostnames on 443, a `remote_ip` allowlist, and certificates from a local CA whose root is loaded from files.

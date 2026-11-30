@@ -154,6 +154,29 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   deletes the group.
   Cognee waits for a successful authenticated database query when managed
   PostgreSQL is enabled.
+- Accounts in `services.cognee.admin.operators` can administer Cognee without
+  sudo, a dashboard sign-in or a superuser account. They join the
+  `cognee-admins` group (GID `admin.gid`, default 457), the only group that
+  can pass through `/var/lib/cognee-admin` to `admin.sock`. The Cognee process
+  serves its operator interface there with its own authority, so the socket's
+  permissions are the whole authentication. The TCP port and the Caddy socket
+  never reach it, and it never reaches the Cognee API. `cognee-admin` is the
+  client:
+
+  | Command | Does |
+  | --- | --- |
+  | `accounts`, `account <id or email>`, `datasets` | List accounts, one account's keys and datasets, every dataset's owner, item count and grants. Key values and password hashes are never shown. |
+  | `create-account <email>` | Creates an active, passwordless, non-superuser account. |
+  | `issue-key <account> --name … --secret-name … --recipients mini,k --out file.yaml` | Creates an API key for a passwordless, non-superuser account and writes it as sops ciphertext to a new file. The key goes from Cognee to `sops` on stdin and is never shown. Recipients are names from `admin.recipients`. If encryption fails, the key is revoked. |
+  | `create-dataset <owner> <name>` | Creates the dataset as that account, so the owner holds read, write, delete and share. The owner can't be a superuser. |
+  | `grant <account> <dataset-id> [read] [write] [delete] [share]` | Sets the account's direct permissions on the dataset; none revokes them. Neither the account nor the dataset's owner can be a superuser. |
+  | `rename <dataset-id> <current name> <new name>` | Changes the label only. The id, owner, items and grants are checked unchanged before it commits, and a name the owner already uses is refused. |
+  | `restart` | Stops the server gracefully; launchd's KeepAlive starts the next one. |
+
+  Nothing can be deleted through it, and it can't set passwords, change
+  superusers, touch a superuser's datasets or run SQL. Each change is
+  appended to `admin-audit.log` in the state directory, which log readers can
+  read, without key values.
 - Managed PostgreSQL 17 listens on loopback port 55432 and starts before
   login. Its data directory and generated password live under
   `/var/lib/cognee-postgresql`. The administrator can connect over the private
@@ -241,9 +264,10 @@ the patches and seams, copy `dashboard/*/` over it and run `npm ci`; then
 
 Python that runs inside the Cognee server lives in `backend/`, apart from the
 Nix files that define this flake. Nothing there is run by hand:
-`admin_users.py` is installed into the package, `dual-listener.py` is the
-service's launcher when the capacity proxy is on, and the `test-*.py` files
-are their tests.
+`admin_users.py` and `admin_socket.py` are installed into the package,
+`dual-listener.py` is the service's launcher when the capacity proxy or the
+operator socket is on, `cognee-admin.py` is the operator socket's client, and
+the `test-*.py` files are their tests.
 
 The backend half of Manage Users is `backend/admin_users.py`, installed into the
 Cognee package by `package.nix` and mounted with one `--replace-fail` edit to
@@ -265,8 +289,12 @@ the admin routes' intent header.
 `checks.cognee-local-overview` runs `backend/test-local-overview.py`. Every route requires a superuser's dashboard session
 cookie; API keys and bearer tokens are refused. `checks.cognee-admin-users`
 runs `backend/test-admin-users.py` against the packaged app. `checks.cognee-dual-listener`
-runs `backend/test-dual-listener.py` with the packaged Python and Uvicorn.
-Both run under `nix flake check` from this directory.
+runs `backend/test-dual-listener.py` with the packaged Python and Uvicorn,
+including that only the admin socket reaches the operator interface.
+`checks.cognee-admin-socket` runs `backend/test-admin-socket.py` against the
+packaged app with a throwaway age key: every operation, every refusal, and an
+issued key that decrypts and signs in as its account while its value appears
+nowhere else. All run under `nix flake check` from this directory.
 
 ## Updating
 
@@ -287,7 +315,10 @@ The branch also adds improve tickets: every improve answers with its run's
 state (queued, running, or finished with an outcome), so a client asks with
 `run_in_background` and checks back instead of holding a request open while
 the run waits for the dataset's lock. The Claude Code plugin's uploader uses
-it from `1.8.14+custom.2`.
+it from `1.8.14+custom.2`. Last, a dataset name is only a label: a dataset is
+found by its current name and then used by id. Creating a dataset under a
+name its owner renamed away from used to derive the renamed dataset's id and
+fail on it. Since `2994c83` the new dataset gets an id of its own.
 
 For a version upgrade, change the Python pin in `pyproject.toml` and run
 `uv lock`. Update the matching dashboard tag and hashes in `frontend.nix` and

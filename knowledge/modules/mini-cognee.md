@@ -14,6 +14,14 @@ name is an A record on the UniFi gateway pointing at mini's wired address;
 update it with the address. LAN clients trust the LAN CA's root,
 `lib/cognee-root.crt`, through [client trust](cognee.md).
 
+k is a Cognee operator (`services.cognee.admin.operators`): `cognee-admin`
+creates service accounts, issues their keys as sops ciphertext for the
+nebula, k, mini and soc host keys, creates datasets as their owners, sets
+grants and renames datasets no superuser owns, and restarts the server,
+all without sudo, through the Cognee process's own socket. Hermes's
+cognee-manager uses the same socket from its sandbox
+([decision](../decisions/cognee-operator-socket.md)).
+
 Cognee reads its OpenAI credential from [sops-nix](sops.md). Ingestion
 sends document chunks for graph extraction. Generated recall sends the
 retrieved context to the model. Cognee stores data and generates FastEmbed

@@ -19,7 +19,7 @@ The root also re-exports it as `packages.aarch64-darwin.cognee`.
 The package uses uv2nix and a dedicated lockfile, following the
 [Hermes packaging](hermes-agent.md) pattern.
 
-The 1.6.11 Python backend is pinned to `652803c` on the
+The 1.6.11 Python backend is pinned to `2994c83` on the
 `kriswill/cognee` branch `fix/ladybug-writer-ownership-1.6.11`, which carries
 three fixes. The first keeps an evicted Ladybug worker's ownership reserved until
 the worker closes, preventing another writer from opening the same graph. The
@@ -40,7 +40,11 @@ also adds improve tickets: an improve answers with its run's `operation_id`,
 and `GET /api/v1/improve/{operation_id}` reads its state, queued, running or
 finished, so the plugin's uploader (from `1.8.14+custom.2`) submits in the
 background and checks back every 30 seconds rather than timing out while the
-run waits for the dataset's lock and asking again. The
+run waits for the dataset's lock and asking again. Last, a dataset's name is
+only a label. Lookups use its current name, and nothing recomputes an id from
+it, so a rename breaks nothing. Creating a dataset under a name its owner
+renamed away from used to derive the renamed dataset's id and fail with
+`IntegrityError`; now the new dataset gets a random id. The
 [sub-flake](../../flakes/cognee/README.md#updating) uses an immutable Git pin
 without moving the dashboard, Hermes plugin, or other Python dependencies.
 
@@ -77,6 +81,19 @@ Setting a password ends that user's sessions, because Cognee binds each
 token to the password hash. Changes go through Cognee's own user manager,
 key, permission, tenant and role functions. API key management also requires
 an authenticated user and cannot fall back to the built-in account.
+
+**The operator socket** is administration without the dashboard. With
+`services.cognee.admin.operators` set, the launcher binds
+`/var/lib/cognee-admin/admin.sock`, which only the `cognee-admins` group can
+open, and serves
+[`admin_socket.py`](../../flakes/cognee/backend/admin_socket.py) there
+alone, with the Cognee process's own authority. `cognee-admin` is its client.
+It creates passwordless service accounts and issues their keys as sops
+ciphertext; a key that fails to encrypt is revoked. It also creates
+datasets as their owners, sets grants and renames datasets no superuser
+owns, and restarts the server. It has no deletes, password or superuser
+changes, or SQL, and logs every change to `admin-audit.log`
+([decision](../decisions/cognee-operator-socket.md)).
 
 **Overview** replaces the four panels upstream ships as Cognee Cloud notices
 with ones built from this server's own records
