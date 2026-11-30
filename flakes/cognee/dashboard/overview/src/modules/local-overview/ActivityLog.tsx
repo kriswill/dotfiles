@@ -83,11 +83,21 @@ export const RESULT_STYLE: Record<Result, { word: string; color: string }> = {
   running: { word: "Running", color: T.amber },
 };
 
+/**
+ * Operations whose background run writes its record when the work ends
+ * (``defer_close`` / ``finish_operation`` on the server), so its outcome is
+ * the finished run's. Today only improve.
+ */
+const CLOSES_WHEN_DONE = new Set(["improve"]);
+
 export function resultOf(run: PipelineRun): Result {
   if (run.outcome === "failed") return "failed";
   if (run.outcome === "noop") return "noop";
-  // A background call's "succeeded" means the work was accepted, not finished.
-  if (run.outcome === "succeeded") return run.background ? "started" : "succeeded";
+  // Any other background call's "succeeded" was written at launch: the work
+  // was accepted, not finished.
+  if (run.outcome === "succeeded") {
+    return run.background && !CLOSES_WHEN_DONE.has(run.operation_name ?? "") ? "started" : "succeeded";
+  }
   return "running";
 }
 

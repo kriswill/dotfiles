@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -16,8 +17,13 @@ from cognee.modules.users.methods.create_user import create_user
 from cognee.modules.users.permissions.methods import give_permission_on_dataset
 
 USAGE = "/api/v1/local-overview/usage"
+RETRYABLE = "/api/v1/local-overview/retryable"
+RETRY = "/api/v1/local-overview/retry"
+INTENT = {"X-Cognee-Admin": "1"}
 OWNER = "owner@example.com"
 STRANGER = "stranger@example.com"
+ADMIN = "admin@example.com"
+RETRIER = "retrier@example.com"
 PASSWORD = "fixture-only-overview-password!"
 NOW = datetime.now(timezone.utc)
 ids = {}
@@ -77,6 +83,41 @@ async def seed():
         session.add_all(recall_session)
         await session.commit()
     await give_permission_on_dataset(owner, shared.id, "read")
+
+    # Failed operations to retry: another account's, on its own dataset, so
+    # the usage totals above never see them.
+    await create_user(ADMIN, PASSWORD, is_superuser=True)
+    retrier = await create_user(RETRIER, PASSWORD)
+    async with get_relational_engine().get_async_session() as session:
+        retries = Dataset(name="retries", owner_id=retrier.id)
+        session.add(retries)
+        await session.commit()
+        ids.update(retrier=str(retrier.id), retries=str(retries.id))
+        rows = {
+            "cognify": run(retrier.id, "cognify", 1, dataset=retries.id, outcome="failed"),
+            "improve_lost": run(retrier.id, "improve", 1, dataset=retries.id, outcome="failed",
+                                session="claude_gone"),  # fmt: skip
+            "improve_cached": run(retrier.id, "improve", 1, dataset=retries.id, outcome="failed",
+                                  session="claude_kept"),  # fmt: skip
+            "delete": run(retrier.id, "delete", 1, dataset=retries.id, outcome="failed"),
+            "recall": run(retrier.id, "recall", 1, dataset=retries.id, outcome="failed"),
+            "succeeded": run(retrier.id, "cognify", 1, dataset=retries.id),
+        }
+        session.add_all([row for row, _ in rows.values()])
+        await session.commit()
+        session.add_all([link for _, extra in rows.values() for link in extra])
+        await session.commit()
+        ids.update({f"op_{key}": str(row.pipeline_run_id) for key, (row, _) in rows.items()})
+
+    # A dataset made through the API grants its owner; this one is inserted.
+    await give_permission_on_dataset(retrier, retries.id, "write")
+
+    from cognee.infrastructure.session.get_session_manager import get_session_manager
+
+    qa = await get_session_manager(retries.id).add_qa(
+        user_id=str(retrier.id), question="q", context="", answer="a", session_id="claude_kept"
+    )
+    assert qa is not None, "the session cache is not available to the test"
 
 
 def login(client, email):
@@ -163,6 +204,73 @@ def main():
     theirs = client.get(USAGE).json()
     assert theirs["totals"]["calls"] == 2, theirs["totals"]
     print("local overview usage: ok")
+
+    check_retries(client)
+    print("local overview retry: ok")
+
+
+def check_retries(client):
+    unknown = str(uuid4())
+    asked = [ids[f"op_{key}"] for key in
+             ("cognify", "improve_lost", "improve_cached", "delete", "recall", "succeeded")] + [unknown]  # fmt: skip
+
+    # Superusers only, and only from the dashboard.
+    login(client, OWNER)
+    assert client.post(RETRYABLE, json={"operation_ids": asked}, headers=INTENT).status_code == 403
+    login(client, ADMIN)
+    assert client.post(RETRYABLE, json={"operation_ids": asked}).status_code == 400
+
+    answers = client.post(RETRYABLE, json={"operation_ids": asked}, headers=INTENT).json()
+    verdict = {key: answers[ids[f"op_{key}"]] for key in
+               ("cognify", "improve_lost", "improve_cached", "delete", "recall", "succeeded")}  # fmt: skip
+    assert verdict["cognify"]["retryable"] and verdict["cognify"]["kind"] == "cognify", verdict
+    assert verdict["improve_cached"]["retryable"], verdict
+    assert verdict["improve_cached"]["kind"] == "improve", verdict
+    assert not verdict["improve_lost"]["retryable"], verdict
+    assert "no longer in the server's cache" in verdict["improve_lost"]["reason"], verdict
+    assert verdict["delete"] == {"retryable": False, "reason": "Deletes are not repeated from the dashboard."}
+    assert verdict["recall"]["reason"].startswith("A recall"), verdict
+    assert verdict["succeeded"] == {"retryable": False, "reason": "It did not fail."}, verdict
+    assert answers[unknown] == {"retryable": False, "reason": "No such operation."}, answers
+
+    response = client.post(f"{RETRY}/{ids['op_improve_lost']}", headers=INTENT)
+    assert response.status_code == 409, response.text
+
+    # A retry runs as the account the operation ran as, in the background.
+    import sys
+
+    import cognee.api.v1.cognify
+    import cognee.api.v1.improve
+
+    # The parent packages re-export functions under these names: take the
+    # packages themselves, whose attribute the route imports at call time.
+    cognify_package = sys.modules["cognee.api.v1.cognify"]
+    improve_package = sys.modules["cognee.api.v1.improve"]
+
+    calls = []
+
+    async def fake_cognify(**kwargs):
+        calls.append(("cognify", kwargs))
+
+    async def fake_improve(**kwargs):
+        calls.append(("improve", kwargs))
+        return SimpleNamespace(operation_id=uuid4())
+
+    real = cognify_package.cognify, improve_package.improve
+    cognify_package.cognify, improve_package.improve = fake_cognify, fake_improve
+    try:
+        started = client.post(f"{RETRY}/{ids['op_cognify']}", headers=INTENT)
+        assert (started.status_code, started.json()["kind"]) == (202, "cognify"), started.text
+        queued = client.post(f"{RETRY}/{ids['op_improve_cached']}", headers=INTENT)
+        assert queued.status_code == 202 and queued.json()["ticket"], queued.text
+    finally:
+        cognify_package.cognify, improve_package.improve = real
+
+    (_, cognified), (_, improved) = calls
+    assert str(cognified["user"].id) == ids["retrier"] and cognified["run_in_background"] is True
+    assert [str(d) for d in cognified["datasets"]] == [ids["retries"]], cognified
+    assert improved["session_ids"] == ["claude_kept"] and str(improved["dataset"]) == ids["retries"]
+    assert str(improved["user"].id) == ids["retrier"] and improved["run_in_background"] is True
 
 
 if __name__ == "__main__":

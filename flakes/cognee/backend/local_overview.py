@@ -23,7 +23,9 @@ from datetime import datetime, timedelta, timezone
 from math import ceil
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from uuid import UUID
+
+from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy import or_, select
 
@@ -338,3 +340,160 @@ async def usage(
         ),
     }
     return JSONResponse(body, headers=NO_STORE)
+
+
+# ── Retrying a failed operation ──
+#
+# The dashboard's Activity page offers Retry on a failed operation whose input
+# is still on the server. A failed improve is run again for its sessions while
+# the server's session cache still holds them; a failed remember (add, cognify,
+# indexing) runs cognify again over its dataset, which picks up what did not
+# finish. Either runs as the account the operation ran as: a session's turns
+# are cached under its own user, and the run keeps that user's permissions.
+# Recalls are questions to ask again, and deletes are never repeated from here.
+#
+# Superuser only, through the dashboard's session cookie (API keys and bearer
+# tokens are refused, as on the admin routes), and a POST must carry the
+# dashboard's intent header.
+
+RETRY_IMPROVE = {"improve", "memify", "memify_pipeline"}
+RETRY_COGNIFY = {"remember", "add", "add_pipeline", "cognify", "cognify_pipeline", "indexing_pipeline"}
+NOT_RETRIED = {
+    "recall": "A recall is a question; ask it again.",
+    "search": "A search is a question; ask it again.",
+    "delete": "Deletes are not repeated from the dashboard.",
+    "forget": "Deletes are not repeated from the dashboard.",
+    "prune": "Deletes are not repeated from the dashboard.",
+}
+MAX_RETRYABLE_QUERY = 200
+
+
+def _retry_dependencies():
+    from fastapi import HTTPException, Request, Response
+
+    from cognee.api.admin_users import INTENT_HEADER, require_superuser
+
+    async def guard(request: Request, response: Response):
+        response.headers.update(NO_STORE)
+        if request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "same-site"):
+            raise HTTPException(status_code=403, detail="Cross-site requests cannot retry operations.")
+        if request.headers.get(INTENT_HEADER) != "1":
+            raise HTTPException(status_code=400, detail="Retries must come from the dashboard.")
+
+    return [Depends(require_superuser), Depends(guard)]
+
+
+async def _failed_operation(operation_id):
+    """The terminal row of a top-level operation, by its id (the feed's pipeline_run_id)."""
+    statement = (
+        select(PipelineRun)
+        .where(
+            PipelineRun.pipeline_run_id == operation_id,
+            PipelineRun.parent_operation_id.is_(None),
+            PipelineRun.outcome.is_not(None),
+        )
+        .order_by(PipelineRun.created_at.desc())
+        .limit(1)
+    )
+    async with get_relational_engine().get_async_session() as session:
+        return (await session.execute(statement)).scalars().first()
+
+
+async def _sessions_in_cache(user_id, dataset_id, session_ids: list) -> list:
+    from cognee.infrastructure.session.get_session_manager import get_session_manager
+
+    manager = get_session_manager(dataset_id)
+    present = []
+    for session_id in session_ids:
+        try:
+            entries = await manager.get_session(
+                user_id=str(user_id), session_id=session_id, last_n=1
+            )
+        except Exception:
+            entries = None
+        if entries:
+            present.append(session_id)
+    return present
+
+
+async def assess_retry(row) -> dict:
+    """Whether a failed operation can run again, how, and as whom."""
+    if row is None:
+        return {"retryable": False, "reason": "No such operation."}
+    if row.outcome != "failed":
+        return {"retryable": False, "reason": "It did not fail."}
+    name = row.operation_name or row.pipeline_name or ""
+    if name in NOT_RETRIED:
+        return {"retryable": False, "reason": NOT_RETRIED[name]}
+    kind = "improve" if name in RETRY_IMPROVE else "cognify" if name in RETRY_COGNIFY else None
+    if kind is None:
+        return {"retryable": False, "reason": f"A {name or 'unnamed'} operation is not retried."}
+    if row.user_id is None or row.dataset_id is None:
+        return {"retryable": False, "reason": "It was recorded without its account or dataset."}
+
+    from cognee.modules.data.methods import get_authorized_dataset
+    from cognee.modules.users.methods import get_user
+
+    try:
+        user = await get_user(row.user_id)
+        writable = await get_authorized_dataset(user, row.dataset_id, "write")
+    except Exception:
+        writable = None
+    if writable is None:
+        return {"retryable": False, "reason": "Its account can no longer write that dataset."}
+    found = {"retryable": True, "kind": kind, "user": user, "dataset_id": row.dataset_id}
+    if kind == "cognify":
+        return {**found, "reason": "Runs cognify again over its dataset."}
+
+    recorded = (await get_run_session_ids([row.id])).get(row.id, [])
+    if not recorded:
+        return {"retryable": False, "reason": "It was recorded without its session."}
+    present = await _sessions_in_cache(row.user_id, row.dataset_id, recorded)
+    if not present:
+        return {"retryable": False, "reason": "Its session is no longer in the server's cache."}
+    return {**found, "session_ids": present, "reason": "Runs the improve again for its session."}
+
+
+def _public(assessment: dict) -> dict:
+    return {key: assessment[key] for key in ("retryable", "kind", "reason") if key in assessment}
+
+
+@router.post("/retryable", dependencies=_retry_dependencies())
+async def retryable(operation_ids: list[UUID] = Body(..., embed=True, max_length=MAX_RETRYABLE_QUERY)):
+    """Which of these failed operations can run again, and why not, by operation id."""
+    answers = {}
+    for operation_id in dict.fromkeys(operation_ids):
+        answers[str(operation_id)] = _public(await assess_retry(await _failed_operation(operation_id)))
+    return JSONResponse(answers, headers=NO_STORE)
+
+
+@router.post("/retry/{operation_id}", dependencies=_retry_dependencies())
+async def retry(operation_id: UUID):
+    """Run a failed operation again, as the account it ran as, in the background.
+
+    An improve answers with its ticket (`GET /api/v1/improve/{ticket}`); a
+    cognify starts and shows in the activity feed. 409 when it cannot run again.
+    """
+    from fastapi import HTTPException
+
+    assessment = await assess_retry(await _failed_operation(operation_id))
+    if not assessment["retryable"]:
+        raise HTTPException(status_code=409, detail=assessment["reason"], headers=NO_STORE)
+    if assessment["kind"] == "improve":
+        from cognee.api.v1.improve import improve
+
+        result = await improve(
+            dataset=assessment["dataset_id"],
+            session_ids=assessment["session_ids"],
+            user=assessment["user"],
+            run_in_background=True,
+        )
+        body = {"kind": "improve", "ticket": str(result.operation_id) if result.operation_id else None}
+    else:
+        from cognee.api.v1.cognify import cognify
+
+        await cognify(
+            datasets=[assessment["dataset_id"]], user=assessment["user"], run_in_background=True
+        )
+        body = {"kind": "cognify", "ticket": None}
+    return JSONResponse(body, status_code=202, headers=NO_STORE)

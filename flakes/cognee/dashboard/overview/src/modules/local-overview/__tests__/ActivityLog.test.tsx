@@ -20,7 +20,7 @@ const runs = [
   run({ id: "child-1", kind: "pipeline", pipeline_name: "memify_pipeline", parent_operation_id: "op-1", outcome: "failed", error_class: "LookupError" }),
   run({ id: "child-2", kind: "pipeline", pipeline_name: "memify_pipeline", parent_operation_id: "op-1" }),
   run({ id: "recall", operation_name: "recall", user_id: "u-hermes", tokens_in: null, tokens_out: null, ended_at: "2026-11-30T17:04:00" }),
-  run({ id: "accepted", operation_name: "improve", background: true, origin: "mcp", ended_at: "2026-11-30T17:03:00" }),
+  run({ id: "accepted", operation_name: "remember", background: true, origin: "mcp", ended_at: "2026-11-30T17:03:00" }),
 ];
 
 it("lists operations once, newest first, with what they launched and why they failed", () => {
@@ -30,6 +30,11 @@ it("lists operations once, newest first, with what they launched and why they fa
   // No session: the account that ran it, then the surface it came in through.
   expect(rows[1]).toMatchObject({ agent: "Hermes Mini", tokens: null, kind: "recall" });
   expect(rows[2]).toMatchObject({ agent: "MCP", result: "started" });
+});
+
+it("reads a background improve's success as done: its record is written when the run ends", () => {
+  const [row] = activityRows([run({ operation_name: "improve", background: true, outcome: "succeeded" })], [], []);
+  expect(row.result).toBe("succeeded");
 });
 
 it("filters by work and failure, and opens an agent's session", () => {
