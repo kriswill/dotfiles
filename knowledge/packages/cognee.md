@@ -19,10 +19,17 @@ The root also re-exports it as `packages.aarch64-darwin.cognee`.
 The package uses uv2nix and a dedicated lockfile, following the
 [Hermes packaging](hermes-agent.md) pattern.
 
-The 1.6.11 Python backend is pinned to `fba781b` on the
-`kriswill/cognee` branch `fix/ladybug-writer-ownership-1.6.11`. The fix keeps
-an evicted Ladybug worker's ownership reserved until the worker closes,
-preventing another writer from opening the same graph. The
+The 1.6.11 Python backend is pinned to `294342d` on the
+`kriswill/cognee` branch `fix/ladybug-writer-ownership-1.6.11`, which carries
+two fixes. The first keeps an evicted Ladybug worker's ownership reserved until
+the worker closes, preventing another writer from opening the same graph. The
+second repairs the global context index. When a build stops between writing a
+summary's graph node and embedding it, the next build used to find the text
+current and never write the node again. The routing mirror then failed every
+improve on that dataset, and each failure made the next improve redo its paid
+LLM work. `dotfiles-knowledge` hit this on 2026-11-30, after its Ladybug
+buffer pool filled. The build now also rewrites every summary the dataset's
+store has no vector for. The
 [sub-flake](../../flakes/cognee/README.md#updating) uses an immutable Git pin
 without moving the dashboard, Hermes plugin, or other Python dependencies.
 

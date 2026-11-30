@@ -8,5 +8,6 @@ dependencies = ["cognee[postgres-binary]==1.6.11"]
 environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
 
 [tool.uv.sources]
-# fix/ladybug-writer-ownership-1.6.11, pinned for reproducible builds.
-cognee = { git = "https://github.com/kriswill/cognee.git", rev = "fba781b0418691125cd57c08d8ef734ec7391198" }
+# fix/ladybug-writer-ownership-1.6.11 (writer ownership, then the global context
+# index vector repair), pinned for reproducible builds.
+cognee = { git = "https://github.com/kriswill/cognee.git", rev = "294342d92c1b1edd40a62955021664836fc55b5e" }

@@ -263,10 +263,13 @@ Both run under `nix flake check` from this directory.
 
 The Python backend uses the `fix/ladybug-writer-ownership-1.6.11` branch of
 `kriswill/cognee`, pinned to a commit in `pyproject.toml` and `uv.lock`. The
-branch keeps the 1.6.11 package version and fixes duplicate Ladybug writer
-opens after graph-cache eviction. The frontend and Hermes plugin keep their
-separate upstream pins. To update the backend, change `rev` and run `uv lock`;
-remove the Git source override when switching back to a release with the fix.
+branch keeps the 1.6.11 package version and carries two fixes. One stops
+duplicate Ladybug writer opens after graph-cache eviction. The other makes
+the global context index rewrite a summary whose vector was never stored.
+Before it, a build interrupted between node and vector failed every later
+improve on that dataset. The frontend and Hermes plugin keep their separate
+upstream pins. To update the backend, change `rev` and run `uv lock`; remove
+the Git source override when switching back to a release with both fixes.
 
 For a version upgrade, change the Python pin in `pyproject.toml` and run
 `uv lock`. Update the matching dashboard tag and hashes in `frontend.nix` and
