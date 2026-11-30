@@ -252,7 +252,8 @@ the read-only `GET /api/v1/local-overview/usage` behind the Overview. It sums
 the activity table's terminal, top-level rows over a window on the server,
 because the activity feed returns at most 500 rows and a busy server writes
 that many in hours. Its visibility is the feed's own, and it prices tokens at
-the configured LLM's rate from Cognee's pricing table.
+the configured LLM's rate from Cognee's pricing table. Every total also carries
+the part its failed operations spent (`failed_tokens_*`, `failed_cost_usd`).
 `checks.cognee-local-overview` runs `backend/test-local-overview.py`. Every route requires a superuser's dashboard session
 cookie; API keys and bearer tokens are refused. `checks.cognee-admin-users`
 runs `backend/test-admin-users.py` against the packaged app. `checks.cognee-dual-listener`

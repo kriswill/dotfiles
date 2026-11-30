@@ -72,7 +72,9 @@ with ones built from this server's own records
 ([decision](../decisions/cognee-local-overview.md)). A memory map shows
 datasets, the server and agents, with wires as thick as the last day's
 traffic. **LLM spend** shows recorded tokens priced at the configured model's
-list rate and split by work type. **Memory by dataset** shows graph size,
+list rate and split by work type, with what operations that failed spent in
+red: in the total, each work type's bar and its own column, and the chart.
+**Memory by dataset** shows graph size,
 whether a search can use each dataset now, and its failures. **Activity** is
 one row per operation, with the pipeline runs it launched folded in. Totals
 come from `GET /api/v1/local-overview/usage`

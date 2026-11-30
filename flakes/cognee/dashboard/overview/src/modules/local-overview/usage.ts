@@ -17,6 +17,12 @@ export interface Tally {
   tokens_out: number;
   embedding_tokens: number;
   cost_usd: number;
+  // The part of the above that operations which failed spent. Optional: a
+  // server from before they were added sends none, which reads as zero.
+  failed_tokens_in?: number;
+  failed_tokens_out?: number;
+  failed_embedding_tokens?: number;
+  failed_cost_usd?: number;
 }
 
 export interface OperationTally extends Tally {
@@ -27,7 +33,7 @@ export interface OperationTally extends Tally {
 
 export interface SeriesBar {
   t: string;
-  ops: Record<string, { calls: number; failed: number; tokens: number; cost_usd: number }>;
+  ops: Record<string, { calls: number; failed: number; tokens: number; cost_usd: number; failed_tokens?: number; failed_cost_usd?: number }>;
 }
 
 export interface Usage {
@@ -184,6 +190,14 @@ export interface KindTotal {
   failed: number;
   tokens: number;
   cost_usd: number;
+  /** What the kind's failed operations spent, part of tokens and cost_usd. */
+  failed_tokens: number;
+  failed_cost_usd: number;
+}
+
+/** The tokens a tally's failed operations spent. */
+export function failedTokens(t: Pick<Tally, "failed_tokens_in" | "failed_tokens_out">): number {
+  return (t.failed_tokens_in ?? 0) + (t.failed_tokens_out ?? 0);
 }
 
 /** Operation totals folded into work kinds, largest cost (then tokens) first, empty kinds dropped. */
@@ -191,11 +205,13 @@ export function totalsByKind(operations: OperationTally[]): KindTotal[] {
   const totals = new Map<WorkKind, KindTotal>();
   for (const op of operations) {
     const kind = workKind(op.name);
-    const total = totals.get(kind) ?? { kind, calls: 0, failed: 0, tokens: 0, cost_usd: 0 };
+    const total = totals.get(kind) ?? { kind, calls: 0, failed: 0, tokens: 0, cost_usd: 0, failed_tokens: 0, failed_cost_usd: 0 };
     total.calls += op.calls;
     total.failed += op.failed;
     total.tokens += op.tokens_in + op.tokens_out;
     total.cost_usd += op.cost_usd;
+    total.failed_tokens += failedTokens(op);
+    total.failed_cost_usd += op.failed_cost_usd ?? 0;
     totals.set(kind, total);
   }
   return [...totals.values()]
@@ -203,17 +219,31 @@ export function totalsByKind(operations: OperationTally[]): KindTotal[] {
     .sort((a, b) => b.cost_usd - a.cost_usd || b.tokens - a.tokens);
 }
 
-/** Each bar's value per work kind, in dollars when priced and tokens otherwise. */
-export function stackSeries(series: SeriesBar[], priced: boolean): { t: string; values: Record<WorkKind, number>; total: number; calls: number }[] {
+export interface StackedBar {
+  t: string;
+  /** Per work kind, in dollars when priced and tokens otherwise. */
+  values: Record<WorkKind, number>;
+  /** The part of each value that operations which failed spent. */
+  failed: Record<WorkKind, number>;
+  total: number;
+  failedTotal: number;
+  calls: number;
+}
+
+/** Each bar's value per work kind, in dollars when priced and tokens otherwise, and the failed part of it. */
+export function stackSeries(series: SeriesBar[], priced: boolean): StackedBar[] {
   return series.map((bar) => {
     const values = { recall: 0, remember: 0, improve: 0, forget: 0, other: 0 } as Record<WorkKind, number>;
+    const failed = { ...values };
     let calls = 0;
     for (const [name, op] of Object.entries(bar.ops)) {
-      values[workKind(name)] += priced ? op.cost_usd : op.tokens;
+      const kind = workKind(name);
+      values[kind] += priced ? op.cost_usd : op.tokens;
+      failed[kind] += (priced ? op.failed_cost_usd : op.failed_tokens) ?? 0;
       calls += op.calls;
     }
-    const total = Object.values(values).reduce((a, b) => a + b, 0);
-    return { t: bar.t, values, total, calls };
+    const sum = (r: Record<WorkKind, number>) => Object.values(r).reduce((a, b) => a + b, 0);
+    return { t: bar.t, values, failed, total: sum(values), failedTotal: sum(failed), calls };
   });
 }
 

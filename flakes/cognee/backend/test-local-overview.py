@@ -113,22 +113,33 @@ def main():
     assert day["llm_model"] == "openai/gpt-5.6-luna", day["llm_model"]
     assert day["rates"] == {"input_per_m": 0.2, "output_per_m": 1.2}, day["rates"]
     assert abs(totals["cost_usd"] - (1300 * 0.2 + 620 * 1.2) / 1e6) < 1e-9, totals
+    # The failed improve's tokens count in the total and again as its failed part.
+    assert (totals["failed_tokens_in"], totals["failed_tokens_out"]) == (1000, 500), totals
+    failed_cost = (1000 * 0.2 + 500 * 1.2) / 1e6
+    assert abs(totals["failed_cost_usd"] - failed_cost) < 1e-9, totals
 
     operations = by(day["operations"], "name")
     assert set(operations) == {"recall", "improve", "cognify_pipeline"}, operations
     assert operations["improve"]["median_s"] == 60.0, operations["improve"]
     assert operations["recall"]["p95_s"] == 0.5, operations["recall"]
+    assert abs(operations["improve"]["failed_cost_usd"] - failed_cost) < 1e-9, operations["improve"]
+    assert operations["recall"]["failed_cost_usd"] == 0, operations["recall"]
 
     assert day["bucket_seconds"] == 3600
     assert 24 <= len(day["series"]) <= 25, len(day["series"])
     starts = [datetime.fromisoformat(bar["t"]) for bar in day["series"]]
     assert all(b - a == timedelta(hours=1) for a, b in zip(starts, starts[1:])), starts
     assert sum(op["calls"] for bar in day["series"] for op in bar["ops"].values()) == 3
+    failed_bars = [bar["ops"]["improve"] for bar in day["series"] if "improve" in bar["ops"]]
+    assert [op["failed_tokens"] for op in failed_bars] == [1500], failed_bars
+    assert abs(failed_bars[0]["failed_cost_usd"] - failed_cost) < 1e-9, failed_bars
 
     datasets = by(day["datasets"], "dataset_id")
     assert set(datasets) == {ids["notes"], ids["shared"]}, datasets
     assert datasets[ids["notes"]]["failed"] == 1
     assert datasets[ids["notes"]]["last_error"] == "LLMError"
+    assert abs(datasets[ids["notes"]]["failed_cost_usd"] - failed_cost) < 1e-9
+    assert datasets[ids["shared"]]["failed_cost_usd"] == 0
 
     agents = by(day["agents"], "type")
     assert agents["claude_code"]["calls"] == 1, agents

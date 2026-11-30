@@ -57,7 +57,11 @@ summed in the browser are truncated without warning.[^activity-router]
   returns per-operation, per-bar, per-dataset and per-agent totals.
 - **Show measured spend, not estimated savings.** The spend panel is titled
   "LLM spend". It reports cost by work type (improve, remember, recall,
-  forget) and says so when the model has no list price.
+  forget) and says so when the model has no list price. What operations that
+  failed spent is broken out, in total and per work type (added 2026-11-30):
+  a failed operation's tokens were still paid for, and on `dotfiles-knowledge`
+  the improves that failed had spent about six times what the ones that
+  succeeded did.
 - **Coverage becomes memory health per dataset**: graph size from
   `/datasets/graph-summary`, searchability from `/datasets/status/memory`, and
   24h operations and failures from the new route.

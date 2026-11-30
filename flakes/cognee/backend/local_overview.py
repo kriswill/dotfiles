@@ -122,6 +122,8 @@ def blank():
     return {
         "calls": 0, "failed": 0, "noop": 0,
         "tokens_in": 0, "tokens_out": 0, "embedding_tokens": 0,
+        # The part of the tokens above that operations which failed spent.
+        "failed_tokens_in": 0, "failed_tokens_out": 0, "failed_embedding_tokens": 0,
     }  # fmt: skip
 
 
@@ -129,6 +131,9 @@ def tally(total: dict, row) -> None:
     total["calls"] += 1
     if row.outcome == "failed":
         total["failed"] += 1
+        total["failed_tokens_in"] += row.tokens_in or 0
+        total["failed_tokens_out"] += row.tokens_out or 0
+        total["failed_embedding_tokens"] += row.embedding_tokens or 0
     elif row.outcome == "noop":
         total["noop"] += 1
     total["tokens_in"] += row.tokens_in or 0
@@ -154,10 +159,14 @@ async def usage(
     - **llm_model** / **embedding_model**: the configured models.
     - **rates**: `{input_per_m, output_per_m}` in USD for the LLM model, or null
       when Cognee's pricing table does not list it.
-    - **totals**: calls, failed, noop, tokens_in, tokens_out, embedding_tokens, cost_usd.
+    - **totals**: calls, failed, noop, tokens_in, tokens_out, embedding_tokens,
+      cost_usd, and the share of those failed operations spent:
+      failed_tokens_in, failed_tokens_out, failed_embedding_tokens,
+      failed_cost_usd. A failed operation's tokens were still paid for.
     - **operations**: the same per operation, plus median_s and p95_s.
     - **series**: one entry per bar, oldest first, with per-operation calls,
-      failed, tokens and cost_usd. Bars with no activity are included.
+      failed, tokens, cost_usd, failed_tokens and failed_cost_usd. Bars with
+      no activity are included.
     - **datasets**: per dataset id, calls, failed, tokens, cost_usd, last_at and
       the latest failure's error class.
     - **agents**: per client type (claude_code, codex, hermes_agent, ... or
@@ -213,11 +222,12 @@ async def usage(
         else None
     )
 
-    def cost(total: dict) -> float:
+    def cost(total: dict, part: str = "") -> float:
+        """The total's cost, or with part="failed_" what its failed operations cost."""
         return round(
-            (total["tokens_in"] * input_rate
-             + total["tokens_out"] * output_rate
-             + total["embedding_tokens"] * embedding_rate) / 1_000_000,
+            (total[f"{part}tokens_in"] * input_rate
+             + total[f"{part}tokens_out"] * output_rate
+             + total[f"{part}embedding_tokens"] * embedding_rate) / 1_000_000,
             6,
         )  # fmt: skip
 
@@ -267,7 +277,7 @@ async def usage(
         agent["last_at"] = created
 
     def priced(total: dict, **extra) -> dict:
-        return {**total, "cost_usd": cost(total), **extra}
+        return {**total, "cost_usd": cost(total), "failed_cost_usd": cost(total, "failed_"), **extra}
 
     body = {
         "range": range,
@@ -299,6 +309,8 @@ async def usage(
                         "failed": total["failed"],
                         "tokens": total["tokens_in"] + total["tokens_out"],
                         "cost_usd": cost(total),
+                        "failed_tokens": total["failed_tokens_in"] + total["failed_tokens_out"],
+                        "failed_cost_usd": cost(total, "failed_"),
                     }
                     for name, total in ops.items()
                 },
