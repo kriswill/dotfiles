@@ -18,15 +18,21 @@ one of them in `COGNEE_ENV_FILE`.
 
 | File | Principal | Writes | Reads | Used by |
 | --- | --- | --- | --- | --- |
-| `cognee-coordinators.env` | `coordinators-claude@mini.home.lan` | coordinator store `8d6efec5…` | old coordinator-worker store `fed0cb1b…`, all six project knowledge datasets | every coordinating session (coordinator, a2a and suite homes) and the coordinator project's workers |
+| `cognee-coordinators.env` | `coordinators-claude@mini.home.lan` | coordinator group store `coordinator` (`fed0cb1b…`), with delete and share | project knowledge datasets | every coordinating session (coordinator, a2a and suite homes) and the coordinator project's workers |
 | `cognee-worker-wowdps.env` | `wowdps-worker@mini.home.lan` | wowdps workers' memory `58542404…` | suite, wowdps, replay and editors knowledge | workers of every wowdps project |
 | `cognee-worker-a2a.env` | `a2a-worker@wowdps.example.org` (existing principal, extra key) | a2a workers' memory `7e7e45c7…` | a2a knowledge, `herdr` `9d990922…` | workers of the a2a projects |
 
-None of the three has delete or share, or write on a knowledge dataset.
-mini's cognee-manager provisioned them on 2026-11-29 (Kris's layout) and
-keeps the grants; this file only delivers the keys. The four older
-per-project wowdps worker keys and the a2a worker's first key still work
-until the launcher switches over.
+mini's cognee-manager provisioned the keys on 2026-11-29 (Kris's layout)
+and keeps the grants; this file only delivers the keys. As provisioned, none
+of the three had delete or share, or write on a knowledge dataset. On
+2026-11-30 Kris moved to one dataset per product group and deleted several
+datasets. The coordinator group's single store became `fed0cb1b…` (it was
+the old coordinator-worker store, and replaces `8d6efec5…`), and he granted
+the coordinators' key read, write, delete and share on it. The worker rows
+show the layout as provisioned. Ask cognee-manager for the current grants
+and dataset IDs before relying on them. The four older per-project wowdps
+worker keys and the a2a worker's first key still work until the launcher
+switches over.
 
 ## Gotchas
 
