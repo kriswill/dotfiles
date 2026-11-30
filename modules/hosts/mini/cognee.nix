@@ -87,14 +87,13 @@
         };
       };
 
-      # Served by mini's shared Caddy (flakes/caddy, modules/darwin/caddy.nix).
-      # mini.home.lan:8443 was the address before the proxy moved there; it
-      # stays as an alias for clients that still use it.
+      # Served by mini's shared Caddy (flakes/caddy, modules/darwin/caddy.nix)
+      # at https://cognee.mini.home.lan only. The old mini.home.lan:8443 alias
+      # was removed on 2026-11-29; clients use the name.
       services.caddy = {
         enable = true;
         sites.cognee = {
           hostNames = [ "cognee.mini.home.lan" ];
-          extraAddresses = [ "https://mini.home.lan:8443" ];
           extraConfig = config.services.cognee.https.caddyRoutes;
         };
       };

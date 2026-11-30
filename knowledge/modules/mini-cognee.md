@@ -8,8 +8,8 @@ generated: { by: codex/gpt-6, at: 2026-11-26T16:57:51-08:00 }
 ---
 
 [Mini](../hosts/mini.md) serves the [Cognee dashboard and API](cognee.md)
-at `https://cognee.mini.home.lan`, a site on mini's shared [Caddy](caddy.md)
-(`https://mini.home.lan:8443`, its address before, remains an alias). The
+at `https://cognee.mini.home.lan`, a site on mini's shared [Caddy](caddy.md).
+Its old address, `https://mini.home.lan:8443`, was removed on 2026-11-29. The
 name is an A record on the UniFi gateway pointing at mini's wired address;
 update it with the address. LAN clients trust the LAN CA's root,
 `lib/cognee-root.crt`, through [client trust](cognee.md).

@@ -73,7 +73,7 @@ the home LAN and the work VLAN. Sites today:
 
 | Host | Site | Hostnames (extra addresses) | Upstream |
 |---|---|---|---|
-| mini | cognee | `cognee.mini.home.lan` (`mini.home.lan:8443`) | Cognee's routes |
+| mini | cognee | `cognee.mini.home.lan` | Cognee's routes |
 | mini | hermes | `hermes.mini.home.lan` (`mini.home.lan:9443`) | `127.0.0.1:9119` |
 | mini | nix-cache | `cache.mini.home.lan` | harmonia's socket |
 | k | nix-cache | `cache.k.home.lan` | harmonia's socket |
