@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **Update**: [Nix Cache](nix-cache.md): macOS's Local Network privacy blocks a Nix client started from a terminal app from reaching another Mac's cache (nix-daemon and launchd jobs are unaffected); the checking commands now use `/usr/bin/curl` and ssh. Verified end to end: mini's pre-build copied k's system paths from k's cache.
+
 - **Creation**: [Nix Cache](nix-cache.md): harmonia serves mini's and k's stores on port 5050 as `_nix-cache`, every Mac with `services.nix-cache.enable` substitutes from the others (registry `lib/nix-cache-peers.nix`), and mini pre-builds every Mac's system from `main`.
 
 - **Update**: [Determinate](determinate.md) is now a Dual Module: the Macs import Determinate's nix-darwin module, which writes `nix.custom.conf` (installer stub named in `knownSha256Hashes`), and restarts nix-daemon when it changes (a hash stamp; determinate-nixd's watcher misses changes made through `/etc/static`).

@@ -84,14 +84,27 @@ three options stack:
 - **Paths are signed on the fly.** A path k fetched from cache.nixos.org
   carries both cache.nixos.org's signature and k's. Clients need one trusted
   signature.
+- **A Nix client run from a terminal app can't reach another Mac's cache.**
+  From a shell in Herdr on mini, nixpkgs' curl and `nix … --store
+  http://k.home.lan:5050` failed at once ("Could not connect … after 0 ms"),
+  by name or IP, while `/usr/bin/curl` reached it and mini's own address
+  worked: macOS's Local Network privacy, which blocks non-Apple binaries
+  from LAN hosts unless the responsible app has permission. nix-daemon,
+  which does the substituting, and the pre-build job are launchd daemons and
+  unaffected (2026-11-29: mini's pre-build copied k's system paths from k's
+  cache). Commands run through ssh (`hc exec`) are unaffected too.
 
 ## Checking it
 
 ```sh
-curl http://mini.home.lan:5050/nix-cache-info        # StoreDir, Priority: 10
-nix store verify --store http://mini.home.lan:5050 \
-  --trusted-public-keys "$(nix eval --raw --file lib/nix-cache-peers.nix servers.mini.publicKey)" \
-  --sigs-needed 1 /nix/store/<some path>
+/usr/bin/curl http://k.home.lan:5050/nix-cache-info   # StoreDir, Priority: 20
+# Signatures: run on the client through ssh, or grant the terminal app
+# Local Network access (System Settings > Privacy & Security).
+ssh work nix store verify --store http://mini.home.lan:5050 \
+  --trusted-public-keys mini.home.lan-1:pDg5kuCJhhj8dsl7BhJV6b1DfJEvIRav1O9YoIYXSOQ= \
+  --sigs-needed 1 /nix/store/<a path mini has>
+# What the daemon substitutes from a peer:
+nix build --dry-run -v /nix/store/<a path only the peer has> 2>&1 | grep 'home.lan'
 ```
 
 ## Source
