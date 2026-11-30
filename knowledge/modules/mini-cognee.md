@@ -8,10 +8,11 @@ generated: { by: codex/gpt-6, at: 2026-11-26T16:57:51-08:00 }
 ---
 
 [Mini](../hosts/mini.md) serves the [Cognee dashboard and API](cognee.md)
-at `https://mini.home.lan:8443`. The Caddy listener uses the wired LAN
-address that `mini.home.lan` resolves to. Update the listener and DNS
-together if the address changes. LAN clients need Caddy's public CA
-certificate, available at the path in the [Cognee manual](../../flakes/cognee/README.md).
+at `https://cognee.mini.home.lan`, a site on mini's shared [Caddy](caddy.md)
+(`https://mini.home.lan:8443`, its address before, remains an alias). The
+name is an A record on the UniFi gateway pointing at mini's wired address;
+update it with the address. LAN clients trust the LAN CA's root,
+`lib/cognee-root.crt`, through [client trust](cognee.md).
 
 Cognee reads its OpenAI credential from [sops-nix](sops.md). Ingestion
 sends document chunks for graph extraction. Generated recall sends the

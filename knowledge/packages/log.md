@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- **Creation**: [caddy](caddy.md): a sub-flake whose nix-darwin module runs one Caddy per Mac (`_caddy`, uid 455) in front of its LAN web apps. Apps declare `services.caddy.sites`; each site gets hostnames on 443, a `remote_ip` allowlist, and certificates from a local CA whose root is loaded from files.
+
+- **Update**: [Cognee](cognee.md)'s module no longer runs its own Caddy (`_cognee-proxy`, port 8443): it exposes `https.origin` and a read-only `https.caddyRoutes` for the host's Caddy site. `https.extraSites`, `hostName`, `listenAddress`, `port` and `uid` are gone.
+
 - **Update**: [Cognee](cognee.md) client trust takes mini's root CA from a committed PEM (`lib/cognee-root.crt`), checked against the pinned sha256 on every evaluation, instead of a `requireFile` each machine had to seed with `nix-store --add-fixed`. SOC-Kris-Williams' first `nrs` with client trust failed on the unseeded file. The store path is unchanged.
 
 - **Update**: [Cognee](cognee.md) raises the Ladybug buffer pool from 256 MiB to 1 GiB per graph (`KUZU_BUFFER_POOL_SIZE`). An improve of `dotfiles-knowledge` after 24 `docs/` manuals were added failed with "The buffer pool is full and no memory could be freed"; all 19 graphs then totalled 592 MB, and mini's Cognee ran at 1.4–2.0 GiB resident on 16 GiB with normal memory pressure.

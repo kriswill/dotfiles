@@ -12,7 +12,6 @@ let
   ui = cfg.frontend;
   appUser = "_cognee";
   pgUser = "_cognee-postgres";
-  proxyUser = "_cognee-proxy";
   uiUser = "_cognee-frontend";
   uiState = "${cfg.stateDirectory}-frontend";
   group = "_cognee";
@@ -23,7 +22,7 @@ let
   capacityEnabled = proxy.enable && proxy.capacitySocket != null;
   capacityApiSocketDir = "/var/lib/cognee-api-socket";
   apiUpstream = if capacityEnabled then "unix/${proxy.capacityApiSocket}" else apiAddress;
-  httpsOrigin = "https://${proxy.hostName}:${toString proxy.port}";
+  httpsOrigin = proxy.origin;
   pgPort = toString pg.port;
   cogneeJob = lib.escapeShellArg "system/${config.launchd.daemons.cognee.serviceConfig.Label}";
 
@@ -64,44 +63,32 @@ let
     ];
     text = builtins.readFile ./postgresql.sh;
   };
-  caddyConfig = pkgs.writeText "cognee.Caddyfile" ''
-    {
-      admin off
-      auto_https disable_redirects
-      skip_install_trust
-    }
-
-    ${httpsOrigin} {
-      bind ${proxy.listenAddress}
-      tls internal
-
-      route {
-        @register path /api/v1/auth/register /api/v1/auth/register/
-        respond @register 404
-        ${lib.optionalString capacityEnabled ''
-          @capacity path /capacity /capacity/ /capacity/storage.json
-          handle @capacity {
-            reverse_proxy unix/${proxy.capacitySocket}
-          }
-        ''}
-        ${
-          if ui.enable then
-            ''
-              @api path /api/v1 /api/v1/* /health /health/* /docs /docs/* /redoc /openapi.json
-              handle @api {
-                reverse_proxy ${apiUpstream}
-              }
-              handle {
-                reverse_proxy 127.0.0.1:${toString ui.port}
-              }
-            ''
-          else
-            "reverse_proxy ${apiUpstream}"
-        }
+  # The HTTPS front's routes for this instance, for a Caddy site's route
+  # block (services.cognee.https.caddyRoutes): self-registration is closed,
+  # the capacity page and API go to their sockets, the rest to the dashboard.
+  caddyRoutes = ''
+    @register path /api/v1/auth/register /api/v1/auth/register/
+    respond @register 404
+    ${lib.optionalString capacityEnabled ''
+      @capacity path /capacity /capacity/ /capacity/storage.json
+      handle @capacity {
+        reverse_proxy unix/${proxy.capacitySocket}
       }
+    ''}
+    ${
+      if ui.enable then
+        ''
+          @api path /api/v1 /api/v1/* /health /health/* /docs /docs/* /redoc /openapi.json
+          handle @api {
+            reverse_proxy ${apiUpstream}
+          }
+          handle {
+            reverse_proxy 127.0.0.1:${toString ui.port}
+          }
+        ''
+      else
+        "reverse_proxy ${apiUpstream}"
     }
-
-    ${proxy.extraSites}
   '';
   directory = lib.types.strMatching "/[a-zA-Z0-9._/-]+";
 in
@@ -170,24 +157,21 @@ in
       };
     };
     https = {
-      enable = lib.mkEnableOption "a LAN HTTPS endpoint using Caddy's internal CA";
-      extraSites = lib.mkOption {
+      enable = lib.mkEnableOption ''
+        serving Cognee over HTTPS through an external Caddy. This module no
+        longer runs a proxy: give caddyRoutes to the Caddy site that serves
+        origin (in this repo, services.caddy.sites from flakes/caddy)
+      '';
+      origin = lib.mkOption {
+        type = lib.types.strMatching "https://[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(:[0-9]+)?";
+        example = "https://cognee.mini.home.lan";
+        description = "Public HTTPS origin the dashboard and clients use; the frontend sends browsers here.";
+      };
+      caddyRoutes = lib.mkOption {
         type = lib.types.lines;
-        default = "";
-        description = "Additional Caddy site blocks sharing this proxy's internal CA and service account.";
-      };
-      uid = lib.mkOption {
-        type = lib.types.ints.positive;
-        default = 453;
-        description = "UID of the _cognee-proxy service account.";
-      };
-      hostName = lib.mkOption {
-        type = lib.types.strMatching "[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?";
-        description = "LAN DNS name presented by the HTTPS endpoint.";
-      };
-      listenAddress = lib.mkOption {
-        type = lib.types.strMatching "[0-9a-fA-F:.]+";
-        description = "Local LAN IP address on which Caddy listens.";
+        readOnly = true;
+        default = caddyRoutes;
+        description = "Caddyfile directives for the HTTPS site's route block: closed self-registration, then the capacity page, API and dashboard.";
       };
       capacitySocket = lib.mkOption {
         type = lib.types.nullOr (lib.types.strMatching "/var/lib/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+[.]sock");
@@ -199,11 +183,6 @@ in
         readOnly = true;
         default = "${capacityApiSocketDir}/api.sock";
         description = "Protected API socket for the capacity dashboard, available when capacitySocket is enabled.";
-      };
-      port = lib.mkOption {
-        type = lib.types.ints.between 1024 65535;
-        default = 8443;
-        description = "Unprivileged LAN HTTPS port.";
       };
     };
   };
@@ -231,10 +210,6 @@ in
             message = "Cognee and its managed PostgreSQL need distinct UIDs, ports, and state directories.";
           }
           {
-            assertion = !proxy.enable || (proxy.uid != cfg.uid && (!pg.enable || proxy.uid != pg.uid));
-            message = "The Cognee HTTPS proxy needs its own UID.";
-          }
-          {
             assertion = !ui.enable || proxy.enable;
             message = "services.cognee.frontend requires services.cognee.https.enable.";
           }
@@ -242,11 +217,7 @@ in
             assertion =
               !ui.enable
               || (
-                ui.uid != cfg.uid
-                && ui.uid != proxy.uid
-                && ui.port != cfg.port
-                && ui.port != proxy.port
-                && (!pg.enable || (ui.uid != pg.uid && ui.port != pg.port))
+                ui.uid != cfg.uid && ui.port != cfg.port && (!pg.enable || (ui.uid != pg.uid && ui.port != pg.port))
               );
             message = "The Cognee web dashboard needs its own UID and port.";
           }
@@ -426,27 +397,6 @@ in
           serviceConfig = daemon uiUser "${uiState}/cognee-frontend.log" // {
             GroupName = uiUser;
             WorkingDirectory = uiState;
-          };
-        };
-      })
-      (lib.mkIf proxy.enable {
-        users.knownUsers = [ proxyUser ];
-        users.knownGroups = [ proxyUser ];
-        users.groups.${proxyUser}.gid = proxy.uid;
-        users.users.${proxyUser} = mkUser proxy.uid "${cfg.stateDirectory}-proxy" // {
-          gid = proxy.uid;
-        };
-        system.activationScripts.launchd.text = lib.mkBefore ''
-          /usr/bin/install -d -m 0700 -o ${proxyUser} -g ${proxyUser} ${lib.escapeShellArg "${cfg.stateDirectory}-proxy"} || exit 1
-        '';
-        launchd.daemons.cognee-proxy = {
-          command = "${pkgs.caddy}/bin/caddy run --config ${caddyConfig} --adapter caddyfile";
-          environment = {
-            HOME = "${cfg.stateDirectory}-proxy";
-            XDG_DATA_HOME = "${cfg.stateDirectory}-proxy";
-          };
-          serviceConfig = daemon proxyUser "${cfg.stateDirectory}-proxy/cognee-proxy.log" // {
-            GroupName = proxyUser;
           };
         };
       })

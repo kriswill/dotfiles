@@ -9,7 +9,7 @@
         { pkgs, ... }:
         {
           # Mini's Cognee root CA, as on k: the cognee-memory plugin in this
-          # checkout reaches https://mini.home.lan:8443 (on the home LAN only).
+          # checkout reaches https://cognee.mini.home.lan (on the home LAN only).
           services.cognee.clientTrust = {
             enable = true;
             certificateFile = "${pkgs.callPackage ../../../lib/cognee-root-ca.nix { }}";
@@ -74,6 +74,9 @@
     # The dotfiles project's Cognee memory key for Claude Code sessions in
     # this checkout (modules/darwin/dotfiles-cognee.nix).
     programs.dotfiles-cognee.enable = true;
+    # The UniFi gateway API key for Claude Code sessions in this checkout
+    # (modules/darwin/unifi-api.nix).
+    programs.unifi-api.enable = true;
 
     # The LAN Nix cache (modules/darwin/nix-cache.nix): pull from mini and k
     # while on the home network. Client only: an MDM-managed laptop that

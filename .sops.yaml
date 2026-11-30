@@ -64,6 +64,14 @@ creation_rules:
     key_groups:
       - age:
           - *k
+  # The LAN Caddy CA's root private key (flakes/caddy): the public half is
+  # lib/cognee-root.crt, trusted by every Mac. mini and k both sign their
+  # sites with it; SOC-Kris-Williams only trusts it.
+  - path_regex: ^modules/hosts/caddy-ca\.yaml$
+    key_groups:
+      - age:
+          - *mini
+          - *k
   # The git commit-signing key itself (services.git-signing-agent with
   # keySecret), shared by every host that loads it straight from sops. mini
   # signs with the same key but reads it from 1Password with the service
@@ -93,6 +101,17 @@ creation_rules:
           - *nebula
           - *k
           - *mini
+          - *soc
+  # The UniFi gateway's official API key (X-API-KEY, Network Integration API),
+  # for the unifi-network plugin and API calls from Claude Code sessions in
+  # this checkout: every host that works in this repo
+  # (modules/{darwin,nixos}/unifi-api.nix, docs/unifi-dream-machine.md).
+  - path_regex: ^modules/hosts/unifi-api\.yaml$
+    key_groups:
+      - age:
+          - *k
+          - *mini
+          - *nebula
           - *soc
   # Shared Herdr billing reader: k, mini, nebula, and SOC-Kris-Williams.
   - path_regex: ^modules/hosts/ai-usage-gcp\.json$

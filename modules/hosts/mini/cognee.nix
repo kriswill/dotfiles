@@ -67,9 +67,8 @@
         frontend.enable = true;
         https = {
           enable = true;
-          hostName = "mini.home.lan";
+          origin = "https://cognee.mini.home.lan";
           capacitySocket = pageSocket;
-          listenAddress = "192.168.0.79";
         };
         secretsFile = lib.mkIf haveSecrets config.sops.secrets.cognee-env.path;
         environment = {
@@ -85,6 +84,18 @@
           LLM_PROVIDER = "openai";
           LLM_MODEL = "openai/gpt-5.6-luna";
           GRAPH_EXTRACTOR = "llm";
+        };
+      };
+
+      # Served by mini's shared Caddy (flakes/caddy, modules/darwin/caddy.nix).
+      # mini.home.lan:8443 was the address before the proxy moved there; it
+      # stays as an alias for clients that still use it.
+      services.caddy = {
+        enable = true;
+        sites.cognee = {
+          hostNames = [ "cognee.mini.home.lan" ];
+          extraAddresses = [ "https://mini.home.lan:8443" ];
+          extraConfig = config.services.cognee.https.caddyRoutes;
         };
       };
     };

@@ -39,7 +39,10 @@ stub. And nix-darwin has no module for running a cache server.
   `nix store sign`.[^harmonia] It reads the store database directly
   (world-readable), so it runs as an unprivileged `_nix-cache` user, with
   only the signing key secret, per host, in sops. Tested before adoption on
-  mini: a wrong key fails verification, and NARs are zstd-compressed.
+  mini: a wrong key fails verification, and NARs are zstd-compressed. It
+  first listened on plain HTTP, port 5050; the same day it moved to a Unix
+  socket behind each Mac's Caddy, served at `https://cache.<host>.home.lan`
+  ([LAN HTTPS through Caddy](lan-https-caddy.md)).
 - **Topology: a registry, not a hub.** [`lib/nix-cache-peers.nix`](../../lib/nix-cache-peers.nix)
   lists the Macs that serve. Every Mac pulls from all of them but itself.
   mini (always on, priority 10) and k (priority 20) serve.
@@ -71,7 +74,8 @@ stub. And nix-darwin has no module for running a cache server.
 - **Trust widens to k.** A compromised k could get binaries into mini's
   system, and mini is the always-on box with the Cognee and Hermes secrets.
   Before this, k could SSH into mini but couldn't put paths into its store.
-- **Anyone on the LAN who knows a store path's hash can fetch it.** mini's
+- **Anyone on an allowed network who knows a store path's hash can fetch
+  it.** Caddy serves loopback, the home LAN and the work VLAN; mini's
   firewall is off. Secrets go through sops, so they aren't in the store.
 - **Nothing coordinates two Macs building the same thing.** The cache helps
   whoever comes second. Making mini a remote builder would coordinate them;

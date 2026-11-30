@@ -13,7 +13,7 @@
         { pkgs, ... }:
         {
           # mini serves Cognee, but its own clients (the cognee-memory plugin in
-          # this checkout) reach it at https://mini.home.lan:8443 like every other
+          # this checkout) reach it at https://cognee.mini.home.lan like every other
           # host, so mini trusts its Caddy root too.
           services.cognee.clientTrust = {
             enable = true;
@@ -68,6 +68,9 @@
     # The dotfiles project's Cognee memory key for Claude Code sessions in
     # this checkout (modules/darwin/dotfiles-cognee.nix).
     programs.dotfiles-cognee.enable = true;
+    # The UniFi gateway API key for Claude Code sessions in this checkout
+    # (modules/darwin/unifi-api.nix).
+    programs.unifi-api.enable = true;
 
     # The LAN Nix cache (modules/darwin/nix-cache.nix): serve this store to
     # the other Macs, pull from k's, and pre-build every Mac's system from

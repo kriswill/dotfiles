@@ -149,11 +149,10 @@ and sandbox. It binds only `127.0.0.1:9119`. This starts at user login,
 not before a GUI/user session exists; the [headless login policy](headless-login.md)
 remains unchanged.
 
-The [Cognee proxy](cognee.md)'s `https.extraSites` adds
-`https://mini.home.lan:9443`, sharing its existing internal CA without
-changing Cognee's origin or creating another CA. `dashboard.public_url`
-declares that exact origin and **engages Hermes's authentication gate even
-though the backend is loopback-bound**. Do not remove it while proxying the
+mini's shared [Caddy](caddy.md) serves it as `https://hermes.mini.home.lan`
+(and `https://mini.home.lan:9443`, its address before), signed by the LAN CA.
+`dashboard.public_url` declares that origin and **engages Hermes's
+authentication gate even though the backend is loopback-bound**. Do not remove it while proxying the
 backend. WebSockets pass through Caddy without a separate route.
 
 Activation provisions credentials once under

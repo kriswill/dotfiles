@@ -92,6 +92,9 @@
     # The dotfiles project's Cognee memory key for Claude Code sessions in
     # this checkout (modules/darwin/dotfiles-cognee.nix).
     programs.dotfiles-cognee.enable = true;
+    # The UniFi gateway API key for Claude Code sessions in this checkout
+    # (modules/darwin/unifi-api.nix).
+    programs.unifi-api.enable = true;
     # Generation 289 reduced ai-usage's launch handshake from 62s to 0.49s.
     # Keep this scheduling policy local to k.
     launchd.user.agents.ai-usage.serviceConfig.ProcessType = lib.mkForce "Standard";

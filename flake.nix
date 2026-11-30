@@ -154,6 +154,13 @@
       inputs.flake-parts.follows = "flake-parts";
     };
 
+    # One Caddy per Mac in front of its LAN web apps (Cognee, Hermes, the Nix
+    # cache), each on its own hostname on 443, signed by the shared LAN CA.
+    caddy = {
+      url = "./flakes/caddy";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
     # Native Cognee runtime and system launchd services for Apple Silicon.
     cognee = {
       url = "./flakes/cognee";

@@ -17,7 +17,10 @@ are opted into below per the
 
 - [agent-remote](../modules/agent-remote.md): a second, key-only sshd on
   port 2122, independent of Remote Login.
-- [nix-cache](../modules/nix-cache.md): serves this store on port 5050
+- [caddy](../modules/caddy.md): the LAN HTTPS front for Cognee
+  (`cognee.mini.home.lan`), Hermes (`hermes.mini.home.lan`) and the Nix
+  cache (`cache.mini.home.lan`), on 443.
+- [nix-cache](../modules/nix-cache.md): serves this store at `https://cache.mini.home.lan`
   (priority 10, signing key in `nix-cache.yaml`), pulls from [k](k.md), and
   pre-builds every Mac's system from `main`
   ([decision](../decisions/lan-nix-cache.md)).
@@ -64,8 +67,8 @@ boot-default generation 30 and `pmset` AC `sleep 0`; display sleep remains
 does not change another host's power policy.
 
 Mini enables [Cognee](../modules/mini-cognee.md) for local agent sessions
-and serves its dashboard and API at `https://mini.home.lan:8443` through
-Caddy. [OKF Cognee Sync](../modules/okf-cognee-sync.md) mirrors this bundle (the
+and serves its dashboard and API at `https://cognee.mini.home.lan` through
+[Caddy](../modules/caddy.md). [OKF Cognee Sync](../modules/okf-cognee-sync.md) mirrors this bundle (the
 21-doc pilot by default) into a read-only Cognee dataset every 30 minutes.
 
 ## Source

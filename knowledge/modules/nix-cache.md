@@ -1,10 +1,10 @@
 ---
 type: Darwin Module
 title: Nix Cache
-description: 'harmonia — a Rust HTTP binary cache serving a local /nix/store — run here so the Macs substitute from each other over the home LAN, with mini pre-building every Mac''s system.'
+description: 'harmonia — a Rust HTTP binary cache serving a local /nix/store — run here behind each Mac''s Caddy so the Macs substitute from each other over HTTPS on the home LAN, with mini pre-building every Mac''s system.'
 resource: modules/darwin/nix-cache.nix
 tags: [darwin-module, nix, cache]
-generated: { by: claude-code/opus-5.5, at: 2026-11-29T16:30:00-08:00 }
+generated: { by: claude-code/opus-5.5, at: 2026-11-29T19:00:00-08:00 }
 sources:
   - id: harmonia
     resource: https://github.com/nix-community/harmonia
@@ -24,9 +24,11 @@ sources:
 `/nix/store` as an HTTP binary cache and signs each path as it serves it.[^harmonia]
 Here it lets each Mac substitute from the others before the public caches.
 The registry, [`lib/nix-cache-peers.nix`](../../lib/nix-cache-peers.nix),
-lists the Macs that serve: [mini](../hosts/mini.md) (priority 10) and
-[k](../hosts/k.md) (priority 20), on port 5050. Why it exists, and why the
-topology is what it is: [LAN Nix cache](../decisions/lan-nix-cache.md).
+lists the Macs that serve: [mini](../hosts/mini.md) at
+`https://cache.mini.home.lan` (priority 10) and [k](../hosts/k.md) at
+`https://cache.k.home.lan` (priority 20). Why it exists, and why the
+topology is what it is: [LAN Nix cache](../decisions/lan-nix-cache.md);
+why it's behind Caddy: [LAN HTTPS through Caddy](../decisions/lan-https-caddy.md).
 
 Imported on every darwin host and off by default
 ([host-mounted modules pattern](../patterns/host-mounted-modules.md)). The
@@ -41,9 +43,14 @@ three options stack:
   nix-daemon when that file changes, since the daemon reads substituters
   and keys only at startup.
 - `services.nix-cache.server = "<name>"` (mini, k) runs `harmonia-cache` as
-  `_nix-cache` (uid/gid 460). Its signing key comes from sops
-  (`modules/hosts/<host>/nix-cache.yaml`, readable only by that host). harmonia
-  reads `/nix/var/nix/db/db.sqlite` directly, and the database is
+  `_nix-cache` (uid/gid 460) on a Unix socket,
+  `/var/lib/nix-cache/harmonia.sock`, and adds a [Caddy](caddy.md) site that
+  serves it at the registry's `cacheHost`, signed by the LAN CA. Every
+  Mac's Nix trusts that CA already: Determinate exports the System keychain,
+  where client trust put the root, to Nix's CA bundle
+  (`/etc/nix/macos-keychain.crt`). The signing key comes from sops
+  (`modules/hosts/<host>/nix-cache.yaml`, readable only by that host).
+  harmonia reads `/nix/var/nix/db/db.sqlite` directly, and the database is
   world-readable, so the daemon needs no root. Logs go to
   `/var/log/nix-cache/harmonia.log`.
 - `services.nix-cache.prebuild.enable` (mini) checks `main` on GitHub every
@@ -57,8 +64,9 @@ three options stack:
 
 ## Gotchas
 
-- **Port 5050, not harmonia's 5000.** macOS's AirPlay Receiver
-  (ControlCenter) listens on 5000.
+- **From plain HTTP to HTTPS.** Until 2026-11-29 harmonia listened on port
+  5050 itself (5000 is macOS's AirPlay Receiver), and clients used
+  `http://<host>.home.lan:5050`. It moved behind Caddy the same day.
 - **A sleeping server needs `fallback = true`.** The UniFi gateway keeps
   answering for a sleeping Mac's `<host>.home.lan`, so connects hang until
   `connect-timeout`, and Nix tries each download 5 times. By default it
@@ -71,10 +79,8 @@ three options stack:
   11 s once per minute of substitution; commands whose paths are all local
   query nothing. An awake Mac that isn't serving refuses at once (about
   1 s). Off the home network the names don't resolve, which costs nothing.
-- **k's application firewall is on.** Activation registers the current
-  `harmonia-cache` store path with `socketfilterfw`, the same way
-  [agent-remote](agent-remote.md) registers its sshd. Without that rule,
-  connections to port 5050 would hang.
+- **harmonia doesn't remove a stale socket.** Its launcher deletes
+  `harmonia.sock` before starting, or a restart would fail to bind.
 - **No `RunAtLoad` on the pre-build job.** launchd loads it during
   activation, and an activation that changes `nix.custom.conf` also
   restarts nix-daemon, which would cut that build short.
@@ -86,7 +92,7 @@ three options stack:
   signature.
 - **A Nix client run from a terminal app can't reach another Mac's cache.**
   From a shell in Herdr on mini, nixpkgs' curl and `nix … --store
-  http://k.home.lan:5050` failed at once ("Could not connect … after 0 ms"),
+  http://k.home.lan:5050` (the plain-HTTP setup) failed at once ("Could not connect … after 0 ms"),
   by name or IP, while `/usr/bin/curl` reached it and mini's own address
   worked: macOS's Local Network privacy, which blocks non-Apple binaries
   from LAN hosts unless the responsible app has permission. nix-daemon,
@@ -97,10 +103,10 @@ three options stack:
 ## Checking it
 
 ```sh
-/usr/bin/curl http://k.home.lan:5050/nix-cache-info   # StoreDir, Priority: 20
+/usr/bin/curl https://cache.k.home.lan/nix-cache-info   # StoreDir, Priority: 20
 # Signatures: run on the client through ssh, or grant the terminal app
 # Local Network access (System Settings > Privacy & Security).
-ssh work nix store verify --store http://mini.home.lan:5050 \
+ssh work nix store verify --store https://cache.mini.home.lan \
   --trusted-public-keys mini.home.lan-1:pDg5kuCJhhj8dsl7BhJV6b1DfJEvIRav1O9YoIYXSOQ= \
   --sigs-needed 1 /nix/store/<a path mini has>
 # What the daemon substitutes from a peer:
@@ -112,7 +118,8 @@ nix build --dry-run -v /nix/store/<a path only the peer has> 2>&1 | grep 'home.l
 - Module: [`modules/darwin/nix-cache.nix`](../../modules/darwin/nix-cache.nix)
 - Registry: [`lib/nix-cache-peers.nix`](../../lib/nix-cache-peers.nix)
 - Options under: `services.nix-cache`; launchd daemons
-  `org.nixos.nix-cache` and `org.nixos.nix-cache-prebuild`.[^nix-darwin-manual]
+  `org.nixos.nix-cache` and `org.nixos.nix-cache-prebuild`; the HTTPS side
+  is `org.nixos.caddy` ([caddy](caddy.md)).[^nix-darwin-manual]
 
 [^harmonia]: harmonia (nix-community)
 [^nix-conf]: Nix manual — nix.conf settings

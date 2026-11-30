@@ -41,7 +41,7 @@ def provision(directory: Path) -> None:
         credentials = json.loads(login.read_text())
     else:
         credentials = {
-            "url": "https://mini.home.lan:9443",
+            "url": "https://hermes.mini.home.lan",
             "username": "hermes",
             "password": secrets.token_urlsafe(32),
         }

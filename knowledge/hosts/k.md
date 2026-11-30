@@ -17,7 +17,9 @@ are opted into below per the
 
 - [agent-remote](../modules/agent-remote.md): a second, key-only sshd on
   port 2122, independent of Remote Login.
-- [nix-cache](../modules/nix-cache.md): serves this store on port 5050
+- [caddy](../modules/caddy.md): the LAN HTTPS front for this Mac's Nix
+  cache, signed with the shared LAN CA.
+- [nix-cache](../modules/nix-cache.md): serves this store at `https://cache.k.home.lan`
   (priority 20, signing key in `nix-cache.yaml`) and pulls from
   [mini](mini.md) first ([decision](../decisions/lan-nix-cache.md)).
 - [apple-container](../modules/apple-container.md)

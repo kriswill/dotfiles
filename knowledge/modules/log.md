@@ -2,6 +2,14 @@
 
 ## 2026-11-29
 
+- **Creation**: [Caddy](caddy.md): imports flakes/caddy with this repo's defaults, the LAN CA (root `lib/cognee-root.crt`, key in sops `modules/hosts/caddy-ca.yaml` for mini and k) and an allowlist of loopback, the home LAN and the work VLAN.
+
+- **Creation**: [UniFi API Key](unifi-api.md): darwin and NixOS twins that decrypt the gateway's API key to `/run/secrets/unifi-api-key` for the project-scoped unifi-network plugin and direct API calls; nebula gets `uv` for the plugin.
+
+- **Update**: [Nix Cache](nix-cache.md): harmonia moved from plain HTTP on port 5050 to a Unix socket behind each server's Caddy, at `https://cache.mini.home.lan` and `https://cache.k.home.lan`.
+
+- **Update**: [Cognee on mini](mini-cognee.md) and [Hermes on mini](mini-hermes-agent.md) are sites on mini's shared Caddy, at `cognee.mini.home.lan` and `hermes.mini.home.lan`, with their old `:8443`/`:9443` addresses kept as aliases; [Cognee](cognee.md), [Dotfiles Cognee](dotfiles-cognee.md) and [agent-remote](agent-remote.md) say so.
+
 - **Update**: [Nix Cache](nix-cache.md): macOS's Local Network privacy blocks a Nix client started from a terminal app from reaching another Mac's cache (nix-daemon and launchd jobs are unaffected); the checking commands now use `/usr/bin/curl` and ssh. Verified end to end: mini's pre-build copied k's system paths from k's cache.
 
 - **Creation**: [Nix Cache](nix-cache.md): harmonia serves mini's and k's stores on port 5050 as `_nix-cache`, every Mac with `services.nix-cache.enable` substitutes from the others (registry `lib/nix-cache-peers.nix`), and mini pre-builds every Mac's system from `main`.

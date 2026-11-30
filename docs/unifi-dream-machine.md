@@ -50,8 +50,24 @@ All three doors verified live on this UDM 2026-07-09 (API paths return 401 = pre
   `/integration/v1/sites/{siteId}/dns/policies/*` — full CRUD on A/AAAA/CNAME/MX/TXT/SRV.
 
 ```sh
-curl -sk -H "X-API-KEY: $KEY" https://192.168.0.1/proxy/network/integration/v1/sites
+curl -sk -H "X-API-KEY: $(cat /run/secrets/unifi-api-key)" https://192.168.0.1/proxy/network/integration/v1/sites
 ```
+
+- **The key in this repo (2026-11-29).** 1Password item "unifi" (Private
+  vault), field "API Key", encrypted into `modules/hosts/unifi-api.yaml` and
+  decrypted by sops-nix to `/run/secrets/unifi-api-key` (owned by `k`, mode
+  `0400`) on k, mini, SOC-Kris-Williams and nebula
+  (`modules/{darwin,nixos}/unifi-api.nix`). Site `default` is
+  `88f7af54-98f8-306a-a1c7-c9349722b1f6`.
+- **DNS records with only the key.** A record shape, as the API returns and
+  accepts it (POST to `…/sites/{siteId}/dns/policies`, HTTP 201):
+
+  ```json
+  {"type":"A_RECORD","enabled":true,"domain":"cache.mini.home.lan","ipv4Address":"192.168.0.79","ttlSeconds":0}
+  {"type":"CNAME_RECORD","enabled":true,"domain":"cache.k.home.lan","targetDomain":"k.home.lan","ttlSeconds":0}
+  ```
+
+  `domain` takes a full name (`cognee.mini.home.lan`) or a bare one (`work`).
 
 ### 2. Legacy controller API — broadest coverage, unsupported
 
@@ -124,12 +140,16 @@ Auth model (from `api_auth.py`/`api_transport.py`): **session-cookie login** (`P
 
 ## Learned behaviours & workarounds
 
+- **(2026-11-29) The plugin's API-key mode can't create DNS records; the Integration API can.** unifi-network 1.17.1 reads the key from `api_key_file` (or `UNIFI_NETWORK_API_KEY_FILE`), but its DNS tools go through the legacy `/static-dns` endpoint, which needs a session, and API-key mode is limited to inventory reads. `POST …/integration/v1/sites/{siteId}/dns/policies` with the key created A and CNAME records directly (shapes above).
+- **(2026-11-29) A new record resolves at the gateway at once; a Mac's resolver may still hold the earlier miss.** `dig @192.168.0.1` answered immediately, while `dscacheutil` on mini still returned nothing for names it had looked up before they existed.
+- **(2026-11-29) `op` works on k, not on mini.** mini has no reachable 1Password desktop app ("couldn't connect to the desktop app"). Reading the key on k and piping it into `sops encrypt` there kept the plaintext on k; only ciphertext came back.
+
 - **(2026-07-09) "SMB uses a different DNS" was Bonjour, not DNS.** Finder mounts via mDNS service discovery (`UNAS-Pro._smb._tcp.local`); the `home.lan` name never enters the SMB path. Check `mount | grep smb` before chasing DNS records.
 - **(2026-07-09) UDM reverse PTR returns `…id.ui.direct`, not `home.lan`.** UniFi's internal device identity — expected, not a misconfiguration.
 - **(2026-07-09) Can't fingerprint the Network version unauthenticated.** `/proxy/network/status` (which used to leak the version) now returns 401 on this firmware. Confirmed instead via an authenticated MCP call: **10.4.57**.
 - **(2026-07-09) 401-vs-404 probing works for API surface discovery.** Auth is checked before routing existence on `integration/v1`, legacy `api/s/*`, and `v2/.../static-dns` — a 401 confirms the endpoint family exists without credentials.
 - **(2026-07-09) The API key bootstrap is the only unavoidable UI touch.** Everything downstream (audit, records, agents) is headless once one key is minted.
-- **(2026-07-09) Zero static DNS records exist on this controller — every `home.lan` name resolvable today (including the NAS's) is DHCP-lease-derived, not manually configured.** Don't assume a resolvable `home.lan` name implies a static-DNS entry to edit/audit; check `unifi_list_dns_records` (or the `dns/policies`/`static-dns` API) directly.
+- **(2026-07-09) Zero static DNS records existed on this controller then — every `home.lan` name resolvable was DHCP-lease-derived, not manually configured.** Don't assume a resolvable `home.lan` name implies a static-DNS entry to edit/audit; check `unifi_list_dns_records` (or the `dns/policies`/`static-dns` API) directly. Since then: `work` → `10.4.0.12`, and on 2026-11-29 `cognee`, `hermes` and `cache.mini.home.lan` → `192.168.0.79` and `cache.k.home.lan` → CNAME `k.home.lan`, for the Caddy sites (`flakes/caddy`).
 - **(2026-07-09) A UniFi local-admin password with shell-special characters breaks naive shell quoting in setup one-liners, producing a 403 on `/api/auth/login`** that looks identical to a bad-account-type or 2FA-blocked login. Rule out quoting before treating it as a credentials/account-type problem.
 - **(2026-07-09) A "reported failure" mutation can still write.** `unifi_create_dns_record` returned `success: false` for a conflicting A record, yet had already changed the conflicting client's `local_dns_record` field server-side. Don't treat a non-`success` mutation response as guaranteed no-op — re-check live state.
 - **(2026-07-09) A client can carry two independent `home.lan` names simultaneously**: one auto-derived from its raw reported `hostname`, one from the optional per-client "Local DNS Record" field. Setting the latter does not replace or remove the former.

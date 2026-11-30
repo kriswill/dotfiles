@@ -5,15 +5,22 @@
         "source": "github",
         "repo": "topoteretes/cognee-integrations"
       }
+    },
+    "unifi-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "sirkirby/unifi-mcp"
+      }
     }
   },
   "enabledPlugins": {
-    "cognee-memory@cognee": true
+    "cognee-memory@cognee": true,
+    "unifi-network@unifi-plugins": true
   },
   "env": {
     "COGNEE_ENV_FILE": "/run/secrets/rendered/cognee-dotfiles.env",
     "COGNEE_CLAUDE_BACKEND": "cloud",
-    "COGNEE_BASE_URL": "https://mini.home.lan:8443",
+    "COGNEE_BASE_URL": "https://cognee.mini.home.lan",
     "COGNEE_MANAGED_ENDPOINT": "true",
     "COGNEE_PLUGIN_IDENTITY": "false",
     "COGNEE_SHARED_AGENT_MEMORY": "false",

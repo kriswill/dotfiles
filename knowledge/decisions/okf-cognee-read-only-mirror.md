@@ -63,7 +63,8 @@ into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
   component cards.
 - **General-purpose agent read-only access and no-repetition:** Verified
   general-purpose agent principals (`mini-antigravity`, `hermes-mini`, and
-  `codex-k-pilot` on `k` over `https://mini.home.lan:8443`) receive
+  `codex-k-pilot` on `k` over `https://mini.home.lan:8443`, now
+  `https://cognee.mini.home.lan`) receive
   `read`-only grants on `dotfiles-knowledge` (`write`/`delete`/`share` false);
   project-specific principals remain isolated. Antigravity's `cognee-memory`
   MCP server keeps `remember` strictly pinned to `mini-antigravity`, adds

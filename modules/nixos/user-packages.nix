@@ -18,8 +18,13 @@
     {
       imports = [ inputs.nix-index-database.nixosModules.default ];
 
-      # Codex's Linux sandbox looks for bwrap on PATH.
-      environment.systemPackages = [ pkgs.bubblewrap ];
+      environment.systemPackages = [
+        # Codex's Linux sandbox looks for bwrap on PATH.
+        pkgs.bubblewrap
+        # As on the Macs (modules/darwin/user-packages.nix); the unifi-network
+        # Claude Code plugin starts its MCP server with `uvx`.
+        pkgs.uv
+      ];
 
       programs = {
         # nixpkgs modules (snowglobe has no module of its own for these)

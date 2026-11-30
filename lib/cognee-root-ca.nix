@@ -2,7 +2,8 @@
 # valid to 2036-10-05), for services.cognee.clientTrust on every host. The PEM
 # is committed beside this file: it is public, and it is needed at build time
 # (security.pki's CA bundle, /etc/ssl/certs), which sops-nix's activation-time
-# secrets can't serve. The signing key stays in Caddy's state on mini.
+# secrets can't serve. Its private key is in sops (modules/hosts/caddy-ca.yaml),
+# for the Caddy on mini and on k (flakes/caddy, modules/darwin/caddy.nix).
 #
 # Added flat under the same name and sha256 that the old requireFile pin used,
 # so the store path is unchanged (/nix/store/4z5b9kiidinj…-cognee-root.crt).
@@ -10,7 +11,7 @@
 # the store, so the assert reads the committed file on every evaluation and
 # fails if it drifts from the pin. Rotating the root: replace cognee-root.crt
 # with mini's new root.crt (check its fingerprint against
-# `openssl s_client -connect mini.home.lan:8443`) and update sha256
+# `openssl s_client -connect cognee.mini.home.lan:443`) and update sha256
 # (`shasum -a 256 lib/cognee-root.crt`).
 _:
 let

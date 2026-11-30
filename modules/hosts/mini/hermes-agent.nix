@@ -53,14 +53,17 @@ in
       # other hosts while measuring normal scheduling against cold boot.
       launchd.user.agents.hermes-agent.serviceConfig.ProcessType = lib.mkForce "Standard";
 
-      # Reuse the existing LAN CA, without exposing the backend's TCP port.
-      services.cognee.https.extraSites = ''
-        https://mini.home.lan:9443 {
-          bind 192.168.0.79
-          tls internal
-          reverse_proxy 127.0.0.1:9119
-        }
-      '';
+      # The dashboard on mini's shared Caddy (flakes/caddy), signed by the LAN
+      # CA, without exposing the backend's TCP port. mini.home.lan:9443 was its
+      # address before; it stays as an alias.
+      services.caddy = {
+        enable = true;
+        sites.hermes = {
+          hostNames = [ "hermes.mini.home.lan" ];
+          extraAddresses = [ "https://mini.home.lan:9443" ];
+          upstream = "127.0.0.1:9119";
+        };
+      };
 
       # Provision once before the shared Hermes environment is assembled (2000).
       # Credentials are runtime-only and survive rebuilds; never print them.
@@ -74,7 +77,7 @@ in
         enable = true;
         addToSystemPackages = true;
         backend.mode = "dashboard";
-        settings.dashboard.public_url = "https://mini.home.lan:9443";
+        settings.dashboard.public_url = "https://hermes.mini.home.lan";
         # Idle/working/blocked status in the Herdr app's Agents list.
         herdr.enable = true;
         # Official signed immutable bundle + reviewed manual user-side launcher.

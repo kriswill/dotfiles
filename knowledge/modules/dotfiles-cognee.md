@@ -50,7 +50,7 @@ modes) is plain text in the project settings.
   file withdraws the key from every host.
 - **TLS.** The hooks are stdlib Python HTTP clients. Without `certifi`
   they verify against the system bundle, so each host needs
-  [Cognee's client trust](cognee.md) for `https://mini.home.lan:8443`.
+  [Cognee's client trust](cognee.md) for `https://cognee.mini.home.lan`.
   mini and SOC import it for this.
 - **Dataset by UUID.** `COGNEE_PLUGIN_DATASET` and the read set
   (`COGNEE_PLUGIN_READ_DATASET_IDS`) name the dataset by UUID. A name

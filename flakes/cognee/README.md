@@ -36,9 +36,12 @@ For loopback with the embedded databases, import the module and set
 `http://127.0.0.1:8000`. The package and this module are available from the
 dotfiles root. Enable the service in the host you choose.
 
-For a shared LAN deployment, pick a reserved LAN address and DNS name. The
-dashboard requires the HTTPS proxy. Enable `postgresql.enable` separately
-if the deployment needs PostgreSQL and pgvector. The example values are
+For a shared LAN deployment, pick a DNS name for an HTTPS front. This module
+runs no proxy of its own: `https.origin` is the public URL, and
+`https.caddyRoutes` holds the routes for a Caddy site that serves it. The
+dotfiles hosts serve it through `flakes/caddy` (`services.caddy.sites`). The
+dashboard requires HTTPS. Enable `postgresql.enable` separately if the
+deployment needs PostgreSQL and pgvector. The example values are
 placeholders.
 
 ```nix
@@ -56,8 +59,15 @@ placeholders.
     secretsFile = config.sops.secrets.cognee-env.path;
     https = {
       enable = true;
-      hostName = "cognee.home.arpa";
-      listenAddress = "192.168.1.10";
+      origin = "https://cognee.home.arpa";
+    };
+  };
+
+  services.caddy = {
+    enable = true;
+    sites.cognee = {
+      hostNames = [ "cognee.home.arpa" ];
+      extraConfig = config.services.cognee.https.caddyRoutes;
     };
   };
 }
@@ -77,21 +87,21 @@ new process reads them. Rotating the JWT signing key invalidates existing
 login tokens.
 
 Verify the service account IDs are free on the target host before enabling
-the system jobs. The defaults are 451 for the API, 452 for PostgreSQL, 453
-for Caddy, and 454 for the dashboard. Each ID is configurable.
+the system jobs. The defaults are 451 for the API, 452 for PostgreSQL, and
+454 for the dashboard. Each ID is configurable. (453 was this module's own
+Caddy, `_cognee-proxy`, before the proxy moved to `flakes/caddy`.)
 On the dotfiles hosts, apply the enabled configuration with `nrs`.
 
 ## Connect and operate
 
 - Check `/health` on loopback after activation. For HTTPS, the example URL
-  is `https://cognee.home.arpa:8443`. With the dashboard enabled, that URL
-  opens the sign-in page. Caddy forwards `/api/v1/*` to the loopback API
-  and serves the dashboard from its loopback service on port 3000. Both use
-  the same HTTPS origin so the browser can use the Cognee login cookie.
-- With `tls internal`, Caddy generates its CA and certificates under
-  `/var/lib/cognee-proxy` by default. Copy the public CA certificate from
-  `/var/lib/cognee-proxy/caddy/pki/authorities/local/root.crt` over an
-  authenticated channel and trust it on the clients that use the dashboard.
+  is `https://cognee.home.arpa`. With the dashboard enabled, that URL
+  opens the sign-in page. The routes in `https.caddyRoutes` forward
+  `/api/v1/*` to the loopback API and serve the dashboard from its loopback
+  service on port 3000. Both use the same HTTPS origin so the browser can
+  use the Cognee login cookie.
+- The Caddy in front signs the site with its local CA. Trust that CA's
+  root on the clients that use the dashboard (`clientTrust` below).
 - Signup through the LAN proxy is disabled. On the host, log in using
   `POST /api/v1/auth/login` with the email as `username` and the password
   as form fields. HTTPS mode sets the `Secure` flag on the login cookie.
@@ -128,14 +138,12 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   Cognee accepts at sign-up; it rejects reserved domains such as `.test`
   and `.local`.
 - The system jobs are `org.nixos.cognee`, `org.nixos.cognee-postgresql`,
-  `org.nixos.cognee-proxy`, and `org.nixos.cognee-frontend` for the enabled
-  components. Inspect them with
+  and `org.nixos.cognee-frontend` for the enabled components. Inspect them with
   `launchctl print system/<label>`. The jobs write logs in their state
   directories. With default paths these are
   `/var/lib/cognee/cognee.log`,
-  `/var/lib/cognee-postgresql/cluster/cognee-postgresql.log`, and
-  `/var/lib/cognee-proxy/cognee-proxy.log`, with the dashboard log at
-  `/var/lib/cognee-frontend/cognee-frontend.log`.
+  and `/var/lib/cognee-postgresql/cluster/cognee-postgresql.log`, with the
+  dashboard log at `/var/lib/cognee-frontend/cognee-frontend.log`.
   Cognee waits for a successful authenticated database query when managed
   PostgreSQL is enabled.
 - Managed PostgreSQL 17 listens on loopback port 55432 and starts before
@@ -146,8 +154,8 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   Use separate sibling directories if overriding both state paths, since
   the service users need separate writable homes.
 - Back up Cognee state together with the database and generated credential.
-  Keep Caddy CA state in an encrypted backup if clients rely on its trust
-  chain. The CA state includes signing keys. Switching
+  The HTTPS front's CA key belongs to `flakes/caddy` (on the dotfiles hosts
+  it is in sops, `modules/hosts/caddy-ca.yaml`). Switching
   an existing embedded instance to Postgres requires an explicit data
   migration. A Nix generation rollback does not restore database contents.
 

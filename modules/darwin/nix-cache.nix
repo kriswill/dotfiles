@@ -6,9 +6,12 @@
 # Off the home network the names don't resolve, and Nix skips them at once.
 #
 # Server (services.nix-cache.server = "<registry name>"): harmonia-cache serves
-# this Mac's /nix/store on the registry port as _nix-cache. It signs each path
-# as it serves it, so the store needs no `nix store sign`; it reads the Nix
-# database directly (world-readable) and only the signing key is secret.
+# this Mac's /nix/store as _nix-cache on a Unix socket, and the Mac's Caddy
+# (flakes/caddy) serves that at https://<cacheHost>, signed by the LAN CA every
+# Mac's Nix already trusts (Determinate exports the System keychain to its CA
+# bundle). harmonia signs each path as it serves it, so the store needs no
+# `nix store sign`; it reads the Nix database directly (world-readable) and
+# only the signing key is secret.
 #
 # Pre-build (services.nix-cache.prebuild.enable, mini): build every darwin
 # host's system from origin/main whenever it moves, so the others find their
@@ -30,9 +33,11 @@
 
       user = "_nix-cache";
       logDir = "/var/log/nix-cache";
+      socketDir = "/var/lib/nix-cache";
+      socket = "${socketDir}/harmonia.sock";
       harmonia = lib.getExe' pkgs.harmonia "harmonia-cache";
       harmoniaConfig = (pkgs.formats.toml { }).generate "harmonia.toml" {
-        bind = "[::]:${toString peers.port}";
+        bind = "unix:${socket}";
         inherit (me) priority;
         sign_key_paths = [ config.sops.secrets.nix-cache-signing-key.path ];
       };
@@ -136,7 +141,7 @@
           {
             determinateNix.customSettings = {
               extra-substituters = lib.mapAttrsToList (
-                _: s: "http://${s.host}:${toString peers.port}?priority=${toString s.priority}"
+                _: s: "https://${s.cacheHost}?priority=${toString s.priority}"
               ) others;
               extra-trusted-public-keys = lib.mapAttrsToList (_: s: s.publicKey) others;
               # A sleeping server still resolves (the UniFi gateway keeps its
@@ -182,38 +187,32 @@
               mode = "0400";
             };
 
-            # Runs after users exist and before launchd reloads the daemon on a
-            # new path. The firewall part is agent-remote's (see there): the
-            # application firewall holds every inbound connection to a binary
-            # it doesn't know, harmonia's store path changes with each update,
-            # and the firewall's "allow signed software" doesn't cover Nix's
-            # ad-hoc signatures. Only k's firewall is on today.
+            # After users exist, before launchd reloads the daemon. harmonia
+            # listens only on its socket, so the network side, TLS and the
+            # firewall rule, belong to Caddy.
             system.activationScripts.launchd.text = lib.mkBefore ''
-              # --- nix-cache: harmonia's log directory and firewall rule ---
-              /usr/bin/install -d -o ${user} -g ${user} -m 0755 ${logDir} || exit 1
-              nix_cache_fw=/usr/libexec/ApplicationFirewall/socketfilterfw
-              nix_cache_bin=${harmonia}
-              nix_cache_fw_allows() {
-                local apps
-                apps="$("$nix_cache_fw" --listapps 2>/dev/null)" || return 1
-                /usr/bin/awk -v p="$nix_cache_bin" '
-                  index($0, p) { getline; ok = /Allow incoming connections/; exit }
-                  END { exit !ok }' <<<"$apps"
-              }
-              if [[ "$("$nix_cache_fw" --getglobalstate 2>/dev/null)" == *enabled* ]] && ! nix_cache_fw_allows; then
-                "$nix_cache_fw" --add "$nix_cache_bin" >/dev/null 2>&1 || true
-                "$nix_cache_fw" --unblockapp "$nix_cache_bin" >/dev/null 2>&1 || true
-                if nix_cache_fw_allows; then
-                  echo "nix-cache: application firewall now allows $nix_cache_bin"
-                else
-                  echo "nix-cache: the application firewall did not accept $nix_cache_bin;" >&2
-                  echo "nix-cache: approve the harmonia prompt on this Mac's desktop, or port ${toString peers.port} hangs" >&2
-                fi
-              fi
+              # --- nix-cache: harmonia's log and socket directories ---
+              /usr/bin/install -d -o ${user} -g ${user} -m 0755 ${logDir} ${socketDir} || exit 1
             '';
 
+            # harmonia makes its socket world-connectable (0777); Caddy, as
+            # _caddy, reaches it through the 0755 directory.
+            services.caddy = {
+              enable = true;
+              sites.nix-cache = {
+                hostNames = [ me.cacheHost ];
+                upstream = "unix/${socket}";
+              };
+            };
+
             launchd.daemons.nix-cache.serviceConfig = {
-              ProgramArguments = [ harmonia ];
+              # harmonia doesn't remove a socket left by a previous run before
+              # binding it.
+              ProgramArguments = [
+                "/bin/sh"
+                "-c"
+                "/bin/rm -f ${socket} && exec ${harmonia}"
+              ];
               EnvironmentVariables = {
                 CONFIG_FILE = "${harmoniaConfig}";
                 RUST_LOG = "info";

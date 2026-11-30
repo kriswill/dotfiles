@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+- **Creation**: [Serve LAN Web Apps Through One Caddy per Mac](lan-https-caddy.md): Caddy out of the Cognee flake into its own, hostnames per app on 443, wildcard bind with an allowlist, and the LAN CA's root key shared with k through sops.
+
+- **Update**: [Share the Macs' Nix Stores Over the LAN](lan-nix-cache.md) notes the move from plain HTTP to HTTPS behind Caddy.
+
 - **Creation**: [Share the Macs' Nix Stores Over the LAN](lan-nix-cache.md): harmonia on mini and k, a registry rather than a hub, SOC-Kris-Williams client only, mini pre-building every Mac's system, and the Macs adopting Determinate's nix-darwin module to declare the settings.
 
 - **Update**: [Replace Lix With Determinate Nix](lix-to-determinate.md) notes that the Macs now import Determinate's nix-darwin module too.

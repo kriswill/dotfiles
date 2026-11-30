@@ -16,9 +16,11 @@ sources:
 
 The [Cognee sub-flake](../packages/cognee.md) supplies the module and
 runtime. `services.cognee.enable` is opt-in. The API listens on loopback
-with dataset access control. The optional Caddy job serves a specific LAN
-address and blocks signup at the proxy. The host can still provision users
-on loopback. HTTPS mode adds the `Secure` flag to the login cookie.[^cognee]
+with dataset access control. The module runs no proxy: `https.origin` is
+the public URL, and the read-only `https.caddyRoutes` holds the routes for
+the [Caddy](caddy.md) site that serves it, which blocks signup at the
+proxy. The host can still provision users on loopback. HTTPS mode adds the
+`Secure` flag to the login cookie.[^cognee]
 
 `services.cognee.frontend.enable` adds a separate loopback dashboard job.
 Caddy serves the UI and API on one HTTPS origin. Node route handlers reach
@@ -30,11 +32,12 @@ standalone `clientTrust` modules. They pin the same public CA by file hash.
 Both use the system trust bundle, `k` also uses the System Keychain, and
 `nebula` gets a managed [Helium](helium.md) policy for `mini.home.lan`.
 
-The optional `services.cognee.https.extraSites` appends operator-owned Caddy
-site blocks to the same proxy, sharing its internal CA and service identity.
-[Hermes on mini](mini-hermes-agent.md) uses this for a separate HTTPS port;
-its own application authentication remains mandatory. Extra sites must
-declare their intended bind address and access controls explicitly.
+Until 2026-11-29 the module ran its own Caddy (`_cognee-proxy`, port 8443)
+and other apps appended raw site blocks to it through `https.extraSites`.
+The proxy moved to [flakes/caddy](../packages/caddy.md), where each app
+declares a site; `extraSites`, `hostName`, `listenAddress`, `port` and the
+proxy UID are gone. `/var/lib/cognee-proxy` is left in place as a backup of
+the old CA state.
 
 The activation hook runs after SOPS installs runtime files and requests a
 graceful Cognee restart when the dotenv contents change. A private digest
