@@ -142,6 +142,11 @@ in
         # on every call. Prune results over 8000 chars without an LLM call.
         settings.compression.proactive_prune_tokens = 150000;
         settings.tool_output.max_bytes = 20000;
+        # Typing while a turn runs steers it after the current tool call. The
+        # TUI otherwise defaults to queueing until the turn ends (its
+        # TUI_BUSY_DEFAULT), unlike the gateway's `interrupt`. Compaction
+        # still queues input by design.
+        settings.display.busy_input_mode = "steer";
 
         # The passive startup check reports a bogus "Update available" on
         # every Nix build (it compares the pinned tag with main's tip).

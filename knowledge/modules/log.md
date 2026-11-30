@@ -11,6 +11,7 @@
 
 - **Update**: [Cognee Agents](cognee-agents.md): the coordinators' key now writes the coordinator group's single store `fed0cb1b…`, with delete and share, after Kris moved to one dataset per product group. The worker rows are marked as the provisioned layout.
 - **Update**: [Hermes on mini](mini-hermes-agent.md) sets medium agent effort and low compaction effort, disables the post-turn background review, and prunes large old tool results at 150k tokens. Measurements from a slow cognee-manager session justify each setting.
+- **Update**: [Hermes on mini](mini-hermes-agent.md) sets `display.busy_input_mode: steer`, so a message typed during a turn steers it instead of waiting in the TUI's default queue.
 
 ## 2026-11-29
 

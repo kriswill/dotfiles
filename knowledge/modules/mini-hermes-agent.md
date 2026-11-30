@@ -187,6 +187,13 @@ put about half of the usage at the higher rate, so fast mode stays off. A
 session-level `/reasoning` overrides the configured effort, so a running
 session keeps its own effort until it is changed there or restarted.
 
+`display.busy_input_mode: steer` makes a message typed during a turn take
+effect after the current tool call. Without the key, the TUI uses its built-in
+`queue` default and holds the message until the turn ends, unlike the gateway's
+`interrupt` default. Hermes still queues input during compaction, so a
+correction cannot abort the summary. `/busy` changes the mode for a running
+TUI.
+
 ## LAN dashboard
 
 Mini declares a persistent `org.nixos.hermes-backend` launchd user agent
