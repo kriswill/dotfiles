@@ -57,14 +57,21 @@ users need to know:
   to replace an `/etc` file it doesn't recognise. The module lists the stub's
   sha256 in `knownSha256Hashes`, so activation moves it to
   `nix.custom.conf.before-nix-darwin`.
-- **determinate-nixd restarts nix-daemon on a settings change.** It watches
-  `nix.custom.conf`. On mini's first activation its log
-  (`/var/log/determinate-nix-daemon.log`) said "Restarting the Determinate
-  Nix daemon because /etc/nix/nix.custom.conf changed", and the new
-  substituters were live at once. Builds in flight at that moment end. A
-  `postActivation` step of ours that compared `/run/current-system`'s copy
-  with the new file never fired: the reloaded `org.nixos.activate-system`
-  daemon had already pointed `/run/current-system` at the new system.
+- **nix-daemon needs a restart for new substituters or keys.** It reads
+  them only at startup. determinate-nixd watches `/etc/nix/nix.custom.conf`
+  and did restart it on mini's first activation, when that path went from
+  the installer's file to a symlink (its log,
+  `/var/log/determinate-nix-daemon.log`: "Restarting the Determinate Nix
+  daemon because /etc/nix/nix.custom.conf changed"). The next activation
+  changed the file's content and nothing restarted: the path is a symlink
+  into `/etc/static`, and activation only repoints `/etc/static`. So a
+  `postActivation` step keeps the applied file's sha256 in
+  `/var/db/nix-darwin-determinate-custom-conf.sha256` and kickstarts
+  `systems.determinate.nix-daemon` when it changes, ending any builds in
+  flight. Comparing with `/run/current-system`'s copy instead doesn't work:
+  the reloaded `org.nixos.activate-system` daemon has already repointed it
+  by `postActivation`. `fallback` and `connect-timeout` took effect without
+  a restart, because clients send them with each connection.
 - **It always writes `/etc/determinate/config.json`.** The Native Linux
   Builder's `cpuCount = 1` and `memoryBytes = 8 GiB` can't be null in the
   module, so the file always appears. Those are determinate-nixd's documented

@@ -37,8 +37,9 @@ three options stack:
   `?priority=`,[^http-binary-cache-store] and trusts its key. It also sets
   `fallback = true`, `connect-timeout = 2` and
   `narinfo-cache-negative-ttl = 300`.[^nix-conf] The settings land in
-  `nix.custom.conf` through [determinate](determinate.md); determinate-nixd
-  restarts nix-daemon when that file changes.
+  `nix.custom.conf` through [determinate](determinate.md), which restarts
+  nix-daemon when that file changes, since the daemon reads substituters
+  and keys only at startup.
 - `services.nix-cache.server = "<name>"` (mini, k) runs `harmonia-cache` as
   `_nix-cache` (uid/gid 460). Its signing key comes from sops
   (`modules/hosts/<host>/nix-cache.yaml`, readable only by that host). harmonia

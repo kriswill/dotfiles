@@ -78,9 +78,11 @@ stub. And nix-darwin has no module for running a cache server.
   that wasn't adopted.
 - **Adopting the Determinate module writes `/etc/determinate/config.json`**
   with the Native Linux Builder's documented defaults, so nothing about the
-  builder changes.[^determinate-nixd] determinate-nixd restarts nix-daemon
-  whenever `nix.custom.conf` changes, including the first activation on
-  each Mac.
+  builder changes.[^determinate-nixd] An activation that changes
+  `nix.custom.conf` restarts nix-daemon (a hash stamp in `/var/db`, because
+  determinate-nixd's own watcher misses changes made through `/etc/static`),
+  which ends builds in flight. That includes the first activation on each
+  Mac.
 
 Landed 2026-11-29; `git log -- modules/darwin/nix-cache.nix` has the commits.
 

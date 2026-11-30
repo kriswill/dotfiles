@@ -245,9 +245,9 @@
               UserName = cfg.prebuild.user;
               # No RunAtLoad: launchd loads this during activation, and an
               # activation that changes nix.custom.conf also restarts
-              # nix-daemon (determinate-nixd does), which would cut a build
-              # short and record it as failed. The first check comes one
-              # interval after load.
+              # nix-daemon (determinate.nix), which would cut a build short
+              # and record it as failed. The first check comes one interval
+              # after load.
               StartInterval = cfg.prebuild.interval;
               # The builds run in nix-daemon; this only keeps the client polite.
               ProcessType = "Background";
