@@ -91,12 +91,16 @@ are separate warm and cold measurements, with multiple changes between boots.
   secret files. Running processes pick up changed values on restart.
 - **Cognee provides graph memory.** Nix installs and selects the native
   Hermes provider,[^cognee-hermes] connects it to [Cognee on mini](mini-cognee.md)
-  over loopback, and supplies a dedicated `hermes-mini` agent key from
+  at `https://cognee.mini.home.lan` through Caddy with mini's installed CA,
+  and supplies a dedicated `hermes-mini` agent key from
   `modules/hosts/mini/hermes-cognee.yaml`. Hermes agents on mini save to
   `mini-hermes`. Automatic recall lets Cognee choose a relevant dataset
   the agent can read without changing where it saves. Share project datasets
-  with `hermes-mini` for read access; automatic conversation and tool-call
-  capture remains off. Check the configured defaults with `hermes cognee status`.
+  with `hermes-mini` for read access. Automatic capture stores prompts and
+  answers; `COGNEE_CAPTURE_DENY_TOOLS=*` blocks tool-call traces. Improve can
+  use the captured turns before compaction and at session end; it does not
+  ingest Hermes's compaction summary. Graph extraction uses the server's
+  configured model. Running processes pick up the capture policy on relaunch.
   The plugin lets `$HERMES_HOME/cognee.json` override the `COGNEE_*`
   environment (only the recall mode is exempt), and `hermes memory setup cognee`
   writes that file even though it cannot change `.env` or `config.yaml` here.

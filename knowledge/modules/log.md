@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-01
+
+- **Update**: [Hermes on mini](mini-hermes-agent.md) uses Cognee's Caddy HTTPS origin and the installed LAN CA instead of connecting directly to port 8000.
+- **Update**: [Hermes on mini](mini-hermes-agent.md) captures prompts and answers in `mini-hermes` for Improve at compaction and session end, while blocking raw tool-call traces.
+
 ## 2026-11-30
 
 - **Update**: [Cognee Agents](cognee-agents.md): the coordinators' key now writes the coordinator group's single store `fed0cb1b…`, with delete and share, after Kris moved to one dataset per product group. The worker rows are marked as the provisioned layout.

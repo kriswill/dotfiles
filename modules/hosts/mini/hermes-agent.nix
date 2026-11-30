@@ -101,10 +101,12 @@ in
         # The desktop app owns core startup; no new launchd service is added.
         environment = {
           HC_SOCKET = "/Users/k/.local/state/herdr-core/default/default.sock";
-          COGNEE_BASE_URL = "http://127.0.0.1:8000";
+          COGNEE_BASE_URL = "https://cognee.mini.home.lan";
           COGNEE_PLUGIN_DATASET = "mini-hermes";
           COGNEE_PLUGIN_RECALL_MODE = "auto";
-          COGNEE_CAPTURE = "false";
+          # Give Improve prompts and answers without uploading raw tool traces.
+          COGNEE_CAPTURE = "true";
+          COGNEE_CAPTURE_DENY_TOOLS = "*";
           COGNEE_UPDATE_CHECK = "false";
         };
         environmentFiles = lib.optional haveSecrets config.sops.secrets.hermes-env.path ++ [
