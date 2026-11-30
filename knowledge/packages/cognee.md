@@ -19,7 +19,7 @@ The root also re-exports it as `packages.aarch64-darwin.cognee`.
 The package uses uv2nix and a dedicated lockfile, following the
 [Hermes packaging](hermes-agent.md) pattern.
 
-The 1.6.11 Python backend is pinned to `57ab737` on the
+The 1.6.11 Python backend is pinned to `652803c` on the
 `kriswill/cognee` branch `fix/ladybug-writer-ownership-1.6.11`, which carries
 three fixes. The first keeps an evicted Ladybug worker's ownership reserved until
 the worker closes, preventing another writer from opening the same graph. The
@@ -35,7 +35,12 @@ summary document in place with `update()`, which demanded "delete", so for
 an agent key with read and write every improve of a session after its first
 summary errored that stage and was recorded as failed (five on
 `dotfiles-knowledge` on 2026-11-30). Replacing now takes "write" plus
-"delete" or ownership of the row; deleting still takes "delete". The
+"delete" or ownership of the row; deleting still takes "delete". The branch
+also adds improve tickets: an improve answers with its run's `operation_id`,
+and `GET /api/v1/improve/{operation_id}` reads its state, queued, running or
+finished, so the plugin's uploader (from `1.8.14+custom.2`) submits in the
+background and checks back every 30 seconds rather than timing out while the
+run waits for the dataset's lock and asking again. The
 [sub-flake](../../flakes/cognee/README.md#updating) uses an immutable Git pin
 without moving the dashboard, Hermes plugin, or other Python dependencies.
 

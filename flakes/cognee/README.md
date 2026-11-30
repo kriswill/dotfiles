@@ -274,6 +274,12 @@ with read and write failed every improve of a session after its first
 session summary. The frontend and Hermes plugin keep their separate upstream
 pins. To update the backend, change `rev` and run `uv lock`; remove the Git
 source override when switching back to a release with all three fixes.
+The branch also adds improve tickets: every improve answers with its run's
+`operation_id`, and `GET /api/v1/improve/{operation_id}` reads that run's
+state (queued, running, or finished with an outcome), so a client asks with
+`run_in_background` and checks back instead of holding a request open while
+the run waits for the dataset's lock. The Claude Code plugin's uploader uses
+it from `1.8.14+custom.2`.
 
 For a version upgrade, change the Python pin in `pyproject.toml` and run
 `uv lock`. Update the matching dashboard tag and hashes in `frontend.nix` and
