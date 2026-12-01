@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
@@ -77,7 +78,7 @@ def keys_of(account_id):
     return len(asyncio.run(scalars(select(UserApiKey.id).where(UserApiKey.user_id == UUID(account_id)))))
 
 
-def check(response, status=200):
+def check(response, status=200) -> Any:
     assert response.status_code == status, (response.request.method, response.request.url, response.status_code, response.text)
     assert not any(secret in response.text for secret in SECRETS), response.text
     return response.json() if response.content else None
@@ -105,6 +106,40 @@ def main():
     api = TestClient(cognee_app)
     try:
         # --- reading ---
+        with tempfile.TemporaryDirectory() as fixture:
+            sample = Path(fixture) / "latest.json"
+            sample.write_text(json.dumps({
+                "sampled": 100, "store_bytes": 512,
+                "components": {"sqlite": 512, PASSWORD: 99},
+                "ops_hour": {"recall": {"calls": 4, "failed": 0, "mean_s": 0.5, "payload": PASSWORD}},
+                "secret": PASSWORD,
+            }))
+            os.environ["COGNEE_ADMIN_CAPACITY_SNAPSHOT"] = str(sample)
+            status = check(client.get("/service/status"))
+            assert status["process"]["pid"] == os.getpid()
+            assert status["process"]["peak_rss_bytes"] > 0
+            assert status["capacity"]["sample"]["store_bytes"] == 512
+            assert status["capacity"]["sampled_at"] == 100
+            assert status["capacity"]["age_seconds"] > 0
+            assert status["capacity"]["sample"]["ops_hour"] == {"recall": {"calls": 4, "failed": 0, "mean_s": 0.5}}
+            assert PASSWORD not in json.dumps(status)
+            check(api.get("/service/status"), 404)
+            check(client.post("/service/status"), 405)
+            for invalid in (
+                {"sampled": 100},
+                {"sampled": 100, "store_bytes": True, "components": {"sqlite": -1},
+                 "versions": {"cognee": "1.6.11"}, "ops_hour": {"recall": {"payload": PASSWORD}}},
+            ):
+                sample.write_text(json.dumps(invalid))
+                assert check(client.get("/service/status"))["capacity"]["state"] == "unavailable"
+            sample.write_text(json.dumps({"sampled": 100, "datasets": 0, "ops_hour": {}}))
+            assert check(client.get("/service/status"))["capacity"]["state"] == "available"
+            sample.write_text("broken json")
+            assert check(client.get("/service/status"))["capacity"]["state"] == "unavailable"
+            sample.unlink()
+            assert check(client.get("/service/status"))["capacity"]["state"] == "unavailable"
+            del os.environ["COGNEE_ADMIN_CAPACITY_SNAPSHOT"]
+            assert check(client.get("/service/status"))["capacity"]["state"] == "unconfigured"
         accounts = check(client.get("/accounts"))
         assert {a["email"] for a in accounts} >= {"operator@example.org", "service@mini.home.lan"}
         service = check(client.get(f"/accounts/{ids['service']}"))

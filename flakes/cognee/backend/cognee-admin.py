@@ -78,6 +78,7 @@ def main():
     parser = argparse.ArgumentParser(prog="cognee-admin", description=(__doc__ or "").split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("accounts", help="list accounts")
+    commands.add_parser("status", help="show process and sampled capacity metrics")
     sub = commands.add_parser("account", help="one account: keys, datasets owned, access")
     sub.add_argument("account", help="id or email")
     commands.add_parser("datasets", help="list datasets with owners, item counts and grants")
@@ -105,6 +106,8 @@ def main():
 
     if args.command == "accounts":
         show(call("GET", "/accounts"))
+    elif args.command == "status":
+        show(call("GET", "/service/status"))
     elif args.command == "account":
         show(call("GET", f"/accounts/{account_id(args.account)}"))
     elif args.command == "datasets":

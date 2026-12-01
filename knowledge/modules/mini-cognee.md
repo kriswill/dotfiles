@@ -24,6 +24,13 @@ which Kris chose on 2026-11-30. Hermes's cognee-manager uses the same socket
 from its sandbox
 ([decision](../decisions/cognee-operator-socket.md)).
 
+`cognee-admin status` reads the operator process's live counters and the
+existing hourly capacity export. CPU seconds are cumulative and RSS is a
+peak, not current memory. Use the export timestamp and age before comparing
+samples; a missing or invalid export is unavailable, not zero. This command
+does not scan the state directory or query SQLite, and a successful response
+does not prove the frontend, TLS route or authenticated Recall is healthy.
+
 Cognee reads its OpenAI credential from [sops-nix](sops.md). Ingestion
 sends document chunks for graph extraction. Generated recall sends the
 retrieved context to the model. Cognee stores data and generates FastEmbed

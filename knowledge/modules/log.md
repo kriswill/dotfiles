@@ -7,6 +7,8 @@
 
 ## 2026-11-30
 
+- **Update**: [Cognee on mini](mini-cognee.md) adds read-only `cognee-admin status` for live process counters and the timestamped capacity snapshot, without exposing raw state or broadening socket access.
+
 - **Update**: [Cognee Agents](cognee-agents.md) renders six raw keys for the coordinator's launcher and recall clients from `cognee-keys/` (`/run/secrets/cognee-key-NAME`), replacing the `example.org` accounts with merged `@mini.home.lan` ones; the a2a plugin key moves to `a2a-worker@mini.home.lan`.
 
 - **Update**: [Cognee on mini](mini-cognee.md) makes k a Cognee operator, with sops recipients for nebula, k, mini and soc; [Hermes on mini](mini-hermes-agent.md) allows the operator socket in its sandbox.

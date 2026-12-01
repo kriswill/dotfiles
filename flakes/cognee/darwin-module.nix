@@ -218,6 +218,11 @@ in
         default = 457;
         description = "GID of the cognee-admins group.";
       };
+      capacitySnapshot = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Path to a trusted aggregate capacity snapshot for cognee-admin status.";
+      };
       recipients = lib.mkOption {
         type = lib.types.attrsOf (lib.types.strMatching "age1[0-9a-z]+");
         default = { };
@@ -384,6 +389,9 @@ in
             COGNEE_ADMIN_SOPS = "${pkgs.sops}/bin/sops";
             COGNEE_ADMIN_RECIPIENTS = builtins.toJSON cfg.admin.recipients;
             COGNEE_ADMIN_AUDIT_LOG = adminLog;
+          }
+          // lib.optionalAttrs (adminEnabled && cfg.admin.capacitySnapshot != null) {
+            COGNEE_ADMIN_CAPACITY_SNAPSHOT = cfg.admin.capacitySnapshot;
           }
           // lib.optionalAttrs pg.enable postgresEnvironment;
           script = ''

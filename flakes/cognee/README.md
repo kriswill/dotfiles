@@ -166,6 +166,7 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   | Command | Does |
   | --- | --- |
   | `accounts`, `account <id or email>`, `datasets` | List accounts, one account's keys and datasets, every dataset's owner, item count and grants. Key values and password hashes are never shown. |
+  | `status` | Read process PID, operator uptime, cumulative CPU seconds and peak RSS, plus the age and approved aggregates of the configured capacity snapshot. |
   | `create-account <email>` | Creates an active, passwordless, non-superuser account. |
   | `issue-key <account> --name … --secret-name … --recipients mini,k --out file.yaml` | Creates an API key for a passwordless, non-superuser account and writes it as sops ciphertext to a new file. The key goes from Cognee to `sops` on stdin and is never shown. Recipients are names from `admin.recipients`. If encryption fails, the key is revoked. |
   | `create-dataset <owner> <name>` | Creates the dataset as that account, so the owner holds read, write, delete and share. The owner can't be a superuser. |

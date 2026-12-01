@@ -79,6 +79,7 @@
         # superuser owns. The recipients are the host keys in .sops.yaml.
         admin = {
           operators = [ "k" ];
+          capacitySnapshot = "${capacityDir}/latest.json";
           recipients = {
             nebula = "age1gduheq5k8trpxduq56qt3yy6g0mveshx4h06nshccejvv6yxp4vq77m3qf";
             k = "age19lm2fsr2ugl0e2m4s84z885vluma0dlg8xv3vua72dn8zmu7paeq7tmqv2";

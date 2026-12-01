@@ -32,10 +32,13 @@ import asyncio
 import json
 import os
 import re
+import resource
 import signal
 import subprocess
 import tempfile
+import time
 from datetime import datetime, timezone
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
@@ -63,6 +66,10 @@ from cognee.modules.users.permissions.permission_types import PERMISSION_TYPES
 SECRET_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,127}$")
 SOPS_TIMEOUT_SECONDS = 30
 RESTART_DELAY_SECONDS = 0.5
+STATUS_STARTED = time.monotonic()
+CAPACITY_MAX_BYTES = 65536
+CAPACITY_COMPONENTS = ("sqlite", "ladybug", "lancedb", "wal", "ingest", "model_cache", "logs", "other")
+CAPACITY_VERSIONS = ("cognee", "sqlite", "ladybug", "kuzu", "lancedb", "pylance", "fastembed")
 
 app = FastAPI(
     title="Cognee operator interface", docs_url=None, redoc_url=None, openapi_url=None
@@ -95,6 +102,90 @@ class Permissions(Body):
 class Rename(Body):
     from_name: str
     to_name: str = Field(min_length=1, max_length=200)
+
+
+def capacity_status(sampled_at: int) -> dict:
+    path = os.environ.get("COGNEE_ADMIN_CAPACITY_SNAPSHOT")
+    if not path:
+        return {"state": "unconfigured"}
+    try:
+        with Path(path).open("rb") as handle:
+            raw = handle.read(CAPACITY_MAX_BYTES + 1)
+        if len(raw) > CAPACITY_MAX_BYTES:
+            return {"state": "unavailable"}
+        source = json.loads(raw)
+    except (OSError, ValueError, RecursionError):
+        return {"state": "unavailable"}
+    if not isinstance(source, dict):
+        return {"state": "unavailable"}
+    stamp = source.get("sampled")
+    if type(stamp) is not int or not 0 < stamp <= sampled_at:
+        return {"state": "unavailable"}
+    sample = {}
+    for key in ("store_bytes", "components_schema", "data", "datasets"):
+        value = source.get(key)
+        if type(value) is int and value >= 0:
+            sample[key] = value
+    components = source.get("components")
+    if isinstance(components, dict):
+        sample["components"] = {
+            key: components[key] for key in CAPACITY_COMPONENTS
+            if type(components.get(key)) is int and components[key] >= 0
+        }
+    versions = source.get("versions")
+    if isinstance(versions, dict):
+        sample["versions"] = {
+            key: versions[key] for key in CAPACITY_VERSIONS
+            if isinstance(versions.get(key), str)
+            and re.fullmatch(r"[0-9][0-9A-Za-z.+!_-]{0,63}", versions[key])
+        }
+    operations = source.get("ops_hour")
+    if isinstance(operations, dict):
+        sample["ops_hour"] = {}
+        for op in ("recall", "remember", "improve"):
+            row = operations.get(op)
+            if not isinstance(row, dict):
+                continue
+            counts: dict[str, int | float | None] = {
+                key: row[key] for key in ("calls", "failed")
+                if type(row.get(key)) is int and row[key] >= 0
+            }
+            mean = row.get("mean_s")
+            if "mean_s" in row and (
+                mean is None or (type(mean) in (int, float) and 0 <= mean < float("inf"))
+            ):
+                counts["mean_s"] = mean
+            if counts:
+                sample["ops_hour"][op] = counts
+    if not (
+        any(key in sample for key in ("store_bytes", "data", "datasets"))
+        or sample.get("components")
+        or any(
+            any(value is not None for value in row.values())
+            for row in sample.get("ops_hour", {}).values()
+        )
+    ):
+        return {"state": "unavailable"}
+    return {"state": "available", "sampled_at": stamp, "age_seconds": sampled_at - stamp, "sample": sample}
+
+
+@app.get("/service/status")
+def service_status() -> dict:
+    sampled_at = int(time.time())
+    usage = resource.getrusage(resource.RUSAGE_SELF)
+    return {
+        "schema_version": 1,
+        "sampled_at": sampled_at,
+        "process": {
+            "pid": os.getpid(),
+            "operator_uptime_seconds": round(time.monotonic() - STATUS_STARTED, 3),
+            "user_cpu_seconds": usage.ru_utime,
+            "system_cpu_seconds": usage.ru_stime,
+            # This operator service is packaged for Darwin, where ru_maxrss is bytes.
+            "peak_rss_bytes": usage.ru_maxrss,
+        },
+        "capacity": capacity_status(sampled_at),
+    }
 
 
 def refuse(status: int, detail: str) -> HTTPException:
