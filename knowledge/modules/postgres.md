@@ -55,8 +55,10 @@ connect.
 `postgres-provision` applies the declared roles (login, never superuser,
 password or none), databases (owner, `CONNECT`) and extensions
 (`CREATE EXTENSION`, then `ALTER EXTENSION … UPDATE` after a package
-upgrade). It runs at every server start and, while the server runs, at each
-activation, from `/etc/postgres/provision.sql`. Adding a role or database
+upgrade). A role with `createDatabases` gets `CREATEDB`: Cognee's does, since
+its CSV ingestion (dlt) creates a database per dataset. Provisioning runs at
+every server start and, while the server runs, at each activation, from
+`/etc/postgres/provision.sql`. Adding a role or database
 therefore doesn't restart the server. It never drops anything: a role or
 database removed from the configuration stays until an admin drops it.
 

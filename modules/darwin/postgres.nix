@@ -77,7 +77,9 @@
         + lib.concatStrings (
           lib.mapAttrsToList (role: r: ''
             SELECT 'CREATE ROLE ${role}' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${role}') \gexec
-            ALTER ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+            ALTER ROLE ${role} LOGIN NOSUPERUSER ${
+              if r.createDatabases then "CREATEDB" else "NOCREATEDB"
+            } NOCREATEROLE NOREPLICATION NOBYPASSRLS;
             ${
               if r.passwordFile == null then
                 "ALTER ROLE ${role} PASSWORD NULL;"
@@ -227,6 +229,11 @@
                   type = types.listOf macUser;
                   default = [ ];
                   description = "macOS accounts that may log in as this role over the socket.";
+                };
+                createDatabases = mkOption {
+                  type = types.bool;
+                  default = false;
+                  description = "Whether the role may create databases (CREATEDB); it owns those it creates.";
                 };
                 passwordFile = mkOption {
                   type = types.nullOr (types.strMatching "/[^'\"`$\\\\]*");

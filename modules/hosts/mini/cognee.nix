@@ -105,9 +105,13 @@
 
       # Cognee's database on mini's shared PostgreSQL (./postgres.nix). The
       # server's account logs in as the cognee role over the socket, with no
-      # password; vector is there for when vectors move off LanceDB.
+      # password; vector is there for when vectors move off LanceDB. CSV
+      # ingestion (dlt) creates a database per dataset, hence CREATEDB.
       services.postgres = {
-        roles.cognee.osUsers = [ "_cognee" ];
+        roles.cognee = {
+          osUsers = [ "_cognee" ];
+          createDatabases = true;
+        };
         databases.cognee = {
           owner = "cognee";
           extensions = [ "vector" ];
