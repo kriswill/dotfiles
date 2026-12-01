@@ -64,8 +64,11 @@ k out.
 ## Consequences
 
 cognee-manager can provision without a browser, a password or sudo, and
-from inside Hermes's sandbox, which lists the socket. Every Claude session
-on mini can do the same. The audit log records what changed but not who
+from inside Hermes's sandbox, which lists the socket (checked on
+2026-11-30). Every Claude session on mini can do the same. On the live
+server, every out-of-scope request was refused (403/409/405), and the
+operator paths answer 404 on HTTPS, the loopback port and the API socket,
+with or without an API key. The audit log records what changed but not who
 did it: the socket can't tell one k process from another. File access to
 Cognee's state, which Kris also wants for k, is not part of this. It would
 be a group ACL on `/var/lib/cognee`, and is a separate decision. Landed in

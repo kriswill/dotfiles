@@ -129,7 +129,9 @@ are separate warm and cold measurements, with multiple changes between boots.
   this is intentionally not an end-to-end confinement boundary. The sandbox
   also allows `/private/var/lib/cognee-admin/admin.sock`, Cognee's operator
   socket, so cognee-manager can run `cognee-admin` directly
-  ([decision](../decisions/cognee-operator-socket.md)). A read-only
+  ([decision](../decisions/cognee-operator-socket.md)). Verified on
+  2026-11-30: `cognee-admin accounts`, run in the sandbox without `hc exec`
+  or sudo, exited 0 and listed every account. A read-only
   post-boot check through the actual sandbox launcher and Core successfully
   read the host's `gpg.ssh.program`. This verifies that delegation path,
   not an LLM-driven Git workflow or every status-reporting transport.
