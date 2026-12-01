@@ -95,12 +95,17 @@
           EMBEDDING_PROVIDER = "fastembed";
           EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5";
           # Per engine (the main database and the session cache each have
-          # one, possibly in each of Cognee's processes): ingestion, recalls
-          # and the dashboard's polling borrow connections at the same time.
-          # On PostgreSQL a caller waits up to 360 s for one, not SQLite's 30.
+          # one): ingestion, recalls and the dashboard's polling borrow
+          # connections at the same time, so up to 80 at a burst; Postgres
+          # allows 200 (modules/darwin/postgres.nix). Only pool_size stay open
+          # when idle. On 2026-12-01 a 4 + 4 pool deadlocked for minutes at a
+          # time: every signed-in request held one connection and waited for a
+          # second (fixed in the fork), and a waiter gave up only after
+          # Cognee's default 360 s. A jam now clears within 60 s.
           POOL_ARGS = builtins.toJSON {
-            pool_size = 4;
-            max_overflow = 4;
+            pool_size = 10;
+            max_overflow = 30;
+            pool_timeout = 60;
           };
         }
         // lib.optionalAttrs haveSecrets {

@@ -45,10 +45,12 @@ sends document chunks for graph extraction. Generated recall sends the
 retrieved context to the model. Cognee stores data and generates FastEmbed
 vectors on `mini`.
 
-The relational pool allows four persistent and four overflow connections.
-The original four-connection total timed out during the first Codex memory
-write while the dashboard was active. The expanded pool completed the
-same synthetic ingestion with the embedded databases.
+`POOL_ARGS` gives each of Cognee's two engines (the main database and the
+session cache) 10 kept and 30 overflow connections, and a caller waits at most
+60 s for one instead of Cognee's 360 s; up to 80 at a burst, of PostgreSQL's
+200. A 4 + 4 pool jammed for minutes on 2026-12-01, when every signed-in
+request held two connections at once
+([decision](../decisions/shared-postgres-on-mini.md)).
 
 ## Capacity monitoring
 

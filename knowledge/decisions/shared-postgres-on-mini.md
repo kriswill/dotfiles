@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: One Shared PostgreSQL on mini, Starting with Cognee's Main Database
-description: 'mini runs one PostgreSQL server outside any service, which each service reaches by peer login over a Unix socket; Cognee''s main database and session cache move there from SQLite, whose single write lock starved its connection pool.'
+description: 'mini runs one PostgreSQL server outside any service, which each service reaches by peer login over a Unix socket; Cognee''s main database and session cache move there from SQLite. The pool outages that prompted the move came from Cognee holding two connections per signed-in request, not from SQLite.'
 tags: [postgres, cognee, mini]
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T09:55:00+00:00 }
@@ -26,11 +26,12 @@ timed out, timeout 30.00", 906 times since 11-27, mostly in logins
 (`get_user`, token reads), so every request failed together, health checks
 included.
 
-SQLite admits one writer at a time. A waiting writer holds its pool
-connection for up to `busy_timeout` (120 s), while everyone else stops
-waiting for a connection after SQLAlchemy's default 30 s. The index rebuild
-that runs on the event loop after each write was ruled out: it took under
-5 s in nearly all of 467 runs.
+The diagnosis at the time blamed SQLite's single writer: a waiting writer
+holds its connection for up to `busy_timeout` (120 s) while everyone else
+gives up on the pool after 30 s. That was wrong, as the same jam on
+PostgreSQL showed the same day (see Consequences). The index rebuild that
+runs on the event loop after each write was ruled out: it took under 5 s in
+nearly all of 467 runs.
 
 ## Decision
 
@@ -52,8 +53,21 @@ back, which drops a socket directory given as the host.
 
 ## Consequences
 
-- PostgreSQL has no database-wide write lock, and Cognee's pools there wait
-  up to 360 s for a connection.
+- The move did not end the outages. At 17:21 UTC on 2026-12-01 the pool
+  jammed on PostgreSQL: all 8 connections sat "idle in transaction" after a
+  login's user lookup, and nothing, `/health` included, answered until a
+  restart at 17:31. A cookie or Bearer request read its user through the
+  request's session, which keeps its connection until the response is sent,
+  then needed a second connection to read the user again; 8 requests at once
+  (the dashboard's graph page and its polling) each held one and waited for
+  another. SQLite's 30 s pool wait had cut each jam short; Cognee waits
+  360 s on PostgreSQL. The fix is in the fork (kriswill/cognee
+  `fix/ladybug-writer-ownership-1.6.11`): the login reads in a session of its
+  own, five other places that took a second connection or held one across
+  slow work are fixed with it, and `/health` reads an in-memory record of
+  recent statements instead of taking a connection. Until that is pinned,
+  the pools are 10 + 30 connections with a 60 s wait, and PostgreSQL allows
+  200 connections.
 - One `nrs` started the server and provisioned Cognee's role with Cognee
   still on SQLite. The cutover on 2026-12-01: Cognee stopped at 10:06 UTC
   (`launchctl bootout`), `migrate-sqlite-to-postgres.py` copied 96,615 rows

@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- **Update**: [Cognee on mini](mini-cognee.md): `POOL_ARGS` 10 + 30 connections per engine with a 60 s wait (was 4 + 4, 360 s) after the pool jammed on PostgreSQL at 17:21 UTC; [Shared PostgreSQL](postgres.md) defaults to 200 connections (was 100).
 - **Update**: [PostgreSQL Client for mini](postgres-client.md) links `~/.pg_service.conf` and `~/.pgpass` instead of setting `PGSERVICEFILE`/`PGPASSFILE`, which NixOS shells in a running session never saw.
 - **Update**: [Cognee on mini](mini-cognee.md) runs its main database and session cache on the [shared PostgreSQL](mini-postgres.md); 96,615 rows copied from SQLite and verified.
 - **Update**: [Shared PostgreSQL](postgres.md) adds TLS (a certificate from the LAN CA, issued and renewed at activation), `hostssl` password logins from `allowedNetworks`, and superuser roles; [PostgreSQL on mini](mini-postgres.md) serves the home LAN at `pg.mini.home.lan` with a k role. **Creation**: [PostgreSQL Client for mini](postgres-client.md) gives k and nebula `psql service=mini`.

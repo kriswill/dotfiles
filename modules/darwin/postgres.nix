@@ -386,7 +386,9 @@
             password_encryption = "scram-sha-256";
             timezone = "UTC";
             log_timezone = "UTC";
-            max_connections = 100;
+            # Cognee alone may open 2 pools x 40 at a burst (POOL_ARGS in
+            # modules/hosts/mini/cognee.nix); an idle backend costs a few MB.
+            max_connections = 200;
             shared_buffers = "512MB";
             effective_cache_size = "4GB";
             work_mem = "16MB";
