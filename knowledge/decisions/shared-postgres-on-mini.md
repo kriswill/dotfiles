@@ -54,10 +54,13 @@ back, which drops a socket directory given as the host.
 
 - PostgreSQL has no database-wide write lock, and Cognee's pools there wait
   up to 360 s for a connection.
-- One `nrs` starts the server and provisions Cognee's role with Cognee still
-  on SQLite. The data moves in a short stop with nothing queued, and Cognee
-  is then pointed at it. The SQLite files are left untouched, so going back
-  is one `nrs`, though anything written after the cutover would be lost.
+- One `nrs` started the server and provisioned Cognee's role with Cognee
+  still on SQLite. The cutover on 2026-12-01: Cognee stopped at 10:06 UTC
+  (`launchctl bootout`), `migrate-sqlite-to-postgres.py` copied 96,615 rows
+  in 42 tables and verified each by count and digest, then `nrs` started
+  Cognee on PostgreSQL. The SQLite files are left untouched, so going back
+  is reverting `database.url` and one `nrs`, though anything written after
+  the cutover would be lost.
 - Cognee's `prune_system` drops every table in `public`, so Cognee keeps a
   database of its own.
 - Other machines on the home LAN log in over TLS only, with a role's

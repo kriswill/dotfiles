@@ -23,8 +23,8 @@ gateway (`docs/unifi-dream-machine.md`) pointing at mini's wired address.
 
 Each service declares its role and database next to its own configuration.
 [Cognee on mini](mini-cognee.md) declares the `cognee` role (for the
-`_cognee` account) and the `cognee` database with `vector`. Cognee still
-uses SQLite until its data is copied across, and its vectors stay on
+`_cognee` account) and the `cognee` database with `vector`. Cognee's main
+database and session cache moved there on 2026-12-01; its vectors stay on
 LanceDB for now ([decision](../decisions/shared-postgres-on-mini.md)).
 
 ## Source

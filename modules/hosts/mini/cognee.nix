@@ -87,10 +87,17 @@
             soc = "age12r0fj4p0k693xl8gtedjfe84l8ny5pc0s30jqs0ln8asqxt0p4csm8dzvs";
           };
         };
+        # The main database and session cache, on mini's shared PostgreSQL
+        # (./postgres.nix), by peer login over its socket. Until 2026-12-01
+        # they were SQLite files, whose single write lock starved the pool.
+        database.url = "postgresql://cognee@/cognee?host=${config.services.postgres.socketDirectory}";
         environment = {
           EMBEDDING_PROVIDER = "fastembed";
           EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5";
-          # Ingestion and the dashboard's polling can borrow connections at the same time.
+          # Per engine (the main database and the session cache each have
+          # one, possibly in each of Cognee's processes): ingestion, recalls
+          # and the dashboard's polling borrow connections at the same time.
+          # On PostgreSQL a caller waits up to 360 s for one, not SQLite's 30.
           POOL_ARGS = builtins.toJSON {
             pool_size = 4;
             max_overflow = 4;
