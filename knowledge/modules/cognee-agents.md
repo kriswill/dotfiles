@@ -18,7 +18,7 @@ one of them in `COGNEE_ENV_FILE`.
 
 | File | Principal | Writes | Reads | Used by |
 | --- | --- | --- | --- | --- |
-| `cognee-coordinators.env` | `coordinator@mini.home.lan` (was `coordinators-claude@`) | its own store `coordinator` (`fed0cb1b…`), with delete and share; `coord`, which it owns; `a2a`, `wowdps`, `herdr` | project knowledge datasets | every coordinating session (coordinator, a2a and suite homes); the coordinator project's workers until they switch to `cognee-worker-coord.env` |
+| `cognee-coordinators.env` | `coordinator@mini.home.lan` (was `coordinators-claude@`) | its own store `coordinator` (`3f60346f…`, which it owns), with delete and share; `coord`, which it owns; `a2a`, `wowdps`, `herdr` | project knowledge datasets | every coordinating session (coordinator, a2a and suite homes); the coordinator project's workers until they switch to `cognee-worker-coord.env` |
 | `cognee-worker-coord.env` | `coord-worker@mini.home.lan` | coord workers' memory `coord` (`a3296505…`) | — | workers of the coordinator project |
 | `cognee-worker-wowdps.env` | `wowdps-worker@mini.home.lan` | wowdps workers' memory `58542404…` | suite, wowdps, replay and editors knowledge | workers of every wowdps project |
 | `cognee-worker-a2a.env` | `a2a-worker@wowdps.example.org` (existing principal, extra key) | a2a workers' memory `7e7e45c7…` | a2a knowledge, `herdr` `9d990922…` | workers of the a2a projects |
@@ -83,9 +83,15 @@ paths until the coordinator has switched and probed:
 | `cognee-key-coord-reader` | `coord-reader@` | `cognee-key-coordinator-reader` |
 | `rendered/cognee-worker-coord.env` | `coord-worker@` (its plugin key) | coord workers' use of `cognee-coordinators.env` |
 
+The coordinator then moved `coordinator` to the coordinating account:
+it deleted `fed0cb1b…`, whose notes all live in `coord`, and created an
+empty `coordinator` (`3f60346f…`) with its own key, so the account owns it
+(an owner cannot change in place, and the id follows the owner). sim kept
+read; Kris adds his own in the UI. `a2a` moves the same way at its audit.
+
 The coordinator switched and probed the same day, and on its word:
-`coord-worker` and `coord-reader` lost their grants on `coordinator` (now the
-coordinating account, sim and Kris only), `a2a-worker` lost its read on
+`coord-worker` and `coord-reader` lost their grants on `coordinator` (the coordinating
+account, sim and Kris only, before it was recreated), `a2a-worker` lost its read on
 `herdr` (A2A lookups use `a2a-reader`), and the old paths
 `cognee-keys/coordinator-worker` and `cognee-key-coordinator-reader` are gone,
 with their keys revoked (deleted in PostgreSQL; the operator socket has no
