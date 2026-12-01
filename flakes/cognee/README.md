@@ -319,30 +319,16 @@ nowhere else. All run under `nix flake check` from this directory.
 
 ## Updating
 
-The Python backend uses the `fix/ladybug-writer-ownership-1.6.11` branch of
-`kriswill/cognee`, pinned to a commit in `pyproject.toml` and `uv.lock`. The
-branch keeps the 1.6.11 package version and carries three fixes. One stops
-duplicate Ladybug writer opens after graph-cache eviction. One makes the
-global context index rewrite a summary whose vector was never stored. Before
-it, a build interrupted between node and vector failed every later improve
-on that dataset. The third lets a key replace a document it added itself
-without "delete" on the dataset: `update()` demanded "delete", so an agent key
-with read and write failed every improve of a session after its first
-session summary. The frontend and Hermes plugin keep their separate upstream
-pins. To update the backend, change `rev` and run `uv lock`; remove the Git
-source override when switching back to a release with all three fixes.
-The branch also adds improve tickets: every improve answers with its run's
-`operation_id`, and `GET /api/v1/improve/{operation_id}` reads that run's
-state (queued, running, or finished with an outcome), so a client asks with
-`run_in_background` and checks back instead of holding a request open while
-the run waits for the dataset's lock. The Claude Code plugin's uploader uses
-it from `1.8.14+custom.2`. Last, a dataset name is only a label: a dataset is
-found by its current name and then used by id. Creating a dataset under a
-name its owner renamed away from used to derive the renamed dataset's id and
-fail on it. Since `2994c83` the new dataset gets an id of its own. And
-since `941ca40` a background remember writes its activity record when its
-add, cognify and improve end, with their outcome and tokens, as a background
-improve does; it used to write it at launch, as "succeeded" with no tokens.
+The Python backend runs a release of `kriswill/cognee`, a fork whose default
+branch, `custom`, is upstream's latest release plus the fixes and features mini
+needs first. `pyproject.toml` pins the release tag (`v1.6.11+custom.1`), and
+`uv.lock` records the commit it resolved to. The fork's `FORK.md` lists what
+each release changes and how a release is cut
+([decision](../../knowledge/decisions/cognee-fork-releases.md)). To deploy a
+new release, change `tag` in `pyproject.toml`, run `uv lock`, build, and run
+`nrs`; the server migrates its database on start. Remove the Git source
+override once upstream ships everything the fork carries. The frontend and
+Hermes plugin keep their separate upstream pins.
 
 For a version upgrade, change the Python pin in `pyproject.toml` and run
 `uv lock`. Update the matching dashboard tag and hashes in `frontend.nix` and

@@ -286,7 +286,7 @@ wheels = [
 [[package]]
 name = "cognee"
 version = "1.6.11"
-source = { git = "https://github.com/kriswill/cognee.git?rev=941ca4079dc871f6a3447458906b14796d9ebe33#941ca4079dc871f6a3447458906b14796d9ebe33" }
+source = { git = "https://github.com/kriswill/cognee.git?tag=v1.6.11%2Bcustom.1#8c8177119d021fb119c42a99f51fcf2e95c6311d" }
 dependencies = [
     { name = "aiofiles" },
     { name = "aiohttp" },
@@ -359,7 +359,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "cognee", extras = ["postgres-binary"], git = "https://github.com/kriswill/cognee.git?rev=941ca4079dc871f6a3447458906b14796d9ebe33" }]
+requires-dist = [{ name = "cognee", extras = ["postgres-binary"], git = "https://github.com/kriswill/cognee.git?tag=v1.6.11%2Bcustom.1" }]
 
 [[package]]
 name = "coloredlogs"

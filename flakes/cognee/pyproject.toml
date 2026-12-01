@@ -8,8 +8,6 @@ dependencies = ["cognee[postgres-binary]==1.6.11"]
 environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
 
 [tool.uv.sources]
-# fix/ladybug-writer-ownership-1.6.11 (writer ownership, the global context
-# index vector repair, a row's own writer may replace it, improve tickets,
-# then a renamed dataset's old name may name a new dataset), pinned for
-# reproducible builds.
-cognee = { git = "https://github.com/kriswill/cognee.git", rev = "941ca4079dc871f6a3447458906b14796d9ebe33" }
+# A release of the fork's custom branch: upstream 1.6.11 plus the fixes and
+# features its FORK.md lists. uv.lock records the tag's commit.
+cognee = { git = "https://github.com/kriswill/cognee.git", tag = "v1.6.11+custom.1" }

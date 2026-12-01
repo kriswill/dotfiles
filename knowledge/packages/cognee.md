@@ -19,34 +19,29 @@ The root also re-exports it as `packages.aarch64-darwin.cognee`.
 The package uses uv2nix and a dedicated lockfile, following the
 [Hermes packaging](hermes-agent.md) pattern.
 
-The 1.6.11 Python backend is pinned to `2994c83` on the
-`kriswill/cognee` branch `fix/ladybug-writer-ownership-1.6.11`, which carries
-three fixes. The first keeps an evicted Ladybug worker's ownership reserved until
-the worker closes, preventing another writer from opening the same graph. The
-second repairs the global context index. When a build stops between writing a
-summary's graph node and embedding it, the next build used to find the text
-current and never write the node again. The routing mirror then failed every
-improve on that dataset, and each failure made the next improve redo its paid
-LLM work. `dotfiles-knowledge` hit this on 2026-11-30, after its Ladybug
-buffer pool filled. The build now also rewrites every summary the dataset's
-store has no vector for. The third lets a key replace a document it added
-itself without "delete" on the dataset. An improve refreshes each session's
-summary document in place with `update()`, which demanded "delete", so for
-an agent key with read and write every improve of a session after its first
-summary errored that stage and was recorded as failed (five on
-`dotfiles-knowledge` on 2026-11-30). Replacing now takes "write" plus
-"delete" or ownership of the row; deleting still takes "delete". The branch
-also adds improve tickets: an improve answers with its run's `operation_id`,
-and `GET /api/v1/improve/{operation_id}` reads its state, queued, running or
-finished, so the plugin's uploader (from `1.8.14+custom.2`) submits in the
-background and checks back every 30 seconds rather than timing out while the
-run waits for the dataset's lock and asking again. Last, a dataset's name is
-only a label. Lookups use its current name, and nothing recomputes an id from
-it, so a rename breaks nothing. Creating a dataset under a name its owner
-renamed away from used to derive the renamed dataset's id and fail with
-`IntegrityError`; now the new dataset gets a random id. The
-[sub-flake](../../flakes/cognee/README.md#updating) uses an immutable Git pin
-without moving the dashboard, Hermes plugin, or other Python dependencies.
+The 1.6.11 Python backend runs a release of the `kriswill/cognee` fork,
+pinned by its tag in the [sub-flake](../../flakes/cognee/README.md#updating)
+(`v1.6.11+custom.1`; `uv.lock` records the commit) without moving the
+dashboard, Hermes plugin, or other Python dependencies. The fork's default
+branch, `custom`, is upstream's release plus its own commits, and its
+`FORK.md` lists each release's changes
+([decision](../decisions/cognee-fork-releases.md)). Among them:
+- Ladybug writer ownership stays reserved until an evicted worker closes, so
+  no second writer opens the same graph.
+- The global context index rewrites summaries the dataset's store has no
+  vector for. A build interrupted between node and vector used to fail every
+  later improve on that dataset, each redoing its paid LLM work
+  (`dotfiles-knowledge`, 2026-11-30).
+- A key may replace a document it added itself without "delete" on the
+  dataset, so an agent key's improves can refresh session summaries in place.
+- Improve tickets: an improve answers with its run's `operation_id`, and
+  `GET /api/v1/improve/{operation_id}` reads its state, which the plugin's
+  uploader (from `1.8.14+custom.2`) polls instead of holding a request open.
+- A dataset renamed away from a name no longer blocks a new dataset under it,
+  and a background remember writes its activity record when its work ends.
+- From `+custom.1`: a request holds at most one pooled connection at a time
+  (the login fix and five others behind the 2026-12-01 jam), `/health` takes
+  no connection, and a dataset can name the ontology its extraction uses.
 
 The Ladybug release supplies a macOS 15 wheel. The derivation sets its
 wheel selection target accordingly and includes FastEmbed and PostgreSQL

@@ -62,12 +62,12 @@ back, which drops a socket directory given as the host.
   (the dashboard's graph page and its polling) each held one and waited for
   another. SQLite's 30 s pool wait had cut each jam short; Cognee waits
   360 s on PostgreSQL. The fix is in the fork (kriswill/cognee
-  `fix/ladybug-writer-ownership-1.6.11`): the login reads in a session of its
+  `custom`, released as `v1.6.11+custom.1`): the login reads in a session of its
   own, five other places that took a second connection or held one across
   slow work are fixed with it, and `/health` reads an in-memory record of
-  recent statements instead of taking a connection. Until that is pinned,
-  the pools are 10 + 30 connections with a 60 s wait, and PostgreSQL allows
-  200 connections.
+  recent statements instead of taking a connection. With it, the pools are
+  10 + 30 connections with a 60 s wait (live since 18:16 UTC that day), and
+  PostgreSQL allows 200 connections.
 - One `nrs` started the server and provisioned Cognee's role with Cognee
   still on SQLite. The cutover on 2026-12-01: Cognee stopped at 10:06 UTC
   (`launchctl bootout`), `migrate-sqlite-to-postgres.py` copied 96,615 rows

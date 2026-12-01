@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-01
+
+- **Update**: [Cognee](cognee.md): the backend pins the fork's release tag `v1.6.11+custom.1` (commit `8c81771`, was `941ca40`) instead of a bare commit: one pooled connection per request at a time, `/health` without a connection, and a dataset that names its extraction ontology ([decision](../decisions/cognee-fork-releases.md)).
+
 ## 2026-11-30
 
 - **Update**: [Cognee](cognee.md): the operator socket (`services.cognee.admin`, `cognee-admin`, `backend/admin_socket.py`) and the backend pin at `2994c83`, where a renamed dataset's old name can name a new dataset.
