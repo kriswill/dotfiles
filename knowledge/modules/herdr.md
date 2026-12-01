@@ -106,10 +106,11 @@ layers:[^subflake-readme]
   - It also sets herdr-core and `hardware.graphics` on (`mkDefault`), and
     warns if the core is older than the app's `coreMin`.
   - With the core enabled, the wrapper pins Herdr's hc lookup to
-    `programs.herdr-core.package`'s bin (`HERDR_CORE_DIRS`). Herdr leads every
-    pane's PATH with the folder it found hc in, and the system profile there
-    shadowed `/run/wrappers/bin`'s setuid `sudo`
-    ([decision](../decisions/herdr-app-pin-core-dir.md)). On darwin the pin
+    `programs.herdr-core.package`'s bin (`HERDR_CORE_DIRS`). Up to core
+    0.1.22, Herdr led every pane's PATH with the folder it found hc in, and
+    the system profile there shadowed `/run/wrappers/bin`'s setuid `sudo`
+    ([decision](../decisions/herdr-app-pin-core-dir.md)). Since 0.1.23, an
+    auto-started core puts the login PATH first. On darwin the pin
     is settings.json's `core = /etc/herdr-core/hc`, an `environment.etc` link
     to the same package.
 - `programs.herdr-md`:

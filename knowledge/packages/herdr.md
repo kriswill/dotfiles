@@ -108,14 +108,18 @@ Outputs (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`):
 
 Gotchas:
 
-- **Environment leaks into every terminal.** The app hands its environment to
-  the core, which hands it to every terminal. So nothing sets
-  `LD_LIBRARY_PATH`, and the modules add no PATH (nixpkgs#581031 hit the
-  same issue).[^nixpkgs-pr-581031] Herdr still leads that PATH with the
-  folder it found hc in, so the modules pin the lookup to the core's own bin
+- **Keep the app's environment clean.** Up to core 0.1.22, the app handed
+  its environment to the core, which handed it to every terminal. So nothing
+  sets `LD_LIBRARY_PATH`, and the modules add no PATH (nixpkgs#581031 hit the
+  same issue).[^nixpkgs-pr-581031] Herdr also leads its PATH with the folder
+  it found hc in, so the modules pin the lookup to the core's own bin
   (`HERDR_CORE_DIRS`). Left to search, the system profile went first and
   broke `sudo` in every pane
-  ([decision](../decisions/herdr-app-pin-core-dir.md)).
+  ([decision](../decisions/herdr-app-pin-core-dir.md)). Since core 0.1.23, a
+  core that the app or any `hc` command starts takes the login shell's
+  environment instead, and appends the caller's extra PATH folders. Only
+  `hc server start` and `restart --fresh` still pass a shell's whole
+  environment.
 - **The self-updater is off by layout** on Linux: a release build updates
   itself only when `herdr-app.svg` sits beside its binary.[^app-update-rs]
   The icon goes in `share/icons`, and installCheck fails the build if it's

@@ -61,15 +61,25 @@ Upstream's static Linux binary copies fine. `programs.herdr-app.package` and
 
 Packaging notes:
 
-- **Environment leaks into every terminal.** The app passes its environment to
-  herdr-core, which passes it to every terminal it starts. So nothing sets
-  `LD_LIBRARY_PATH`: the dlopened Vulkan, Wayland and EGL go on the RUNPATH via
-  `runtimeDependencies`. The wrapper adds no PATH and sets only
-  `HERDR_TELEMETRY=0` and `HERDR_CORE_DIRS`, which only herdr-app reads.
+- **Keep the app's environment clean.** Up to core 0.1.22, the app passed
+  its whole environment to herdr-core, which passed it to every terminal it
+  started. Since 0.1.23, a core that the app or any `hc` command starts takes
+  the environment of a non-interactive login shell (`$SHELL -l`), on top of
+  the user manager's. From the caller it keeps only the graphical-session and
+  SSH variables (`WAYLAND_DISPLAY`, `SSH_AUTH_SOCK`, …), and it appends the
+  caller's PATH folders that the login PATH lacks. `hc server start` and
+  `hc server restart --fresh` still hand over the calling shell's whole
+  environment. Either way, nothing sets `LD_LIBRARY_PATH`: the dlopened
+  Vulkan, Wayland and EGL go on the RUNPATH via `runtimeDependencies`. The
+  wrapper adds no PATH and sets only `HERDR_TELEMETRY=0` and
+  `HERDR_CORE_DIRS`, which only herdr-app reads.
 - **The core is pinned.** The app puts the folder it found hc in first on its
-  PATH (upstream `src/core_bin.rs` `use_core`), and every terminal inherits
-  it. Left to search, it found `/run/current-system/sw/bin`, which then
-  shadowed `/run/wrappers/bin` and broke `sudo` in every pane. The NixOS
+  PATH (upstream `src/core_bin.rs` `use_core`). Up to core 0.1.22, every
+  terminal inherited that order. Left to search, the app found hc in
+  `/run/current-system/sw/bin`, which then shadowed `/run/wrappers/bin` and
+  broke `sudo` in every pane. Since 0.1.23 that folder comes after the login
+  PATH, so the pin no longer guards `sudo`. It still chooses which hc the app
+  runs. The NixOS
   module sets `HERDR_CORE_DIRS` to `programs.herdr-core.package`'s bin, so
   the app finds hc there, and that folder holds only `hc` and `herdr-core`.
   The darwin module, which has no wrapper, writes `core = /etc/herdr-core/hc`

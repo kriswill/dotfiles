@@ -57,6 +57,12 @@ keeps the setuid `sudo`. The profile's `sudo` is the plain store copy.
 - A pane's PATH now starts with herdr-core's bin, followed by the session's
   PATH, with `/run/wrappers/bin` ahead of the system profile. Checked in a
   live pane on 2026-11-01, after the switch.
+- (2026-12-01) Since core 0.1.23, a core that the app or an `hc` command
+  starts takes the login shell's environment. The login PATH comes first and
+  the app's extra folders, hc's among them, go at the end. A scratch 0.1.23
+  core on nebula gave terminals a PATH that starts with `/run/wrappers/bin`.
+  The pin no longer guards `sudo`; it stays because it still decides which
+  hc the app runs, so the system profile's hc never gets picked.
 - `HERDR_CORE_DIRS` is upstream's test hook (commented `Tests:`), not a
   documented setting, so an app bump can drop it. If `sudo` breaks in panes
   after a bump, check a pane's PATH first.
