@@ -73,6 +73,16 @@ deleted the 13 old accounts in Manage Users, `wowdps-coordinator`
 change an owner, and it opens a dataset's storage under its owner's id, so
 deleting an owner would leave its datasets unopenable.
 
+Since 2026-12-01 the coordinator denies the reader keys per group in its
+worker sandboxes: a worker reads only its own product's store plus `herdr`,
+and `a2a` only A2A workers and coordinating sessions. Kris also decided
+that workers store no raw session capture and coordinators only what they
+choose to keep. From cognee-memory `1.8.14+custom.7`, `COGNEE_CAPTURE=off`
+does that: no capture, no automatic improve and no dataset created, while
+recall and the explicit skills keep working. The launcher sets it for each
+worker run, and a coordinating session in its project's
+`.claude/settings.json` `env`.
+
 ## Gotchas
 
 - **One uploader per key.** Upstream cognee-memory 1.8.14 runs a single

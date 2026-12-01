@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- **Update**: [Cognee Agents](cognee-agents.md): reader keys denied per group in worker sandboxes, and `COGNEE_CAPTURE=off` (cognee-memory custom.7) for workers and coordinators.
 - **Update**: [Cognee Agents](cognee-agents.md): the 13 old `example.org` accounts are deleted after every nebula client switched; the two dataset owners stay, keyless.
 - **Update**: [Hermes on mini](mini-hermes-agent.md) uses Cognee's Caddy HTTPS origin and the installed LAN CA instead of connecting directly to port 8000.
 - **Update**: [Hermes on mini](mini-hermes-agent.md) captures prompts and answers in `mini-hermes` for Improve at compaction and session end, while blocking raw tool-call traces.
