@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- **Update**: [PostgreSQL Client for mini](postgres-client.md) links `~/.pg_service.conf` and `~/.pgpass` instead of setting `PGSERVICEFILE`/`PGPASSFILE`, which NixOS shells in a running session never saw.
 - **Update**: [Cognee on mini](mini-cognee.md) runs its main database and session cache on the [shared PostgreSQL](mini-postgres.md); 96,615 rows copied from SQLite and verified.
 - **Update**: [Shared PostgreSQL](postgres.md) adds TLS (a certificate from the LAN CA, issued and renewed at activation), `hostssl` password logins from `allowedNetworks`, and superuser roles; [PostgreSQL on mini](mini-postgres.md) serves the home LAN at `pg.mini.home.lan` with a k role. **Creation**: [PostgreSQL Client for mini](postgres-client.md) gives k and nebula `psql service=mini`.
 - **Update**: [Cognee](cognee.md): `services.cognee.database.url` points the main database and session cache at an external PostgreSQL; the module's own private cluster is removed. [Shared PostgreSQL](postgres.md) roles may get `CREATEDB` (`createDatabases`), which Cognee's has for dlt.

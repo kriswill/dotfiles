@@ -18,18 +18,24 @@ Twins: `modules/darwin/postgres-client.nix` (host-selective,
 `programs.postgres-client.enable`, on [k](../hosts/k.md)) and
 `modules/nixos/postgres-client.nix` (on [nebula](../hosts/nebula.md) while
 the ciphertext is tracked). Both install PostgreSQL 18's client tools and
-point libpq at two files:
+link libpq's default paths in k's home to two files:
 
-- `/etc/pg_service.conf` (`PGSERVICEFILE`): service `mini` is
+- `~/.pg_service.conf` → `/etc/pg_service.conf`: service `mini` is
   `pg.mini.home.lan:5432`, user `k`, database `postgres`, with
   `sslmode=verify-full` against the LAN CA root, `lib/cognee-root.crt`, by
   store path.[^pg-service] libpq doesn't read the macOS keychain, so the
   file is named explicitly.
-- A pgpass file rendered by sops-nix from `modules/hosts/postgres-roles.yaml`
-  (key `k`), under `/run/secrets/rendered`, owned by k and mode 0400
-  (`PGPASSFILE`).[^pg-pgpass] It matches both `pg.mini.home.lan` and
+- `~/.pgpass` → a pgpass file rendered by sops-nix from
+  `modules/hosts/postgres-roles.yaml` (key `k`), under `/run/secrets/rendered`,
+  owned by k and mode 0400.[^pg-pgpass] It matches both `pg.mini.home.lan` and
   `mini.home.lan`, so `psql "service=mini host=mini.home.lan"` works
   without the `pg` name.
+
+Links, not `PGSERVICEFILE`/`PGPASSFILE`: on NixOS, shells in a running
+login session inherit `__NIXOS_SET_ENVIRONMENT_DONE` and skip
+`/etc/set-environment`, so new variables reach only a new desktop login (seen
+on nebula on 2026-12-01). A real file already at either path is left alone;
+NixOS makes the links with `systemd.tmpfiles` (`L`), darwin in activation.
 
 The server side is [PostgreSQL on mini](mini-postgres.md): the k role is a
 superuser, and the server sets its password from the same file.
