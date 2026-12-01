@@ -18,7 +18,8 @@ one of them in `COGNEE_ENV_FILE`.
 
 | File | Principal | Writes | Reads | Used by |
 | --- | --- | --- | --- | --- |
-| `cognee-coordinators.env` | `coordinators-claude@mini.home.lan` | coordinator group store `coordinator` (`fed0cb1b…`), with delete and share | project knowledge datasets | every coordinating session (coordinator, a2a and suite homes) and the coordinator project's workers |
+| `cognee-coordinators.env` | `coordinator@mini.home.lan` (was `coordinators-claude@`) | its own store `coordinator` (`fed0cb1b…`), with delete and share; `coord`, which it owns; `a2a`, `wowdps`, `herdr` | project knowledge datasets | every coordinating session (coordinator, a2a and suite homes); the coordinator project's workers until they switch to `cognee-worker-coord.env` |
+| `cognee-worker-coord.env` | `coord-worker@mini.home.lan` | coord workers' memory `coord` (`a3296505…`) | — | workers of the coordinator project |
 | `cognee-worker-wowdps.env` | `wowdps-worker@mini.home.lan` | wowdps workers' memory `58542404…` | suite, wowdps, replay and editors knowledge | workers of every wowdps project |
 | `cognee-worker-a2a.env` | `a2a-worker@wowdps.example.org` (existing principal, extra key) | a2a workers' memory `7e7e45c7…` | a2a knowledge, `herdr` `9d990922…` | workers of the a2a projects |
 
@@ -64,7 +65,31 @@ product group:
 | `cognee-key-coordinator-reader` | `coordinator-reader@` | coordinator read, herdr read | `wowdps-reader-coordinator` |
 | `cognee-key-a2a-reader` | `a2a-reader@` | a2a read | `a2a-reader@wowdps.example.org` |
 
-On 2026-12-01, every client was switched and tested, and Cognee's per-key
+On 2026-12-01 (Kris's layout) names follow roles and projects, never a
+harness. `coordinator` is the coordinating sessions' own memory, with no
+workers; `coord`, `a2a` and `wowdps` are project stores written by their
+own workers; `herdr` is common, and the coordinating account reads and
+writes every store. Three accounts were renamed in place in PostgreSQL
+(Cognee has no route that renames an account; a key and a grant are bound
+to the account's id, not its email, so both carry over):
+`coordinators-claude` to `coordinator`, `coordinator-worker` to
+`coord-worker`, `coordinator-reader` to `coord-reader`. `coord`
+(`a3296505…`) is owned by `coordinator` and extracts with its ontology
+`coordinator-tooling`. New grants: `coordinator` read and write on `a2a`,
+`wowdps` and `herdr`; `a2a-reader` read on `herdr`. New keys, beside the old
+paths until the coordinator has switched and probed:
+
+| Under `/run/secrets/` | Account | Replaces |
+| --- | --- | --- |
+| `cognee-keys/coord-worker` | `coord-worker@` | `cognee-keys/coordinator-worker` |
+| `cognee-key-coord-reader` | `coord-reader@` | `cognee-key-coordinator-reader` |
+| `rendered/cognee-worker-coord.env` | `coord-worker@` (its plugin key) | coord workers' use of `cognee-coordinators.env` |
+
+After the switch, on the coordinator's word: revoke `coord-worker` and
+`coord-reader` on `coordinator`, drop the three old paths and the old keys,
+and remove `a2a-worker`'s read on `herdr` once A2A lookups use `a2a-reader`.
+
+Earlier on 2026-12-01, every client was switched and tested, and Cognee's per-key
 last-use times showed no use of an old key after the switch. Kris then
 deleted the 13 old accounts in Manage Users, `wowdps-coordinator`
 (no client) among them. `wowdps-memory-owner` (owner of `a2a`,

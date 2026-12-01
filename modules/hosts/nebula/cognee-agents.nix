@@ -4,9 +4,11 @@
 # rendered here: one dotenv line with that principal's API key.
 #
 #   coordinators   every coordinating session (coordinator, a2a and suite
-#                  homes) and the coordinator project's workers: one shared
-#                  memory across projects, plus read on every project's
-#                  knowledge dataset
+#                  homes): the coordinating account, which reads and writes
+#                  every store
+#   worker-coord   workers of the coordinator project: coord-worker, the
+#                  coord store (coord workers used `coordinators` until
+#                  2026-12-01; keep it until they have switched)
 #   worker-wowdps  workers of every wowdps project (suite, wowdps, replay,
 #                  editors): the shared wowdps workers' memory
 #   worker-a2a     workers of the a2a projects: the a2a workers' memory
@@ -22,6 +24,7 @@
 let
   keys = [
     "coordinators"
+    "worker-coord"
     "worker-wowdps"
     "worker-a2a"
   ];

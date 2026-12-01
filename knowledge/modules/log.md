@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- **Update**: [Cognee Agents](cognee-agents.md): accounts renamed by role (`coordinator`, `coord-worker`, `coord-reader`), the `coord` store and its grants, and nebula keys `cognee-keys/coord-worker`, `cognee-key-coord-reader` and `cognee-worker-coord.env` beside the old paths.
 - **Update**: [Cognee on mini](mini-cognee.md): `POOL_ARGS` 10 + 30 connections per engine with a 60 s wait (was 4 + 4, 360 s) after the pool jammed on PostgreSQL at 17:21 UTC; [Shared PostgreSQL](postgres.md) defaults to 200 connections (was 100).
 - **Update**: [PostgreSQL Client for mini](postgres-client.md) links `~/.pg_service.conf` and `~/.pgpass` instead of setting `PGSERVICEFILE`/`PGPASSFILE`, which NixOS shells in a running session never saw.
 - **Update**: [Cognee on mini](mini-cognee.md) runs its main database and session cache on the [shared PostgreSQL](mini-postgres.md); 96,615 rows copied from SQLite and verified.

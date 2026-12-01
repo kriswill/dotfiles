@@ -134,7 +134,7 @@ creation_rules:
           - *soc
   # Cognee memory keys for the coordinating agents and their workers on
   # nebula (modules/hosts/nebula/cognee-agents.nix).
-  - path_regex: ^modules/hosts/nebula/cognee-(coordinators|worker-wowdps|worker-a2a)\.yaml$
+  - path_regex: ^modules/hosts/nebula/cognee-(coordinators|worker-coord|worker-wowdps|worker-a2a)\.yaml$
     key_groups:
       - age:
           - *nebula
