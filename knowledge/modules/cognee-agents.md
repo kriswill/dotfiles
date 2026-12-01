@@ -58,11 +58,9 @@ product group:
 
 | Under `/run/secrets/` | Account | Grants | Replaces |
 | --- | --- | --- | --- |
-| `cognee-keys/coordinator-worker` | `coordinator-worker@` | coordinator rw, coordinator-project read | `coordinator-worker@wowdps.example.org` |
-| `cognee-keys/a2a-worker` | `a2a-worker@` | a2a rw, herdr read | `a2a-worker@wowdps.example.org` (its plugin key, `cognee-worker-a2a.env`, too) |
+| `cognee-keys/a2a-worker` | `a2a-worker@` | a2a rw | `a2a-worker@wowdps.example.org` (its plugin key, `cognee-worker-a2a.env`, too) |
 | `cognee-keys/wowdps-worker` | `wowdps-worker@` (existing) | wowdps rw | `wowdps-worker-{suite,wowdps,replay,editors}` |
 | `cognee-key-wowdps-reader` | `wowdps-reader@` | wowdps read, herdr read | `wowdps-reader-{suite,wowdps,replay,editors}` |
-| `cognee-key-coordinator-reader` | `coordinator-reader@` | coordinator read, herdr read | `wowdps-reader-coordinator` |
 | `cognee-key-a2a-reader` | `a2a-reader@` | a2a read | `a2a-reader@wowdps.example.org` |
 
 On 2026-12-01 (Kris's layout) names follow roles and projects, never a
@@ -85,9 +83,13 @@ paths until the coordinator has switched and probed:
 | `cognee-key-coord-reader` | `coord-reader@` | `cognee-key-coordinator-reader` |
 | `rendered/cognee-worker-coord.env` | `coord-worker@` (its plugin key) | coord workers' use of `cognee-coordinators.env` |
 
-After the switch, on the coordinator's word: revoke `coord-worker` and
-`coord-reader` on `coordinator`, drop the three old paths and the old keys,
-and remove `a2a-worker`'s read on `herdr` once A2A lookups use `a2a-reader`.
+The coordinator switched and probed the same day, and on its word:
+`coord-worker` and `coord-reader` lost their grants on `coordinator` (now the
+coordinating account, sim and Kris only), `a2a-worker` lost its read on
+`herdr` (A2A lookups use `a2a-reader`), and the old paths
+`cognee-keys/coordinator-worker` and `cognee-key-coordinator-reader` are gone,
+with their keys revoked (deleted in PostgreSQL; the operator socket has no
+revoke). `cognee-coordinators.env` stays: the coordinating sessions use it.
 
 Earlier on 2026-12-01, every client was switched and tested, and Cognee's per-key
 last-use times showed no use of an old key after the switch. Kris then
