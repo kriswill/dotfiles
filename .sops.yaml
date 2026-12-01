@@ -112,6 +112,15 @@ creation_rules:
           - *nebula
           - *k
           - *mini
+  # Passwords of mini's PostgreSQL login roles, by role name, for logins from
+  # other machines over TLS (modules/darwin/postgres.nix): mini's server sets
+  # them, and the clients on k and nebula render them into a pgpass file.
+  - path_regex: ^modules/hosts/postgres-roles\.yaml$
+    key_groups:
+      - age:
+          - *nebula
+          - *k
+          - *mini
   # The UniFi gateway's official API key (X-API-KEY, Network Integration API),
   # for the unifi-network plugin and API calls from Claude Code sessions in
   # this checkout: every host that works in this repo

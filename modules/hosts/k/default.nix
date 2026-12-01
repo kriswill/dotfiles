@@ -95,6 +95,9 @@
     # The Cognee project's memory key for the sessions that maintain the
     # Cognee forks (modules/darwin/cognee-cognee.nix).
     programs.cognee-cognee.enable = true;
+    # psql and a TLS login to mini's shared PostgreSQL: `psql service=mini`
+    # (modules/darwin/postgres-client.nix).
+    programs.postgres-client.enable = true;
     # The UniFi gateway API key for Claude Code sessions in this checkout
     # (modules/darwin/unifi-api.nix).
     programs.unifi-api.enable = true;

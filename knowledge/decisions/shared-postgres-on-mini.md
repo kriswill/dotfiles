@@ -60,7 +60,11 @@ back, which drops a socket directory given as the host.
   is one `nrs`, though anything written after the cutover would be lost.
 - Cognee's `prune_system` drops every table in `public`, so Cognee keeps a
   database of its own.
-- Not yet done: logins from other machines (a TLS name such as
-  `pg.mini.home.lan`, password roles in sops-nix) and backups.
+- Other machines on the home LAN log in over TLS only, with a role's
+  password from sops (`modules/hosts/postgres-roles.yaml`), against a
+  certificate the LAN CA issues at activation; service roles have no
+  password, so they can't. k is a superuser role for Kris, with `psql
+  service=mini` on k and nebula.
+- Not yet done: backups.
 
 [^pg-peer]: PostgreSQL 18 — Peer Authentication

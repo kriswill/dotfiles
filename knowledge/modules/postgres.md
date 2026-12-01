@@ -1,7 +1,7 @@
 ---
 type: Darwin Module
 title: Shared PostgreSQL
-description: 'PostgreSQL 18 with pgvector as a system launchd daemon under macOS''s own _postgres account, with roles, databases and extensions declared per service and peer logins over a Unix socket; mini runs one for all its services.'
+description: 'PostgreSQL 18 with pgvector as a system launchd daemon under macOS''s own _postgres account, with roles, databases and extensions declared per service, peer logins over a Unix socket, and password logins from listed networks over TLS with a certificate from the LAN CA; mini runs one for all its services.'
 resource: modules/darwin/postgres.nix
 tags: [darwin-module, postgres, database]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T09:55:00+00:00 }
@@ -39,14 +39,19 @@ Everything lives under `stateDirectory` (`/var/lib/postgres`):
   recreate directories.
 - `log/`: the server's own rotating logs (7 days, `postgresql-<day>.log`)
   and `launcher.log`. Admins read them through an inherited ACL entry.
+- `tls/`: the server's certificate and key, when `tls.hostNames` is set.
 
 ## Logins
 
 Every Unix-socket login is peer-authenticated through one ident map: `_postgres`
 and the `admins` (k on mini) become the `postgres` superuser, and each role's
 `osUsers` become that role.[^pg-peer][^pg-ident] No service needs a password.
-A role with a `passwordFile` may also log in over loopback TCP with SCRAM;
-without one its password is cleared. Each declared database revokes
+A role with a `passwordFile` may also log in over loopback TCP with SCRAM,
+and from `allowedNetworks` only over TLS (`hostssl`); without one its
+password is cleared, so a service role can't log in over the network at
+all. A role may be a `superuser`: meant for a person administering the
+server, not for a service. A password file that can't be read (sops not yet
+installed at boot) leaves the role's password as it was. Each declared database revokes
 `CONNECT` and `TEMPORARY` from `PUBLIC`, so only its owner and superusers
 connect.
 
@@ -68,6 +73,21 @@ it.[^pg-alter-system] `pg_stat_statements` is preloaded and created in the
 `postgres` database for admins. pgvector is the only extension package
 added;[^pgvector] contrib (`pgcrypto`, `pg_trgm`, `citext`, `uuid-ossp`, …)
 ships with the server.
+
+## TLS
+
+With `tls.hostNames`, activation issues the server a certificate from a CA
+it can read (`caCertificate`, and `caKeyFile` at runtime, read as root):
+EC P-256, `serverAuth`, those names, 397 days. It issues again when the
+certificate is missing, its names change, the CA no longer verifies it, or
+it expires within 60 days, and a running server reloads it. On the first
+switch launchd starts the server before sops installs the CA key, so the
+launcher starts it without TLS when there is no certificate yet, and
+activation restarts it once after issuing one. `allowedNetworks` needs TLS,
+and listening widens to `*` when it's set; `pg_hba.conf` admits nothing
+else. Tested against a throwaway CA and cluster: first switch, idempotent
+re-runs, renewal with reload, and refusals for a wrong CA, host name or
+password.
 
 ## Stopping
 
