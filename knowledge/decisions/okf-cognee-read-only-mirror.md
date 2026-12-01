@@ -46,9 +46,9 @@ into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
   key at `~/.config/cognee/keys/dotfiles-sync` and dataset UUID at
   `~/.config/cognee/dotfiles-knowledge.id`. `modules/hosts/mini/okf-cognee-sync.nix`
   installs `okf-cognee-sync` (TypeScript on `bun`) and runs `launchd.user.agents.okf-cognee-sync`
-  every 30 minutes (`Background`, `LowPriorityIO`). Running as `k` matches
-  `mini-antigravity`'s key posture (protects against accidental Seatbelt reads;
-  not a hard boundary against Hermes's `HC_SOCKET` delegation).
+  every 30 minutes (`Background`, `LowPriorityIO`). Running as `k` matched
+  the `mini-antigravity` key's posture at the time (protects against accidental
+  Seatbelt reads; not a hard boundary against Hermes's `HC_SOCKET` delegation).
 - **Committed `HEAD` only, simple sync path:** `okf-cognee-sync.ts` reads only
   committed blobs via `git ls-tree` / `git show HEAD`, skips generated `index.md`,
   chronological `log.md`, `_okflight/`, and `viz.html`, prepends
@@ -74,6 +74,13 @@ into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
 
 ## Consequences
 
+- **Update 2026-12-01:** Antigravity no longer has a principal or dataset of
+  its own. Kris deleted `mini-antigravity@agents.example.org` and the
+  `mini-antigravity` dataset, and its hand-written `cognee-memory` MCP server
+  and key file were removed from mini. Antigravity becomes a harness that the
+  nebula coordinator's launcher starts, using the same coordinator and worker
+  accounts as Claude and Codex ([Cognee Agents](../modules/cognee-agents.md)).
+  The Antigravity results below are historical.
 - Verified 2026-11-27 on `mini` and `k`:
   - All 21 pilot docs cognified across two gentle batches (Cognee RSS rose ~40
     MiB to ~1.04 GiB); repeat sync is a zero-HTTP no-op; `org.nixos.okf-cognee-sync`

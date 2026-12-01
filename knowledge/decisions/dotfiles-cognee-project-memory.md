@@ -78,7 +78,7 @@ It would also leave a plaintext key on nebula's unencrypted disk.
 Memory follows the checkout. A clone on a host that isn't a recipient, or
 hasn't run `nrs`, shows a "missing key" status instead of starting a local
 Cognee. Session memory now sits beside the curated docs in a dataset that
-Hermes, Antigravity and Codex on k also recall from, so they see it too.
+Hermes and Codex on k also recall from, so they see it too.
 Without `delete`, the plugin can't forget anything; removals go through
 cognee-manager. The plugin keeps its buffers and logs under
 `~/.cognee-plugin/claude-code/` and tracks the marketplace's `main`, so

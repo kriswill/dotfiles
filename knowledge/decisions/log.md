@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-01
+
+- **Update**: [OKF Cognee Read-Only Mirror](okf-cognee-read-only-mirror.md) and [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md): Antigravity's own principal, dataset and MCP server are gone; it will use the coordinator's shared accounts.
+
 ## 2026-11-30
 
 - **Creation**: [Administer Cognee Through an Operator Socket, Not a Manager Superuser](cognee-operator-socket.md): the Cognee process serves bounded administration on a socket only `cognee-admins` (k) can open, so cognee-manager needs no superuser account, password or browser sign-in.
