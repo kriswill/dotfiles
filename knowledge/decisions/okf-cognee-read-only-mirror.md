@@ -77,10 +77,11 @@ into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
 - **Update 2026-12-01:** Antigravity no longer has a principal or dataset of
   its own. Kris deleted `mini-antigravity@agents.example.org` and the
   `mini-antigravity` dataset, and its hand-written `cognee-memory` MCP server
-  and key file were removed from mini. Antigravity becomes a harness that the
-  nebula coordinator's launcher starts, using the same coordinator and worker
-  accounts as Claude and Codex ([Cognee Agents](../modules/cognee-agents.md)).
-  The Antigravity results below are historical.
+  and key file were removed from mini. Antigravity stays a harness Kris runs
+  by hand, for outside reviews and small spec and plan writing, without
+  Cognee memory. It is not part of the nebula coordinator's launcher
+  ([Cognee Agents](../modules/cognee-agents.md)). The Antigravity results
+  below are historical.
 - Verified 2026-11-27 on `mini` and `k`:
   - All 21 pilot docs cognified across two gentle batches (Cognee RSS rose ~40
     MiB to ~1.04 GiB); repeat sync is a zero-HTTP no-op; `org.nixos.okf-cognee-sync`

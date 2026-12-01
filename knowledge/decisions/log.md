@@ -2,7 +2,7 @@
 
 ## 2026-12-01
 
-- **Update**: [OKF Cognee Read-Only Mirror](okf-cognee-read-only-mirror.md) and [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md): Antigravity's own principal, dataset and MCP server are gone; it will use the coordinator's shared accounts.
+- **Update**: [OKF Cognee Read-Only Mirror](okf-cognee-read-only-mirror.md) and [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md): Antigravity's own principal, dataset and MCP server are gone; it stays a manually run harness without Cognee memory.
 
 ## 2026-11-30
 
