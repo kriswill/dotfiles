@@ -49,6 +49,28 @@
           PY
           touch "$out"
         '';
+        # Ladybug 0.22.3's macOS wheel loads its JSON extension at run time; the
+        # fork ships the binary (v1.6.11+custom.2), so a fresh home loads it from
+        # the package instead of downloading it. Fails when a ladybug bump asks
+        # for a binary the package does not carry.
+        checks.cognee-ladybug-json = pkgs.runCommand "cognee-ladybug-json" { } ''
+          export HOME="$TMPDIR/home"
+          mkdir -p "$HOME"
+          export TELEMETRY_DISABLED=1
+          export COGNEE_LOG_FILE=false
+          ${config.packages.cognee}/bin/python - <<'PY'
+          import os, tempfile
+          import ladybug
+          from cognee_db_workers._kuzu_helpers import bundled_json_extension_path, load_json_extension
+          connection = ladybug.Connection(ladybug.Database(os.path.join(tempfile.mkdtemp(), "graph")))
+          assert bundled_json_extension_path(connection.execute), "no bundled JSON extension for this ladybug"
+          load_json_extension(connection.execute)
+          assert connection.execute("""RETURN json_extract('{"a": 7}', 'a')""").get_next() == ["7"]
+          installed = [name for _root, _dirs, files in os.walk(os.environ["HOME"]) for name in files]
+          assert not installed, f"the extension was installed into the home: {installed}"
+          PY
+          touch "$out"
+        '';
         checks.cognee-admin-users = pkgs.runCommand "cognee-admin-users" { } ''
           export HOME="$TMPDIR"
           export SYSTEM_ROOT_DIRECTORY="$TMPDIR/system"

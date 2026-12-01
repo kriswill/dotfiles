@@ -10,4 +10,4 @@ environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
 [tool.uv.sources]
 # A release of the fork's custom branch: upstream 1.6.11 plus the fixes and
 # features its FORK.md lists. uv.lock records the tag's commit.
-cognee = { git = "https://github.com/kriswill/cognee.git", tag = "v1.6.11+custom.1" }
+cognee = { git = "https://github.com/kriswill/cognee.git", tag = "v1.6.11+custom.2" }

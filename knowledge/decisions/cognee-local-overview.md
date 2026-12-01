@@ -52,8 +52,12 @@ summed in the browser are truncated without warning.[^activity-router]
 - **Add one read-only route, `GET /api/v1/local-overview/usage`**, mounted
   through the same `client.py` seam as Manage Users. It sums terminal,
   top-level `pipeline_runs` rows over a window (24h, 7d, 30d or all), with the
-  activity feed's visibility. It prices tokens at the configured LLM's rate
-  from Cognee's own pricing table (the one sessions are priced with) and
+  activity feed's visibility. A background record written at launch carries
+  none of its work's tokens, so the runs that ended after it fold into its
+  row (the Activity views read it the same way); the server writes a
+  background remember's record when its work ends from fork commit
+  `941ca40`. It prices tokens at the configured LLM's rate from Cognee's
+  own pricing table (the one sessions are priced with) and
   returns per-operation, per-bar, per-dataset and per-agent totals.
 - **Show measured spend, not estimated savings.** The spend panel is titled
   "LLM spend". It reports cost by work type (improve, remember, recall,

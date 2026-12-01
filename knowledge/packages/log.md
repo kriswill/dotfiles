@@ -2,9 +2,12 @@
 
 ## 2026-12-01
 
+- **Update**: [Cognee](cognee.md): the backend pins `v1.6.11+custom.2` (commit `2018bec`, was `8c81771`): a part's `importance_weight` and `node_set` over HTTP (in its `external_metadata` entry), pinned `CHUNKS`/`CHUNKS_LEXICAL` recalls that skip the skill gate and the warm-up short-circuit, and Ladybug's JSON extension shipped in the package, so the server no longer downloads it. `checks.cognee-ladybug-json` loads it from the package in an empty home.
 - **Update**: [Cognee](cognee.md): the backend pins the fork's release tag `v1.6.11+custom.1` (commit `8c81771`, was `941ca40`) instead of a bare commit: one pooled connection per request at a time, `/health` without a connection, and a dataset that names its extraction ontology ([decision](../decisions/cognee-fork-releases.md)).
 
 ## 2026-11-30
+
+- **Update**: [Cognee](cognee.md): a background remember no longer reads "Started" forever. Its activity record was written when the call returned, while the add, cognify and improve it started finished later as its children; the server now writes it when that work ends (fork `941ca40`, in `v1.6.11+custom.1`). For older launch records, the Activity views and `GET /api/v1/local-overview/usage` fold in the runs that ended after the record ([decision](../decisions/cognee-local-overview.md)).
 
 - **Update**: [Cognee](cognee.md): the operator socket (`services.cognee.admin`, `cognee-admin`, `backend/admin_socket.py`) and the backend pin at `2994c83`, where a renamed dataset's old name can name a new dataset.
 

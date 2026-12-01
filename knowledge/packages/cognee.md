@@ -21,7 +21,7 @@ The package uses uv2nix and a dedicated lockfile, following the
 
 The 1.6.11 Python backend runs a release of the `kriswill/cognee` fork,
 pinned by its tag in the [sub-flake](../../flakes/cognee/README.md#updating)
-(`v1.6.11+custom.1`; `uv.lock` records the commit) without moving the
+(`v1.6.11+custom.2`; `uv.lock` records the commit) without moving the
 dashboard, Hermes plugin, or other Python dependencies. The fork's default
 branch, `custom`, is upstream's release plus its own commits, and its
 `FORK.md` lists each release's changes
@@ -42,6 +42,14 @@ branch, `custom`, is upstream's release plus its own commits, and its
 - From `+custom.1`: a request holds at most one pooled connection at a time
   (the login fix and five others behind the 2026-12-01 jam), `/health` takes
   no connection, and a dataset can name the ontology its extraction uses.
+- From `+custom.2`: a part's `importance_weight` and `node_set` travel in its
+  `external_metadata` entry on `/remember` and `/add`, a pinned `CHUNKS` or
+  `CHUNKS_LEXICAL` recall returns raw chunks only (no skill-gate lane, no
+  warm-up marker in place of the search), and Ladybug's JSON extension ships
+  in the package. Ladybug 0.22.3's macOS wheel loads that extension at run
+  time and downloaded it into the service's home; the package's copy (Nix
+  strips and re-signs it, so its hash differs from the fork's file) loads
+  with no network, which `checks.cognee-ladybug-json` proves.
 
 The Ladybug release supplies a macOS 15 wheel. The derivation sets its
 wheel selection target accordingly and includes FastEmbed and PostgreSQL
@@ -121,6 +129,17 @@ agent's `name+<parent id>@cognee.agent` reads `name`), shortened from the
 middle in table columns (`coordi…-wowdps`) with the whole email on hover. A
 superuser sees every account's name, read from Manage Users; anyone else,
 only their own agents'.
+
+A background remember's record used to be written at launch, so it read
+"Started" forever, took milliseconds and carried no tokens; the runs it
+started carried them, and as children they were in no total. Since `941ca40`
+the server writes that record when the work ends, as it does for a
+background improve. For the older launch records, the Activity views and the
+spend totals fold in the runs that ended after the record: their tokens and
+end time, and a failed stage of its own fails it (a failed improve it started
+does not). A launch record with nothing finished under it still reads
+"Started". Stages whose operation has no record yet (a background improve or
+remember still running) show on their own until it is written.
 
 No dashboard feature is a patch. Each is source under
 `flakes/cognee/dashboard/<feature>/`, copied over the upstream tree at build
