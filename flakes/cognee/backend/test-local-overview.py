@@ -24,13 +24,14 @@ OWNER = "owner@example.com"
 STRANGER = "stranger@example.com"
 ADMIN = "admin@example.com"
 RETRIER = "retrier@example.com"
+LAUNCHER = "launcher@example.com"
 PASSWORD = "fixture-only-overview-password!"
 NOW = datetime.now(timezone.utc)
 ids = {}
 
 
 def run(user, operation, hours_ago, *, dataset=None, outcome: str | None = "succeeded", tokens=(0, 0, 0),
-        parent=None, pipeline=False, session=None, error=None, seconds=1.0):  # fmt: skip
+        parent=None, pipeline=False, session=None, error=None, seconds=1.0, background=None):  # fmt: skip
     created = NOW - timedelta(hours=hours_ago)
     row = PipelineRun(
         id=uuid4(),
@@ -48,6 +49,7 @@ def run(user, operation, hours_ago, *, dataset=None, outcome: str | None = "succ
         dataset_id=dataset,
         user_id=user,
         parent_operation_id=parent,
+        background=background,
     )
     extra = [PipelineRunSession(pipeline_run_row_id=row.id, session_id=session)] if session else []
     return row, extra
@@ -83,6 +85,32 @@ async def seed():
         session.add_all(recall_session)
         await session.commit()
     await give_permission_on_dataset(owner, shared.id, "read")
+
+    # Background remembers on an account of their own. A launch record (written
+    # when remember returned) gets the tokens, end and failed stages of the runs
+    # it started that ended after it; a record written when its work ended
+    # already has them.
+    launcher = await create_user(LAUNCHER, PASSWORD)
+    after = lambda hours, seconds: hours - seconds / 3600  # noqa: E731
+    async with get_relational_engine().get_async_session() as session:
+        launched = Dataset(name="launched", owner_id=launcher.id)
+        session.add(launched)
+        await session.commit()
+        ids.update(launched=str(launched.id))
+        launch, _ = run(launcher.id, "remember", 2, dataset=launched.id, background=True, seconds=0.01)
+        cognify, _ = run(launcher.id, "cognify_pipeline", after(2, 15), dataset=launched.id,
+                         tokens=(300, 50, 10), parent=launch.pipeline_run_id, pipeline=True)  # fmt: skip
+        bridged, _ = run(launcher.id, "improve", after(2, 30), dataset=launched.id, outcome="failed",
+                         tokens=(1000, 200, 0), parent=launch.pipeline_run_id, seconds=28)  # fmt: skip
+        closed, _ = run(launcher.id, "remember", 3, dataset=launched.id, background=True,
+                        tokens=(500, 100, 0), seconds=20)  # fmt: skip
+        inside, _ = run(launcher.id, "cognify_pipeline", after(3, -5), dataset=launched.id,
+                        tokens=(500, 100, 0), parent=closed.pipeline_run_id, pipeline=True)  # fmt: skip
+        broken, _ = run(launcher.id, "remember", 4, dataset=launched.id, background=True, seconds=0.01)
+        stage, _ = run(launcher.id, "cognify_pipeline", after(4, 20), dataset=launched.id, outcome="failed",
+                       tokens=(40, 10, 0), parent=broken.pipeline_run_id, pipeline=True, error="LLMAPIError")  # fmt: skip
+        session.add_all([launch, cognify, bridged, closed, inside, broken, stage])
+        await session.commit()
 
     # Failed operations to retry: another account's, on its own dataset, so
     # the usage totals above never see them.
@@ -205,8 +233,30 @@ def main():
     assert theirs["totals"]["calls"] == 2, theirs["totals"]
     print("local overview usage: ok")
 
+    check_launches(client)
+    print("local overview launches: ok")
+
     check_retries(client)
     print("local overview retry: ok")
+
+
+def check_launches(client):
+    login(client, LAUNCHER)
+    day = client.get(USAGE).json()
+    totals = day["totals"]
+    # Three remembers, the runs they started folded in: none counted twice.
+    assert totals["calls"] == 3, totals
+    assert (totals["tokens_in"], totals["tokens_out"], totals["embedding_tokens"]) == (
+        300 + 1000 + 500 + 40, 50 + 200 + 100 + 10, 10), totals  # fmt: skip
+    # A failed stage of its own fails a launch; the improve it started does not.
+    assert totals["failed"] == 1, totals
+    assert (totals["failed_tokens_in"], totals["failed_tokens_out"]) == (40, 10), totals
+    remember = by(day["operations"], "name")["remember"]
+    # Launch to last run: 30 s and 20 s; the record written at the end, 20 s.
+    assert 20 <= remember["median_s"] < 20.1, remember
+    assert remember["p95_s"] >= 30.0, remember
+    assert set(by(day["operations"], "name")) == {"remember"}, day["operations"]
+    assert by(day["datasets"], "dataset_id")[ids["launched"]]["last_error"] == "LLMAPIError"
 
 
 def check_retries(client):

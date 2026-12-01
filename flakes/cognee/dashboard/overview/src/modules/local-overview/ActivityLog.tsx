@@ -89,19 +89,56 @@ export const RESULT_STYLE: Record<Result, { word: string; color: string }> = {
 /**
  * Operations whose background run writes its record when the work ends
  * (``defer_close`` / ``finish_operation`` on the server), so its outcome is
- * the finished run's. Today only improve.
+ * the finished run's even when it launched nothing.
  */
 const CLOSES_WHEN_DONE = new Set(["improve"]);
 
+/**
+ * A record on its own. A background call's "succeeded" with nothing it
+ * started in view was written at launch: accepted, not finished.
+ */
 export function resultOf(run: PipelineRun): Result {
   if (run.outcome === "failed") return "failed";
   if (run.outcome === "noop") return "noop";
-  // Any other background call's "succeeded" was written at launch: the work
-  // was accepted, not finished.
   if (run.outcome === "succeeded") {
     return run.background && !CLOSES_WHEN_DONE.has(run.operation_name ?? "") ? "started" : "succeeded";
   }
   return "running";
+}
+
+/** What a top-level record says once the runs it started are read with it. */
+interface Settled {
+  result: Result;
+  /** Tokens the runs it started spent after its record was written. */
+  laterTokens: number;
+  /** When the last of those runs ended, if one ended after the record. */
+  endedAt: number | null;
+  /** The error class of a stage of its own that failed after it. */
+  error: string | null;
+}
+
+/**
+ * A background call's record is written either when its work ends (improve,
+ * and remember since the server deferred its close) or at launch (remember
+ * before that, and a session remember whose improve bridges the session).
+ * The runs it started tell the two apart: a launch record closed before they
+ * finished, so its result, end time and tokens are theirs. Its own stages
+ * failing fails it, as they fail a remember the server closes when done; a
+ * failed improve it started does not, the same as there.
+ */
+export function settledResult(run: PipelineRun, launched: readonly PipelineRun[]): Settled {
+  const own: Settled = { result: resultOf(run), laterTokens: 0, endedAt: null, error: null };
+  if (own.result !== "started" || launched.length === 0) return own;
+  const closed = parseUtc(run.ended_at ?? run.created_at);
+  const later = launched.filter((child) => child.outcome != null && parseUtc(child.ended_at) > closed);
+  if (later.length === 0) return { ...own, result: "succeeded" };
+  const failedStage = later.find((child) => child.kind === "pipeline" && child.outcome === "failed");
+  return {
+    result: failedStage ? "failed" : "succeeded",
+    laterTokens: later.reduce((sum, child) => sum + (child.tokens_in ?? 0) + (child.tokens_out ?? 0), 0),
+    endedAt: Math.max(...later.map((child) => parseUtc(child.ended_at))),
+    error: failedStage?.error_class ?? null,
+  };
 }
 
 /**
@@ -142,26 +179,33 @@ export function activityRows(
   const runs = latestRecords(feed);
   const accountById = new Map(agents.map((a) => [a.id, a]));
   const datasetName = new Map(datasets.map((d) => [d.id, d.name]));
-  const children = new Map<string, number>();
+  const launched = new Map<string, PipelineRun[]>();
   // A failed improve often records no error class itself; the pipeline run
   // that failed under it does.
   const childError = new Map<string, string>();
   for (const run of runs) {
     if (!run.parent_operation_id) continue;
-    children.set(run.parent_operation_id, (children.get(run.parent_operation_id) ?? 0) + 1);
+    launched.set(run.parent_operation_id, [...(launched.get(run.parent_operation_id) ?? []), run]);
     if (run.outcome === "failed" && run.error_class && !childError.has(run.parent_operation_id)) {
       childError.set(run.parent_operation_id, run.error_class);
     }
   }
+  // A run whose operation has no record yet stands on its own until it does:
+  // an operation that writes its record when its work ends (a background
+  // improve or remember) has none while its stages finish.
+  const recorded = new Set(runs.map((run) => run.pipeline_run_id).filter(Boolean));
   return runs
-    .filter((run) => !run.parent_operation_id)
+    .filter((run) => !run.parent_operation_id || !recorded.has(run.parent_operation_id))
     .map((run) => {
       const name = run.operation_name || run.pipeline_name || "unknown";
       const sessionId = run.session_ids[0] ?? null;
       const channel = sessionId ? channelForSessionId(sessionId) : null;
+      const kids = run.pipeline_run_id ? launched.get(run.pipeline_run_id) ?? [] : [];
+      const settled = settledResult(run, kids);
       const started = parseUtc(run.started_at);
-      const ended = parseUtc(run.ended_at);
-      const tokens = run.tokens_in == null && run.tokens_out == null ? null : (run.tokens_in ?? 0) + (run.tokens_out ?? 0);
+      const ended = settled.endedAt ?? parseUtc(run.ended_at);
+      const ownTokens = run.tokens_in == null && run.tokens_out == null ? null : (run.tokens_in ?? 0) + (run.tokens_out ?? 0);
+      const tokens = settled.laterTokens ? (ownTokens ?? 0) + settled.laterTokens : ownTokens;
       const accountAgent = run.user_id ? accountById.get(run.user_id) : undefined;
       const accountEmail = accountAgent?.email ?? (run.user_id ? emails.get(run.user_id) ?? null : null);
       const account = accountAgent ? accountName(accountAgent) : emailName(accountEmail);
@@ -180,11 +224,14 @@ export function activityRows(
         dataset: run.dataset_name ?? (run.dataset_id ? datasetName.get(run.dataset_id) ?? null : null),
         datasetId: run.dataset_id,
         runId: run.pipeline_run_id,
-        result: resultOf(run),
-        error: run.error_class ?? (run.outcome === "failed" && run.pipeline_run_id ? childError.get(run.pipeline_run_id) ?? null : null),
+        result: settled.result,
+        error:
+          run.error_class ??
+          settled.error ??
+          (run.outcome === "failed" && run.pipeline_run_id ? childError.get(run.pipeline_run_id) ?? null : null),
         tokens,
         seconds: Number.isFinite(started) && Number.isFinite(ended) ? Math.max(0, (ended - started) / 1000) : null,
-        children: run.pipeline_run_id ? children.get(run.pipeline_run_id) ?? 0 : 0,
+        children: kids.length,
       };
     })
     .sort((a, b) => b.at - a.at);

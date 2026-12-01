@@ -69,6 +69,50 @@ it("reads a background improve's success as done: its record is written when the
   expect(row.result).toBe("succeeded");
 });
 
+describe("a background remember", () => {
+  // The record hermes-mini's remember wrote at launch (04:13:12, 7 ms), and the
+  // runs it started, which ended up to 28 s later.
+  const launch = run({ id: "remember", operation_name: "remember", pipeline_run_id: "op-r", background: true,
+    started_at: "2026-11-30T16:13:12.000", ended_at: "2026-11-30T16:13:12.007", created_at: "2026-11-30T16:13:12.007" });
+  const stage = (id: string, name: string, ended: string, over: Partial<PipelineRun> = {}) =>
+    run({ id, kind: "pipeline", pipeline_name: name, pipeline_run_id: `p-${id}`, parent_operation_id: "op-r",
+      started_at: "2026-11-30T16:13:12.100", ended_at: ended, created_at: ended, ...over });
+  const work = [
+    stage("add", "add_pipeline", "2026-11-30T16:13:12.470"),
+    stage("cognify", "cognify_pipeline", "2026-11-30T16:13:27.000", { tokens_in: 3000, tokens_out: 355 }),
+    run({ id: "improve", operation_name: "improve", pipeline_run_id: "p-improve", parent_operation_id: "op-r",
+      started_at: "2026-11-30T16:13:28.000", ended_at: "2026-11-30T16:13:56.000", created_at: "2026-11-30T16:13:56.000",
+      tokens_in: 10000, tokens_out: 1500 }),
+  ];
+
+  it("reads as done once the runs it started have finished, with their tokens and time", () => {
+    const [row] = activityRows([launch, ...work], [], []);
+    expect(row).toMatchObject({ id: "remember", result: "succeeded", children: 3, tokens: 14855 });
+    expect(row.seconds).toBeCloseTo(44, 0);
+  });
+
+  it("fails when a stage of its own failed, not when the improve it started did", () => {
+    const failedCognify = work.map((r) => (r.id === "cognify" ? { ...r, outcome: "failed", error_class: "LLMAPIError" } : r));
+    expect(activityRows([launch, ...failedCognify], [], [])[0]).toMatchObject({ result: "failed", error: "LLMAPIError" });
+    const failedImprove = work.map((r) => (r.id === "improve" ? { ...r, outcome: "failed" } : r));
+    expect(activityRows([launch, ...failedImprove], [], [])[0]).toMatchObject({ result: "succeeded", error: null });
+  });
+
+  it("stays started while nothing it started has finished", () => {
+    expect(activityRows([launch], [], [])[0].result).toBe("started");
+  });
+
+  it("takes a record written when the work ended as it stands", () => {
+    const closedLate = { ...launch, ended_at: "2026-11-30T16:13:56.500", tokens_in: 13000, tokens_out: 1855 };
+    expect(activityRows([closedLate, ...work], [], [])[0]).toMatchObject({ result: "succeeded", tokens: 14855 });
+  });
+
+  it("shows the finished stages on their own until its record is written", () => {
+    const rows = activityRows(work.slice(0, 2), [], []);
+    expect(rows.map((r) => r.id)).toEqual(["cognify", "add"]);
+  });
+});
+
 it("filters by work and failure, and opens an agent's session", () => {
   const onOpenSession = jest.fn();
   render(

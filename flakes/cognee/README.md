@@ -290,6 +290,10 @@ because the activity feed returns at most 500 rows and a busy server writes
 that many in hours. Its visibility is the feed's own, and it prices tokens at
 the configured LLM's rate from Cognee's pricing table. Every total also carries
 the part its failed operations spent (`failed_tokens_*`, `failed_cost_usd`).
+A background record written at launch (a remember before `941ca40`, a session
+remember bridging to an improve) has none of its work's tokens, and its runs
+are not top-level, so the route folds the runs that ended after the record
+into its row: their tokens and end, and a failed stage of its own fails it.
 The same module serves the Activity page's Retry: `POST
 /api/v1/local-overview/retryable` says which failed operations can run again
 and why not, and `POST /api/v1/local-overview/retry/{operation_id}` runs one
@@ -330,7 +334,10 @@ the run waits for the dataset's lock. The Claude Code plugin's uploader uses
 it from `1.8.14+custom.2`. Last, a dataset name is only a label: a dataset is
 found by its current name and then used by id. Creating a dataset under a
 name its owner renamed away from used to derive the renamed dataset's id and
-fail on it. Since `2994c83` the new dataset gets an id of its own.
+fail on it. Since `2994c83` the new dataset gets an id of its own. And
+since `941ca40` a background remember writes its activity record when its
+add, cognify and improve end, with their outcome and tokens, as a background
+improve does; it used to write it at launch, as "succeeded" with no tokens.
 
 For a version upgrade, change the Python pin in `pyproject.toml` and run
 `uv lock`. Update the matching dashboard tag and hashes in `frontend.nix` and

@@ -21,6 +21,7 @@ prices session usage. A model missing from that table costs nothing, and
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from math import ceil
+from types import SimpleNamespace
 from typing import Literal
 
 from uuid import UUID
@@ -120,6 +121,69 @@ async def session_ids_of(row_ids: list) -> dict:
     return sessions
 
 
+async def with_launched_work(rows: list) -> list:
+    """Each top-level row with the work its record left out.
+
+    A background call's record is written either when its work ends (improve,
+    and remember since the server deferred its close) or at launch (remember
+    before that, and a session remember whose improve bridges the session).
+    A launch record carries none of the tokens its work spent, and the runs it
+    started are not top-level, so that spend counted nowhere. The runs that
+    ended after the record fold into its row: their tokens, their end, and a
+    failed stage of its own failing it (a failed improve it started does
+    not), as the Activity page reads it (ActivityLog.tsx ``settledResult``).
+    """
+    launches = {
+        row.pipeline_run_id: row
+        for row in rows
+        if row.background and row.outcome == "succeeded" and row.pipeline_run_id
+    }
+    if not launches:
+        return rows
+    ids = list(launches)
+    children = []
+    async with get_relational_engine().get_async_session() as session:
+        for start in range(0, len(ids), SESSION_BATCH):
+            statement = select(
+                PipelineRun.parent_operation_id,
+                PipelineRun.pipeline_name,
+                PipelineRun.outcome,
+                PipelineRun.error_class,
+                PipelineRun.tokens_in,
+                PipelineRun.tokens_out,
+                PipelineRun.embedding_tokens,
+                PipelineRun.ended_at,
+            ).where(
+                PipelineRun.parent_operation_id.in_(ids[start : start + SESSION_BATCH]),
+                PipelineRun.outcome.is_not(None),
+            )
+            children += (await session.execute(statement)).all()
+
+    later = defaultdict(list)
+    for child in children:
+        closed = utc(launches[child.parent_operation_id].ended_at)
+        ended = utc(child.ended_at)
+        if closed and ended and ended > closed:
+            later[child.parent_operation_id].append(child)
+
+    settled = []
+    for row in rows:
+        work = later.get(row.pipeline_run_id)
+        if not work:
+            settled.append(row)
+            continue
+        failed = next((c for c in work if c.pipeline_name and c.outcome == "failed"), None)
+        fields = row._asdict()
+        for column in ("tokens_in", "tokens_out", "embedding_tokens"):
+            fields[column] = (fields[column] or 0) + sum(getattr(c, column) or 0 for c in work)
+        fields["ended_at"] = max(utc(c.ended_at) for c in work)
+        if failed is not None:
+            fields["outcome"] = "failed"
+            fields["error_class"] = row.error_class or failed.error_class
+        settled.append(SimpleNamespace(**fields))
+    return settled
+
+
 def blank():
     return {
         "calls": 0, "failed": 0, "noop": 0,
@@ -201,6 +265,8 @@ async def usage(
         PipelineRun.embedding_tokens,
         PipelineRun.dataset_id,
         PipelineRun.user_id,
+        PipelineRun.pipeline_run_id,
+        PipelineRun.background,
     ).where(
         or_(*visibility_terms),
         PipelineRun.outcome.is_not(None),
@@ -212,6 +278,7 @@ async def usage(
 
     async with get_relational_engine().get_async_session() as session:
         rows = (await session.execute(statement)).all()
+    rows = await with_launched_work(rows)
 
     llm_model = get_llm_config().llm_model
     embedding_model = get_embedding_config().embedding_model
