@@ -7,6 +7,8 @@
 
 ## 2026-11-30
 
+- **Update**: [Cognee Agents](cognee-agents.md) renders six raw keys for the coordinator's launcher and recall clients from `cognee-keys/` (`/run/secrets/cognee-key-NAME`), replacing the `example.org` accounts with merged `@mini.home.lan` ones; the a2a plugin key moves to `a2a-worker@mini.home.lan`.
+
 - **Update**: [Cognee on mini](mini-cognee.md) makes k a Cognee operator, with sops recipients for nebula, k, mini and soc; [Hermes on mini](mini-hermes-agent.md) allows the operator socket in its sandbox.
 
 - **Creation**: [Cognee Project Memory Key](cognee-cognee.md): darwin and NixOS twins render the key of `cognee@mini.home.lan`, which owns mini's new `cognee` dataset and reads `dotfiles-knowledge`, for the sessions that maintain the Cognee forks; on mini, k and nebula.

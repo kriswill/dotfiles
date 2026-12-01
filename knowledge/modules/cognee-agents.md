@@ -34,6 +34,33 @@ and dataset IDs before relying on them. The four older per-project wowdps
 worker keys and the a2a worker's first key still work until the launcher
 switches over.
 
+## Raw keys for the launcher and recall
+
+The coordinator's launcher (`~/.config/cognee/keys/NAME`, used to publish
+worker reports) and its `recall` command (`~/.config/recall/*.key`) read
+bare keys from plain files. Since 2026-11-30 those keys come from
+`cognee-keys/NAME.yaml` in this directory. Each file holds one key, issued
+on mini by the [operator socket](../decisions/cognee-operator-socket.md)
+(`cognee-admin issue-key … --recipients nebula`), and renders at
+`/run/secrets/cognee-key-NAME`. The coordinator links its files to those, so
+no plaintext key sits on nebula's unencrypted disk. They replace the
+`example.org` accounts, which Kris moved to `@mini.home.lan` and merged per
+product group:
+
+| Key file | Account | Grants | Replaces |
+| --- | --- | --- | --- |
+| `coordinator-worker` | `coordinator-worker@` | coordinator rw, coordinator-project read | `coordinator-worker@wowdps.example.org` |
+| `a2a-worker` | `a2a-worker@` | a2a rw, herdr read | `a2a-worker@wowdps.example.org` (its plugin key, `cognee-worker-a2a.env`, too) |
+| `wowdps-worker` | `wowdps-worker@` (existing) | wowdps rw | `wowdps-worker-{suite,wowdps,replay,editors}` |
+| `wowdps-reader` | `wowdps-reader@` | wowdps read, herdr read | `wowdps-reader-{suite,wowdps,replay,editors}` |
+| `coordinator-reader` | `coordinator-reader@` | coordinator read, herdr read | `wowdps-reader-coordinator` |
+| `a2a-reader` | `a2a-reader@` | a2a read | `a2a-reader@wowdps.example.org` |
+
+An old account is retired only after its client is switched and tested.
+`wowdps-coordinator` and `wowdps-loader` have no client and are retired.
+`wowdps-memory-owner` and `wowdps-loader` still own datasets, and Cognee
+1.6.11 can't change an owner.
+
 ## Gotchas
 
 - **One uploader per key.** Upstream cognee-memory 1.8.14 runs a single

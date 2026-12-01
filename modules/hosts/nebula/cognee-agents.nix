@@ -27,14 +27,43 @@ let
   ];
   sopsFile = name: ./cognee-${name}.yaml;
   present = builtins.filter (name: builtins.pathExists (sopsFile name)) keys;
+
+  # Raw keys for the coordinator's launcher (~/.config/cognee/keys/NAME) and
+  # recall clients (~/.config/recall/*.key), which point at these files. One
+  # sops file per key in ./cognee-keys, written by mini's operator socket
+  # (`cognee-admin issue-key ... --recipients nebula --secret-name NAME`), and
+  # its one entry is named like the file. Each renders as the bare key at
+  # /run/secrets/cognee-key-NAME (tmpfs), owned by k, mode 0400.
+  keyDir = ./cognee-keys;
+  keyFiles =
+    if builtins.pathExists keyDir then
+      map (file: builtins.substring 0 (builtins.stringLength file - 5) file) (
+        builtins.filter (file: builtins.match "[a-z0-9-]+[.]yaml" file != null) (
+          builtins.attrNames (builtins.readDir keyDir)
+        )
+      )
+    else
+      [ ];
 in
 {
   configurations.nixos.nebula.module =
     { config, lib, ... }:
     {
-      sops.secrets = lib.listToAttrs (
-        map (name: lib.nameValuePair "cognee-${name}-api-key" { sopsFile = sopsFile name; }) present
-      );
+      sops.secrets =
+        lib.listToAttrs (
+          map (name: lib.nameValuePair "cognee-${name}-api-key" { sopsFile = sopsFile name; }) present
+        )
+        // lib.listToAttrs (
+          map (
+            name:
+            lib.nameValuePair "cognee-key-${name}" {
+              sopsFile = keyDir + "/${name}.yaml";
+              key = name;
+              owner = "k";
+              mode = "0400";
+            }
+          ) keyFiles
+        );
       sops.templates = lib.listToAttrs (
         map (
           name:

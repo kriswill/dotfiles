@@ -129,6 +129,14 @@ creation_rules:
     key_groups:
       - age:
           - *nebula
+  # Raw Cognee API keys for the coordinator's launcher and recall clients on
+  # nebula, one file per key, issued by mini's operator socket
+  # (`cognee-admin issue-key --recipients nebula`) and rendered under
+  # /run/secrets/cognee-key-NAME (modules/hosts/nebula/cognee-agents.nix).
+  - path_regex: ^modules/hosts/nebula/cognee-keys/[a-z0-9-]+\.yaml$
+    key_groups:
+      - age:
+          - *nebula
   # Shared Herdr billing reader: k, mini, nebula, and SOC-Kris-Williams.
   - path_regex: ^modules/hosts/ai-usage-gcp\.json$
     key_groups:
