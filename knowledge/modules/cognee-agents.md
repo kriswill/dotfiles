@@ -41,20 +41,28 @@ worker reports) and its `recall` command (`~/.config/recall/*.key`) read
 bare keys from plain files. Since 2026-11-30 those keys come from
 `cognee-keys/NAME.yaml` in this directory. Each file holds one key, issued
 on mini by the [operator socket](../decisions/cognee-operator-socket.md)
-(`cognee-admin issue-key … --recipients nebula`), and renders at
-`/run/secrets/cognee-key-NAME`. The coordinator links its files to those, so
-no plaintext key sits on nebula's unencrypted disk. They replace the
+(`cognee-admin issue-key … --recipients nebula`), and renders as a regular
+file owned by k, mode 0400. The recall readers' keys render at
+`/run/secrets/cognee-key-NAME`, where sandboxed workers can read them. The
+worker keys (`*-worker`, which the launcher publishes reports with) render in
+`/run/secrets/cognee-keys/`, a directory sops-nix makes for secret names with
+a slash. The launcher accepts a worker key only as a regular file, not a
+symlink, in a directory its workers' sandboxes deny, and the coordinator
+denies that directory whole. Every other new key under `/run/secrets` is
+readable by sandboxed workers unless the coordinator denies it, so tell the
+coordinator its path before the rebuild. No plaintext key stays on nebula's
+unencrypted disk. They replace the
 `example.org` accounts, which Kris moved to `@mini.home.lan` and merged per
 product group:
 
-| Key file | Account | Grants | Replaces |
+| Under `/run/secrets/` | Account | Grants | Replaces |
 | --- | --- | --- | --- |
-| `coordinator-worker` | `coordinator-worker@` | coordinator rw, coordinator-project read | `coordinator-worker@wowdps.example.org` |
-| `a2a-worker` | `a2a-worker@` | a2a rw, herdr read | `a2a-worker@wowdps.example.org` (its plugin key, `cognee-worker-a2a.env`, too) |
-| `wowdps-worker` | `wowdps-worker@` (existing) | wowdps rw | `wowdps-worker-{suite,wowdps,replay,editors}` |
-| `wowdps-reader` | `wowdps-reader@` | wowdps read, herdr read | `wowdps-reader-{suite,wowdps,replay,editors}` |
-| `coordinator-reader` | `coordinator-reader@` | coordinator read, herdr read | `wowdps-reader-coordinator` |
-| `a2a-reader` | `a2a-reader@` | a2a read | `a2a-reader@wowdps.example.org` |
+| `cognee-keys/coordinator-worker` | `coordinator-worker@` | coordinator rw, coordinator-project read | `coordinator-worker@wowdps.example.org` |
+| `cognee-keys/a2a-worker` | `a2a-worker@` | a2a rw, herdr read | `a2a-worker@wowdps.example.org` (its plugin key, `cognee-worker-a2a.env`, too) |
+| `cognee-keys/wowdps-worker` | `wowdps-worker@` (existing) | wowdps rw | `wowdps-worker-{suite,wowdps,replay,editors}` |
+| `cognee-key-wowdps-reader` | `wowdps-reader@` | wowdps read, herdr read | `wowdps-reader-{suite,wowdps,replay,editors}` |
+| `cognee-key-coordinator-reader` | `coordinator-reader@` | coordinator read, herdr read | `wowdps-reader-coordinator` |
+| `cognee-key-a2a-reader` | `a2a-reader@` | a2a read | `a2a-reader@wowdps.example.org` |
 
 An old account is retired only after its client is switched and tested.
 `wowdps-coordinator` and `wowdps-loader` have no client and are retired.

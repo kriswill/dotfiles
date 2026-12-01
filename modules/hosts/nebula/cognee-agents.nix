@@ -32,8 +32,19 @@ let
   # recall clients (~/.config/recall/*.key), which point at these files. One
   # sops file per key in ./cognee-keys, written by mini's operator socket
   # (`cognee-admin issue-key ... --recipients nebula --secret-name NAME`), and
-  # its one entry is named like the file. Each renders as the bare key at
-  # /run/secrets/cognee-key-NAME (tmpfs), owned by k, mode 0400.
+  # its one entry is named like the file. Each renders as the bare key, a
+  # regular file owned by k, mode 0400, on tmpfs:
+  #   - a worker key (NAME ends in -worker; the launcher publishes worker
+  #     reports with it) at /run/secrets/cognee-keys/NAME. sops-nix writes a
+  #     secret whose name has a slash into a subdirectory of its own
+  #     (0751 root:keys), and the worker sandboxes deny that directory as a
+  #     whole. The launcher needs exactly that: a regular file, not a
+  #     symlink, in a directory its workers cannot read. Nothing a worker
+  #     must read may be put there.
+  #   - any other key (the recall readers, which sandboxed workers do read)
+  #     at /run/secrets/cognee-key-NAME.
+  # A new key readable by k under /run/secrets is visible to every sandboxed
+  # worker unless the coordinator denies it: tell it the path before nrs.
   keyDir = ./cognee-keys;
   keyFiles =
     if builtins.pathExists keyDir then
@@ -56,12 +67,14 @@ in
         // lib.listToAttrs (
           map (
             name:
-            lib.nameValuePair "cognee-key-${name}" {
-              sopsFile = keyDir + "/${name}.yaml";
-              key = name;
-              owner = "k";
-              mode = "0400";
-            }
+            lib.nameValuePair
+              (if lib.hasSuffix "-worker" name then "cognee-keys/${name}" else "cognee-key-${name}")
+              {
+                sopsFile = keyDir + "/${name}.yaml";
+                key = name;
+                owner = "k";
+                mode = "0400";
+              }
           ) keyFiles
         );
       sops.templates = lib.listToAttrs (
