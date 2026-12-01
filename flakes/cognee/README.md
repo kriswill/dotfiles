@@ -176,7 +176,15 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   Nothing can be deleted through it, and it can't set passwords, change
   superusers, touch a superuser's datasets or run SQL. Each change is
   appended to `admin-audit.log` in the state directory, which log readers can
-  read, without key values.
+  read, without key values. Operators can also read and write everything
+  under the state directory (`/var/lib/cognee`: the Ladybug graphs, LanceDB
+  vectors, ingested files and logs). An ACL entry on every directory is
+  inherited by what Cognee creates later, and one on each existing file.
+  Activation applies it once, when the top directory lacks the entry. A file
+  moved in from outside the tree misses it until the entry is removed from
+  the top directory and the system is activated again. PostgreSQL's data
+  directory is not included. Because operators can write there, the audit
+  log is a record, not tamper-proof evidence.
 - Managed PostgreSQL 17 listens on loopback port 55432 and starts before
   login. Its data directory and generated password live under
   `/var/lib/cognee-postgresql`. The administrator can connect over the private

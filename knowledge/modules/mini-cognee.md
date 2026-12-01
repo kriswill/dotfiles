@@ -18,8 +18,10 @@ k is a Cognee operator (`services.cognee.admin.operators`): `cognee-admin`
 creates service accounts, issues their keys as sops ciphertext for the
 nebula, k, mini and soc host keys, creates datasets as their owners, sets
 grants and renames datasets no superuser owns, and restarts the server,
-all without sudo, through the Cognee process's own socket. Hermes's
-cognee-manager uses the same socket from its sandbox
+all without sudo, through the Cognee process's own socket. k can also read
+and write everything under `/var/lib/cognee` through an inherited ACL entry,
+which Kris chose on 2026-11-30. Hermes's cognee-manager uses the same socket
+from its sandbox
 ([decision](../decisions/cognee-operator-socket.md)).
 
 Cognee reads its OpenAI credential from [sops-nix](sops.md). Ingestion

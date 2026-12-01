@@ -69,9 +69,11 @@ from inside Hermes's sandbox, which lists the socket (checked on
 server, every out-of-scope request was refused (403/409/405), and the
 operator paths answer 404 on HTTPS, the loopback port and the API socket,
 with or without an API key. The audit log records what changed but not who
-did it: the socket can't tell one k process from another. File access to
-Cognee's state, which Kris also wants for k, is not part of this. It would
-be a group ACL on `/var/lib/cognee`, and is a separate decision. Landed in
+did it: the socket can't tell one k process from another. Kris also gave the
+operators read-write access to Cognee's state directory (an inherited ACL
+entry on `/var/lib/cognee`, not on PostgreSQL's data). So k can inspect or
+repair the graphs, vectors and files directly, and the audit log is a
+record rather than tamper-proof evidence. Landed in
 commits on `main` after `55b575c2`, with the fork fix `2994c83`.
 
 [^cognee-readme]: flakes/cognee/README.md (Connect and operate)

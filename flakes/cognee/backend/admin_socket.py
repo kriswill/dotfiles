@@ -179,7 +179,8 @@ async def get_account(account_id: UUID):
         # Named columns only: the stored key or its hash is never selected.
         keys = (
             await session.execute(
-                select(UserApiKey.id, UserApiKey.name, UserApiKey.label, UserApiKey.created_at)
+                select(UserApiKey.id, UserApiKey.name, UserApiKey.label, UserApiKey.created_at,
+                       UserApiKey.last_used_at)
                 .where(UserApiKey.user_id == account_id)
                 .order_by(UserApiKey.created_at, UserApiKey.id)
             )
@@ -190,7 +191,8 @@ async def get_account(account_id: UUID):
         **account_row(user),
         "api_keys": [
             {"id": str(k.id), "name": k.name, "label": k.label,
-             "created_at": k.created_at.isoformat() if k.created_at else None}
+             "created_at": k.created_at.isoformat() if k.created_at else None,
+             "last_used_at": k.last_used_at.isoformat() if k.last_used_at else None}
             for k in keys
         ],  # fmt: skip
         "owns": [{"id": str(d.id), "name": d.name} for d in datasets if d.owner_id == account_id],

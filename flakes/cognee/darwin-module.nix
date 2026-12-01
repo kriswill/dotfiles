@@ -208,7 +208,9 @@ in
           permissions on datasets no superuser owns, rename those datasets,
           and restart the server. Nothing can be deleted through it. The
           `cognee-admin` command is its client; every change is appended to
-          admin-audit.log in the state directory.
+          admin-audit.log in the state directory. Operators can also read and
+          write everything in the state directory (an ACL entry, inherited by
+          what Cognee creates there), but not the PostgreSQL data directory.
         '';
       };
       gid = lib.mkOption {
@@ -473,6 +475,23 @@ in
           /usr/bin/install -d -m 0750 -o ${appUser} -g ${adminGroup} ${adminDir} || exit 1
         '';
         environment.systemPackages = [ cogneeAdmin ];
+        # Operators read and write Cognee's state: an ACL entry on every
+        # directory, inherited by what is created in it later, and one on
+        # every existing file. Applied once, when the state directory lacks
+        # the entry; directories go deepest first, so the top one is marked
+        # only when the rest is done. A file moved in from outside the tree
+        # does not inherit it: `sudo chmod -a` the top directory's entry and
+        # activate again to re-apply.
+        system.activationScripts.postActivation.text = lib.mkOrder 1960 ''
+          cognee_state=${lib.escapeShellArg cfg.stateDirectory}
+          if [[ -d "$cognee_state" ]] && ! /bin/ls -led "$cognee_state" | /usr/bin/grep -q 'group:${adminGroup} allow'; then
+            /usr/bin/find "$cognee_state" -type f -exec /bin/chmod +a \
+                "group:${adminGroup} allow read,write,append,readattr,writeattr,readextattr,writeextattr,readsecurity" {} + \
+              && /usr/bin/find -d "$cognee_state" -type d -exec /bin/chmod +a \
+                "group:${adminGroup} allow list,add_file,search,add_subdirectory,delete_child,readattr,writeattr,readextattr,writeextattr,readsecurity,file_inherit,directory_inherit" {} + \
+              || echo "cognee: could not give ${adminGroup} the state directory" >&2
+          fi
+        '';
       })
       (lib.mkIf capacityEnabled {
         system.activationScripts.launchd.text = lib.mkBefore ''

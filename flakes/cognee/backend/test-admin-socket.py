@@ -109,6 +109,7 @@ def main():
         assert {a["email"] for a in accounts} >= {"operator@example.org", "service@mini.home.lan"}
         service = check(client.get(f"/accounts/{ids['service']}"))
         assert service["has_password"] is False and service["owns"] == [{"id": ids["shared"], "name": "shared"}]
+        assert service["api_keys"] == []
         datasets = {d["name"]: d for d in check(client.get("/datasets"))}
         assert datasets["shared"]["items"] == 1 and datasets["private"]["owner_is_superuser"] is True
 
