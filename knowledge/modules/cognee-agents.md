@@ -64,10 +64,14 @@ product group:
 | `cognee-key-coordinator-reader` | `coordinator-reader@` | coordinator read, herdr read | `wowdps-reader-coordinator` |
 | `cognee-key-a2a-reader` | `a2a-reader@` | a2a read | `a2a-reader@wowdps.example.org` |
 
-An old account is retired only after its client is switched and tested.
-`wowdps-coordinator` and `wowdps-loader` have no client and are retired.
-`wowdps-memory-owner` and `wowdps-loader` still own datasets, and Cognee
-1.6.11 can't change an owner.
+On 2026-12-01, every client was switched and tested, and Cognee's per-key
+last-use times showed no use of an old key after the switch. Kris then
+deleted the 13 old accounts in Manage Users, `wowdps-coordinator`
+(no client) among them. `wowdps-memory-owner` (owner of `a2a`,
+`coordinator` and `wowdps`) and `wowdps-loader` (owner of
+`coordinator-project`) stay, with their keys revoked. Cognee 1.6.11 can't
+change an owner, and it opens a dataset's storage under its owner's id, so
+deleting an owner would leave its datasets unopenable.
 
 ## Gotchas
 
