@@ -103,6 +103,17 @@
         };
       };
 
+      # Cognee's database on mini's shared PostgreSQL (./postgres.nix). The
+      # server's account logs in as the cognee role over the socket, with no
+      # password; vector is there for when vectors move off LanceDB.
+      services.postgres = {
+        roles.cognee.osUsers = [ "_cognee" ];
+        databases.cognee = {
+          owner = "cognee";
+          extensions = [ "vector" ];
+        };
+      };
+
       # Served by mini's shared Caddy (flakes/caddy, modules/darwin/caddy.nix)
       # at https://cognee.mini.home.lan only. The old mini.home.lan:8443 alias
       # was removed on 2026-11-29; clients use the name.

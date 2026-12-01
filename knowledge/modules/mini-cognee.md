@@ -14,6 +14,12 @@ name is an A record on the UniFi gateway pointing at mini's wired address;
 update it with the address. LAN clients trust the LAN CA's root,
 `lib/cognee-root.crt`, through [client trust](cognee.md).
 
+Cognee's main database and session cache are SQLite files under
+`/var/lib/cognee/system/databases` until they move to mini's
+[shared PostgreSQL](mini-postgres.md), where this file already declares the
+`cognee` role (for `_cognee`, by peer login) and the `cognee` database with
+`vector` ([decision](../decisions/shared-postgres-on-mini.md)).
+
 k is a Cognee operator (`services.cognee.admin.operators`): `cognee-admin`
 creates service accounts, issues their keys as sops ciphertext for the
 nebula, k, mini and soc host keys, creates datasets as their owners, sets
