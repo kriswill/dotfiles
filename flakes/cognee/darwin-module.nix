@@ -7,11 +7,10 @@ self:
 }:
 let
   cfg = config.services.cognee;
-  pg = cfg.postgresql;
+  db = cfg.database;
   proxy = cfg.https;
   ui = cfg.frontend;
   appUser = "_cognee";
-  pgUser = "_cognee-postgres";
   uiUser = "_cognee-frontend";
   uiState = "${cfg.stateDirectory}-frontend";
   group = "_cognee";
@@ -35,30 +34,58 @@ let
     export COGNEE_ADMIN_SOCKET="''${COGNEE_ADMIN_SOCKET:-${adminSocket}}"
     exec ${pkgs.python3}/bin/python3 -I ${./backend/cognee-admin.py} "$@"
   '';
-  passwordFile = "${pg.stateDirectory}/password";
-  postgres = pkgs.postgresql_17.withPackages (ps: [ ps.pgvector ]);
+  # A libpq-style URL without a password: user, optional host and port,
+  # database, and ?host= / ?port= (a socket directory goes in ?host=).
+  dbMatch =
+    if db.url == null then
+      null
+    else
+      builtins.match "postgres(ql)?://([A-Za-z0-9_]+)@([A-Za-z0-9.-]*)(:([0-9]+))?/([A-Za-z0-9_]+)([?](.*))?" db.url;
+  dbQuery =
+    if dbMatch == null || builtins.elemAt dbMatch 7 == null then
+      { }
+    else
+      builtins.listToAttrs (
+        map (
+          kv:
+          let
+            m = builtins.match "([a-z]+)=(.+)" kv;
+          in
+          if m == null then
+            {
+              name = "invalid";
+              value = kv;
+            }
+          else
+            {
+              name = builtins.elemAt m 0;
+              value = builtins.elemAt m 1;
+            }
+        ) (lib.splitString "&" (builtins.elemAt dbMatch 7))
+      );
+  dbHost = dbQuery.host or (builtins.elemAt dbMatch 2);
+  dbPort =
+    dbQuery.port or (if builtins.elemAt dbMatch 4 != null then builtins.elemAt dbMatch 4 else "5432");
+  dbSocket = lib.hasPrefix "/" dbHost;
+  # Cognee's Alembic, Postgres session cache and dlt render the connection
+  # URL to a string and parse it back, which loses a socket directory given
+  # as DB_HOST. An empty host survives, and asyncpg and libpq then read PGHOST.
+  postgresEnvironment = {
+    DB_PROVIDER = "postgres";
+    DB_PORT = dbPort;
+    DB_NAME = builtins.elemAt dbMatch 5;
+    DB_USERNAME = builtins.elemAt dbMatch 1;
+    CACHE_BACKEND = "postgres";
+  }
+  // (if dbSocket then { PGHOST = dbHost; } else { DB_HOST = dbHost; });
+  pgClient = pkgs.postgresql_18;
   emptyEnvironment = pkgs.writeText "cognee-empty.env" "";
   apiAddress = "127.0.0.1:${toString cfg.port}";
   capacityEnabled = proxy.enable && proxy.capacitySocket != null;
   capacityApiSocketDir = "/var/lib/cognee-api-socket";
   apiUpstream = if capacityEnabled then "unix/${proxy.capacityApiSocket}" else apiAddress;
   httpsOrigin = proxy.origin;
-  pgPort = toString pg.port;
   cogneeJob = lib.escapeShellArg "system/${config.launchd.daemons.cognee.serviceConfig.Label}";
-
-  postgresEnvironment = {
-    DB_PROVIDER = "postgres";
-    DB_HOST = "127.0.0.1";
-    DB_PORT = pgPort;
-    DB_NAME = "cognee";
-    DB_USERNAME = "cognee";
-    VECTOR_DB_PROVIDER = "pgvector";
-    VECTOR_DATASET_DATABASE_HANDLER = "pgvector_shared";
-    VECTOR_DB_HOST = "127.0.0.1";
-    VECTOR_DB_PORT = pgPort;
-    VECTOR_DB_NAME = "cognee";
-    VECTOR_DB_USERNAME = "cognee";
-  };
 
   # Each enabled job's log, with the directories a reader passes through to
   # open it (the parent of the state directory is already searchable).
@@ -70,15 +97,6 @@ let
       dirs = [ cfg.stateDirectory ];
     }
   ]
-  ++ lib.optional pg.enable {
-    file = "${pg.stateDirectory}/cluster/cognee-postgresql.log";
-    owner = pgUser;
-    ownerGroup = group;
-    dirs = [
-      pg.stateDirectory
-      "${pg.stateDirectory}/cluster"
-    ];
-  }
   ++ lib.optional adminEnabled {
     file = adminLog;
     owner = appUser;
@@ -106,14 +124,6 @@ let
     StandardOutPath = logPath;
     StandardErrorPath = logPath;
     Umask = 63; # 077
-  };
-  postgresLauncher = pkgs.writeShellApplication {
-    name = "cognee-postgresql";
-    runtimeInputs = [
-      postgres
-      pkgs.coreutils
-    ];
-    text = builtins.readFile ./postgresql.sh;
   };
   # The HTTPS front's routes for this instance, for a Caddy site's route
   # block (services.cognee.https.caddyRoutes): self-registration is closed,
@@ -210,7 +220,7 @@ in
           `cognee-admin` command is its client; every change is appended to
           admin-audit.log in the state directory. Operators can also read and
           write everything in the state directory (an ACL entry, inherited by
-          what Cognee creates there), but not the PostgreSQL data directory.
+          what Cognee creates there).
         '';
       };
       gid = lib.mkOption {
@@ -254,22 +264,24 @@ in
         description = "Loopback port for the Cognee web dashboard.";
       };
     };
-    postgresql = {
-      enable = lib.mkEnableOption "Cognee's dedicated PostgreSQL 17 and pgvector LaunchDaemon";
-      uid = lib.mkOption {
-        type = lib.types.ints.positive;
-        default = 452;
-        description = "UID of the _cognee-postgres service account.";
+    database = {
+      url = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "postgresql://cognee@/cognee?host=/var/lib/postgres/run";
+        description = ''
+          An external PostgreSQL for Cognee's main database and session
+          cache, as a libpq-style URL without a password: user, host and
+          port (or ?host= and ?port=; a socket directory goes in ?host=),
+          and the database, which Cognee's role must own. Cognee builds its
+          schema there on first start. Vectors and graphs stay in the state
+          directory. Null keeps the embedded SQLite files.
+        '';
       };
-      port = lib.mkOption {
-        type = lib.types.port;
-        default = 55432;
-        description = "Loopback port for Cognee's dedicated PostgreSQL server.";
-      };
-      stateDirectory = lib.mkOption {
-        type = directory;
-        default = "/var/lib/cognee-postgresql";
-        description = "Persistent PostgreSQL cluster and generated database credential.";
+      passwordFile = lib.mkOption {
+        type = lib.types.nullOr directory;
+        default = null;
+        description = "File holding the role's password, readable by _cognee; a peer login over a socket needs none.";
       };
     };
     https = {
@@ -322,19 +334,27 @@ in
           }
           {
             assertion =
-              !pg.enable || (cfg.uid != pg.uid && cfg.port != pg.port && cfg.stateDirectory != pg.stateDirectory);
-            message = "Cognee and its managed PostgreSQL need distinct UIDs, ports, and state directories.";
+              db.url == null
+              || (
+                dbMatch != null
+                && dbHost != ""
+                && builtins.all (
+                  k:
+                  builtins.elem k [
+                    "host"
+                    "port"
+                  ]
+                ) (builtins.attrNames dbQuery)
+                && builtins.match "[0-9]+" dbPort != null
+              );
+            message = "services.cognee.database.url must look like postgresql://USER@HOST[:PORT]/DB or postgresql://USER@/DB?host=/socket/dir[&port=N], with no password and no other parameters.";
           }
           {
             assertion = !ui.enable || proxy.enable;
             message = "services.cognee.frontend requires services.cognee.https.enable.";
           }
           {
-            assertion =
-              !ui.enable
-              || (
-                ui.uid != cfg.uid && ui.port != cfg.port && (!pg.enable || (ui.uid != pg.uid && ui.port != pg.port))
-              );
+            assertion = !ui.enable || (ui.uid != cfg.uid && ui.port != cfg.port);
             message = "The Cognee web dashboard needs its own UID and port.";
           }
         ];
@@ -393,7 +413,7 @@ in
           // lib.optionalAttrs (adminEnabled && cfg.admin.capacitySnapshot != null) {
             COGNEE_ADMIN_CAPACITY_SNAPSHOT = cfg.admin.capacitySnapshot;
           }
-          // lib.optionalAttrs pg.enable postgresEnvironment;
+          // lib.optionalAttrs (db.url != null) postgresEnvironment;
           script = ''
               set -euo pipefail
             ${lib.optionalString (cfg.secretsFile != null) ''
@@ -402,19 +422,20 @@ in
                 exit 1
               fi
             ''}
-              ${lib.optionalString pg.enable ''
-                export DB_PASSWORD
-                DB_PASSWORD="$(/bin/cat ${lib.escapeShellArg passwordFile})"
-                export VECTOR_DB_PASSWORD="$DB_PASSWORD"
-
-                for attempt in {1..20}; do
-                  if PGPASSWORD="$DB_PASSWORD" PGCONNECT_TIMEOUT=2 \
-                    ${postgres}/bin/psql -XAt -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" \
-                      -d "$DB_NAME" -c 'SELECT 1' >/dev/null 2>&1; then
+              ${lib.optionalString (db.url != null) ''
+                ${lib.optionalString (db.passwordFile != null) ''
+                  export DB_PASSWORD
+                  DB_PASSWORD="$(/bin/cat ${lib.escapeShellArg db.passwordFile})"
+                ''}
+                # At boot the database may start after Cognee; launchd retries
+                # this job if it gives up.
+                for attempt in {1..60}; do
+                  if ${pgClient}/bin/pg_isready -q -h ${lib.escapeShellArg dbHost} -p "$DB_PORT" \
+                    -U "$DB_USERNAME" -d "$DB_NAME"; then
                     break
                   fi
-                  if [[ "$attempt" == 20 ]]; then
-                    echo 'Cognee PostgreSQL did not accept an authenticated connection.' >&2
+                  if [[ "$attempt" == 60 ]]; then
+                    echo 'Cognee: its PostgreSQL did not accept connections.' >&2
                     exit 1
                   fi
                   /bin/sleep 1
@@ -529,41 +550,6 @@ in
             /bin/mv -f "$cognee_receipt_tmp" "$cognee_receipt"
           )
         '';
-      })
-      (lib.mkIf pg.enable {
-        users.knownUsers = [ pgUser ];
-        users.users.${pgUser} = mkUser pg.uid "${pg.stateDirectory}/cluster";
-        system.activationScripts.launchd.text = lib.mkBefore ''
-            cognee_pg_state=${lib.escapeShellArg pg.stateDirectory}
-          /usr/bin/install -d -m 0750 -o root -g ${group} "$cognee_pg_state" || exit 1
-          /usr/bin/install -d -m 0700 -o ${pgUser} -g ${group} "$cognee_pg_state/cluster" || exit 1
-            if [[ ! -s "$cognee_pg_state/password" ]]; then
-              if [[ -e "$cognee_pg_state/cluster/data/PG_VERSION" ]]; then
-                echo 'Restore the Cognee PostgreSQL password file for the existing cluster.' >&2
-                exit 1
-              fi
-              (
-                set -euo pipefail
-                password_tmp="$(/usr/bin/mktemp "$cognee_pg_state/password.XXXXXX")"
-                trap '/bin/rm -f "$password_tmp"' EXIT
-                ${pkgs.openssl}/bin/openssl rand -hex 32 > "$password_tmp"
-                /usr/sbin/chown root:${group} "$password_tmp"
-                /bin/chmod 0440 "$password_tmp"
-                /bin/mv -f "$password_tmp" "$cognee_pg_state/password"
-              ) || exit 1
-            fi
-        '';
-        launchd.daemons.cognee-postgresql = {
-          command = "${postgresLauncher}/bin/cognee-postgresql";
-          environment = {
-            COGNEE_PG_STATE = pg.stateDirectory;
-            COGNEE_PG_PORT = pgPort;
-            LC_ALL = "C";
-          };
-          serviceConfig = daemon pgUser "${pg.stateDirectory}/cluster/cognee-postgresql.log" // {
-            WorkingDirectory = "${pg.stateDirectory}/cluster";
-          };
-        };
       })
       (lib.mkIf ui.enable {
         users.knownUsers = [ uiUser ];

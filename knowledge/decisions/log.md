@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- **Update**: [Native Cognee on Darwin](native-cognee-on-darwin.md): the module's private PostgreSQL cluster is replaced by an external database URL ([One Shared PostgreSQL on mini](shared-postgres-on-mini.md)).
 - **Creation**: [One Shared PostgreSQL on mini](shared-postgres-on-mini.md): services on mini share one PostgreSQL server reached by peer login; Cognee's main database and session cache move there from SQLite, whose single write lock starved its pool.
 - **Update**: [OKF Cognee Read-Only Mirror](okf-cognee-read-only-mirror.md) and [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md): Antigravity's own principal, dataset and MCP server are gone; it stays a manually run harness without Cognee memory.
 

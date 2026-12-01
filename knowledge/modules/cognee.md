@@ -1,7 +1,7 @@
 ---
 type: Darwin Module
 title: Cognee
-description: 'Cognee provides persistent agent memory through a native launchd API with optional PostgreSQL and a dashboard behind LAN HTTPS.'
+description: 'Cognee provides persistent agent memory through a native launchd API, optionally on an external PostgreSQL, with a dashboard behind LAN HTTPS.'
 resource: modules/darwin/cognee.nix
 tags: [darwin-module, agent-memory, launchd]
 generated: { by: codex/gpt-6, at: 2026-11-26T12:00:00-08:00 }
@@ -21,6 +21,14 @@ the public URL, and the read-only `https.caddyRoutes` holds the routes for
 the [Caddy](caddy.md) site that serves it, which blocks signup at the
 proxy. The host can still provision users on loopback. HTTPS mode adds the
 `Secure` flag to the login cookie.[^cognee]
+
+`services.cognee.database.url` moves the main database and session cache
+from SQLite to an external PostgreSQL, given as a libpq-style URL without a
+password; a socket directory goes in `?host=` and reaches Cognee as `PGHOST`,
+since Cognee's Alembic, cache and dlt paths drop a socket host given as
+`DB_HOST`. On mini that's the [shared PostgreSQL](postgres.md)
+([decision](../decisions/shared-postgres-on-mini.md)). The module's own
+private cluster (`postgresql.enable`, never enabled) is gone.
 
 `services.cognee.frontend.enable` adds a separate loopback dashboard job.
 Caddy serves the UI and API on one HTTPS origin. Node route handlers reach

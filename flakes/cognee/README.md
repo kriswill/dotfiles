@@ -40,9 +40,9 @@ For a shared LAN deployment, pick a DNS name for an HTTPS front. This module
 runs no proxy of its own: `https.origin` is the public URL, and
 `https.caddyRoutes` holds the routes for a Caddy site that serves it. The
 dotfiles hosts serve it through `flakes/caddy` (`services.caddy.sites`). The
-dashboard requires HTTPS. Enable `postgresql.enable` separately if the
-deployment needs PostgreSQL and pgvector. The example values are
-placeholders.
+dashboard requires HTTPS. Set `database.url` to keep the main database and
+session cache in an external PostgreSQL instead of SQLite (below). The
+example values are placeholders.
 
 ```nix
 { config, ... }:
@@ -87,9 +87,9 @@ new process reads them. Rotating the JWT signing key invalidates existing
 login tokens.
 
 Verify the service account IDs are free on the target host before enabling
-the system jobs. The defaults are 451 for the API, 452 for PostgreSQL, and
-454 for the dashboard. Each ID is configurable. (453 was this module's own
-Caddy, `_cognee-proxy`, before the proxy moved to `flakes/caddy`.)
+the system jobs. The defaults are 451 for the API and 454 for the dashboard.
+Each ID is configurable. (452 was this module's own PostgreSQL account and
+453 its own Caddy, `_cognee-proxy`, before both moved out.)
 On the dotfiles hosts, apply the enabled configuration with `nrs`.
 
 ## Connect and operate
@@ -137,13 +137,11 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   email, so pass a new password on yourself. Email addresses must be ones
   Cognee accepts at sign-up; it rejects reserved domains such as `.test`
   and `.local`.
-- The system jobs are `org.nixos.cognee`, `org.nixos.cognee-postgresql`,
-  and `org.nixos.cognee-frontend` for the enabled components. Inspect them with
+- The system jobs are `org.nixos.cognee` and `org.nixos.cognee-frontend`
+  for the enabled components. Inspect them with
   `launchctl print system/<label>`. The jobs write logs in their state
-  directories. With default paths these are
-  `/var/lib/cognee/cognee.log`,
-  and `/var/lib/cognee-postgresql/cluster/cognee-postgresql.log`, with the
-  dashboard log at `/var/lib/cognee-frontend/cognee-frontend.log`.
+  directories. With default paths these are `/var/lib/cognee/cognee.log`
+  and the dashboard's `/var/lib/cognee-frontend/cognee-frontend.log`.
   Accounts in `services.cognee.logs.readers` can read these logs without
   sudo. They join the `cognee-logs` group (GID `logs.gid`, default 456).
   An ACL on each log lets that group read the file, and one on each
@@ -152,8 +150,6 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   hashes beside the logs. Activation reapplies the ACLs, because a log its
   job deletes and recreates loses its ACL until then. Emptying the list
   deletes the group.
-  Cognee waits for a successful authenticated database query when managed
-  PostgreSQL is enabled.
 - Accounts in `services.cognee.admin.operators` can administer Cognee without
   sudo, a dashboard sign-in or a superuser account. They join the
   `cognee-admins` group (GID `admin.gid`, default 457), the only group that
@@ -183,17 +179,24 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   inherited by what Cognee creates later, and one on each existing file.
   Activation applies it once, when the top directory lacks the entry. A file
   moved in from outside the tree misses it until the entry is removed from
-  the top directory and the system is activated again. PostgreSQL's data
-  directory is not included. Because operators can write there, the audit
-  log is a record, not tamper-proof evidence.
-- Managed PostgreSQL 17 listens on loopback port 55432 and starts before
-  login. Its data directory and generated password live under
-  `/var/lib/cognee-postgresql`. The administrator can connect over the private
-  socket as `_cognee-postgres`. Each Cognee dataset gets a pgvector schema
-  inside the `cognee` database. Ladybug and ingested files remain on disk.
-  Use separate sibling directories if overriding both state paths, since
-  the service users need separate writable homes.
-- Back up Cognee state together with the database and generated credential.
+  the top directory and the system is activated again. Because operators
+  can write there, the audit log is a record, not tamper-proof evidence.
+- `database.url` points the main database and the session cache
+  (`CACHE_BACKEND=postgres`) at an external PostgreSQL, as a libpq-style URL
+  with no password: `postgresql://cognee@/cognee?host=/var/lib/postgres/run`
+  over a Unix socket (peer login), or `postgresql://cognee@host:port/cognee`
+  with `database.passwordFile`. A socket directory is passed as `PGHOST` with
+  `DB_HOST` unset, because Cognee's Alembic, Postgres session cache and dlt
+  render the URL to a string and parse it back, which loses a socket host.
+  Cognee's role must own the database: on first start Cognee builds its
+  schema there with Alembic and creates enum types in `public`. It never
+  creates the database itself. Give Cognee a database of its own, since
+  `prune_system` drops every table in `public`. CSV ingestion (dlt) also
+  needs the role to have `CREATEDB`. The start script waits up to a minute
+  for the server to accept connections. LanceDB vectors and Ladybug graphs
+  stay in the state directory either way. On the dotfiles hosts the server
+  is `modules/darwin/postgres.nix`.
+- Back up Cognee state together with its database.
   The HTTPS front's CA key belongs to `flakes/caddy` (on the dotfiles hosts
   it is in sops, `modules/hosts/caddy-ca.yaml`). Switching
   an existing embedded instance to Postgres requires an explicit data

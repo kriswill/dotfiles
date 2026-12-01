@@ -26,12 +26,13 @@ The [Cognee sub-flake](../packages/cognee.md) pins the Python closure.
 The [darwin module](../modules/cognee.md) runs services in the system
 launchd domain so they can start before a GUI login.[^apple-launchd]
 
-Cognee can use its embedded stores. With managed PostgreSQL enabled,
-the module starts a private cluster and provisions the vector extension
-before serving requests. Per-dataset vector schemas live in one database,
-while Ladybug and the data files remain in Cognee's state directory.
-The PostgreSQL bootstrap uses a generated credential outside the Nix
-store. Optional HTTPS uses a separate account for the proxy and its CA.
+Cognee can use its embedded stores, or keep its main database and session
+cache in an external PostgreSQL given by `database.url`. The module's own
+private PostgreSQL cluster, which no host ever enabled, was removed on
+2026-12-01 in favour of one server per Mac shared by its services
+([decision](shared-postgres-on-mini.md)). Ladybug, LanceDB and the data
+files remain in Cognee's state directory either way. Optional HTTPS uses a
+separate account for the proxy and its CA.
 
 The optional dashboard uses a standalone Next.js build and its own
 loopback launchd listener. Caddy presents the frontend and API on the same

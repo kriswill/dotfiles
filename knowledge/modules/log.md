@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- **Update**: [Cognee](cognee.md): `services.cognee.database.url` points the main database and session cache at an external PostgreSQL; the module's own private cluster is removed. [Shared PostgreSQL](postgres.md) roles may get `CREATEDB` (`createDatabases`), which Cognee's has for dlt.
 - **Creation**: [Shared PostgreSQL](postgres.md) and [PostgreSQL on mini](mini-postgres.md): one PostgreSQL 18 server under launchd as `_postgres`, with declared roles, databases and extensions and peer logins over a Unix socket; [Cognee on mini](mini-cognee.md) declares its `cognee` role and database.
 - **Update**: [Cognee Agents](cognee-agents.md): reader keys denied per group in worker sandboxes, and `COGNEE_CAPTURE=off` (cognee-memory custom.7) for workers and coordinators.
 - **Update**: [Cognee Agents](cognee-agents.md): the 13 old `example.org` accounts are deleted after every nebula client switched; the two dataset owners stay, keyless.
