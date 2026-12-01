@@ -200,7 +200,12 @@ On the dotfiles hosts, apply the enabled configuration with `nrs`.
   The HTTPS front's CA key belongs to `flakes/caddy` (on the dotfiles hosts
   it is in sops, `modules/hosts/caddy-ca.yaml`). Switching
   an existing embedded instance to Postgres requires an explicit data
-  migration. A Nix generation rollback does not restore database contents.
+  migration: `backend/migrate-sqlite-to-postgres.py`, run once with Cognee
+  stopped, copies both SQLite databases into the empty PostgreSQL database
+  (schema built by Cognee's own code as Cognee's role) and verifies every
+  row; its docstring has the steps and refusals, and
+  `backend/test-migrate-sqlite-to-postgres.py` tests it against a scratch
+  database. A Nix generation rollback does not restore database contents.
 
 The service starts one API worker,
 limits active datasets to two, and sets the Ladybug buffer pool to 1 GiB
