@@ -20,9 +20,10 @@
  *
  * Reads committed blobs at a ref (`git ls-tree` / `git show`), never the
  * working tree. Uploads go as parts of one POST /api/v1/remember per batch,
- * waiting for the dataset to finish processing before the next batch. Every remember ends with
- * an improve (conflict review) that holds the dataset's lock, so batches are large (1,000) to keep
- * the number of improves down.
+ * waiting for the dataset to finish processing before the next batch. Each remember is sent with
+ * `self_improvement=false`, and one improve with `review_conflicts: false` runs after the last: a
+ * remember's own improve reviews every entity it touched for conflicts while holding the dataset's
+ * lock, which for 1,500 doc sections blocked every write to the store for over an hour (2026-12-02).
  */
 
 import { createHash } from 'node:crypto';
@@ -381,6 +382,7 @@ export class CogneeClient {
     const form = new FormData();
     form.append('datasetId', datasetId);
     form.append('run_in_background', 'true');
+    form.append('self_improvement', 'false');
     form.append('node_set', 'okf');
     form.append(
       'external_metadata',
@@ -402,6 +404,35 @@ export class CogneeClient {
       form.append('data', new Blob([section.text], { type: 'text/markdown; charset=utf-8' }), section.name);
     }
     return this.requestJson('POST', '/api/v1/remember', { body: form, timeoutMs: 300_000 });
+  }
+
+  /** One improve for the whole load, without conflict review (docs aren't dated claims). Returns its ticket. */
+  async improve(datasetId: string): Promise<string> {
+    const r = await this.requestJson('POST', '/api/v1/improve', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataset_id: datasetId, run_in_background: true, review_conflicts: false }),
+      timeoutMs: 300_000,
+    });
+    if (!r?.operation_id) throw new Error(`improve gave no ticket: ${JSON.stringify(r).slice(0, 200)}`);
+    return String(r.operation_id);
+  }
+
+  /** Poll an improve ticket until it is finished; 'errored' when a stage failed. */
+  async waitImprove(ticket: string, timeoutMs = 3_600_000): Promise<'completed' | 'errored' | 'running'> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await Bun.sleep(this.pollMs);
+      let s: any = null;
+      try {
+        s = await this.requestJson('GET', `/api/v1/improve/${encodeURIComponent(ticket)}`, { timeoutMs: 20_000 });
+      } catch {
+        continue;
+      }
+      if (s?.state !== 'finished') continue;
+      const stages = [...(s.result?.stages ?? [])];
+      return s.result?.error || stages.some((x: any) => x?.status === 'errored') ? 'errored' : 'completed';
+    }
+    return 'running';
   }
 
   /**
@@ -604,6 +635,17 @@ export async function runSync(opts: SyncOptions): Promise<number> {
     const outcome = await client.waitProcessed(datasetId, opts.roots, ownItems - forgetItems + i + batch.length);
     console.log(`okf-cognee-sync: processing ${outcome}`);
     if (outcome !== 'completed') {
+      saveState(statePath, { datasetId, commit, roots: opts.roots, format: SECTION_FORMAT, manifestDigest: '', complete: false });
+      return 1;
+    }
+  }
+
+  if (queue.length || forgetItems) {
+    const ticket = await client.improve(datasetId);
+    console.log(`okf-cognee-sync: improve (no conflict review) ${ticket}`);
+    const improved = await client.waitImprove(ticket);
+    console.log(`okf-cognee-sync: improve ${improved}`);
+    if (improved !== 'completed') {
       saveState(statePath, { datasetId, commit, roots: opts.roots, format: SECTION_FORMAT, manifestDigest: '', complete: false });
       return 1;
     }

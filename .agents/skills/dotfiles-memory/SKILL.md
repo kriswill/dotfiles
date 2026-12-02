@@ -76,9 +76,10 @@ questions; `--dataset ID` scores another store. A run is `NAME[@NODESET]-K`:
   says so, and only a later sync from a checkout that has it can change it.
 - A big load blocks the store. Every `remember` ends with an improve whose
   conflict review holds the dataset's lock, and searches wait for a server
-  slot, so recall can time out and other writes queue until it drains. Load
-  in few large requests, and check the store's item count, not only its
-  status, before calling a load done.
+  slot, so recall can time out and other writes queue until it drains. For bulk
+  loads send `self_improvement=false` and finish with one improve that has
+  `review_conflicts: false` (as `okf-cognee-sync` does), and check the store's
+  item count, not only its status, before calling a load done.
 - Keyword search (`CHUNKS_LEXICAL`) refuses a node-set filter with a 422, so
   `search.ts` and `eval.ts` over-fetch it and filter by each hit's
   `belongs_to_set`.
