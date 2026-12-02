@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-02
+
+- **Update**: macOS [Agent Remote](agent-remote.md) no longer warns on SOC-Kris-Williams after an OpenSSH update. The application firewall matches rules by code-signing identifier (`sshd` for every Nix build), so the rule approved for 10.6p1 kept allowing 10.6p2. Activation now warns only when no allowed `--listapps` entry is a Nix `bin/sshd`. The MDM-managed firewall there refuses `--add` from root as well.
+
 ## 2026-12-01
 
 - **Update**: mini's `dotfiles-knowledge` dataset is renamed `dotfiles` (operator socket `rename`; id `60eccd45…`, its 84 items and its grants unchanged). Everything that writes or reads it goes by that id: [Dotfiles Cognee](dotfiles-cognee.md)'s plugin settings, [OKF Cognee Sync](okf-cognee-sync.md)'s id file (still `dotfiles-knowledge.id`) and [Cognee Cognee](cognee-cognee.md)'s read list, so nothing else changed.

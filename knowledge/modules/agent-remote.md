@@ -66,21 +66,40 @@ When the macOS application firewall is on, it holds every inbound connection
 to a binary it has no rule for until someone answers a desktop prompt. The
 client completes the TCP handshake but never receives the SSH banner, so
 `hc` reports the machine as timed out. "Automatically allow signed software"
-does not cover a Nix-built `sshd`, and each OpenSSH rebuild gives it a new
-store path, which the firewall treats as a new binary.
+does not cover a Nix-built `sshd`, whose signature is ad hoc.
+
+The firewall matches a binary to a rule by its **code-signing identifier**,
+not by path or cdhash. Nix's linker signs `sshd` ad hoc with the identifier
+`sshd`, the file name, in every build, so one approved Nix `sshd` covers
+later builds at new store paths. On SOC-Kris-Williams (2026-12-02), the
+10.6p2 listener at a new path accepted LAN logins under the rule approved
+for 10.6p1. The firewall log (`process == "socketfilterfw"`) recorded `Found
+known filter app by signing identifier`, the p2 path, the rule's
+`designatedRequirement: cdhash` of the p1 binary, and `return known
+verdict: 1`. `--listapps` still showed only the p1 path.
 
 `preActivation`, which runs before launchd reloads the daemon, checks the
 `socketfilterfw --listapps` entry for the current `sshd` path and, when it is
 missing, runs `--add` and `--unblockapp`. It reads `--listapps` because
 `--getappblocked` reports "permitted" for any binary with no rule. If the
-entry is still missing afterwards and the firewall is on, activation warns
-to approve the desktop prompt. That happens on a Mac whose firewall is
-managed by MDM (SOC-Kris-Williams has a `com.apple.security.firewall`
-profile), where `socketfilterfw` answers "Firewall settings cannot be
-modified from command line on managed Mac computers" with exit 0. Whether it
-also refuses root is untested; the next `nrs` there will show it.
+path is still missing and the firewall is on, activation warns to approve
+the desktop prompt. It skips the warning when an allowed `--listapps` entry
+is a store path `bin/<name>` whose name equals the current binary's signing
+identifier: `--listapps` shows paths, not identifiers, and a Nix binary's
+identifier is its file name.
+
+A Mac whose firewall is managed by MDM never gains the new path:
+SOC-Kris-Williams has a `com.apple.security.firewall` profile, and
+`socketfilterfw` answers "Firewall settings cannot be modified from command
+line on managed Mac computers" with exit 0, from root too. On 2026-12-02,
+before the identifier check, every `nrs` there printed the warning while
+the firewall was allowing the connections. No user or group membership
+changes this; only the MDM's firewall payload or an approved prompt can add
+a rule.
 [Caddy](caddy.md) registers its binary the same way, which matters on k,
-the only Mac with a firewall that serves sites.
+the only Mac with a firewall that serves sites. Caddy's check has no
+identifier fallback, which would only matter on a managed Mac, and no
+managed Mac runs Caddy.
 
 On SOC-Kris-Williams the firewall queued every connection to port 2122 from
 the switch to nixpkgs OpenSSH (2026-11-16 22:24) until the prompt was
