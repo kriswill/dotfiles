@@ -151,10 +151,14 @@ in
 
     # After users exist, before launchd reloads Caddy on a new path. The
     # application firewall holds every inbound connection to a binary it
-    # doesn't know, Caddy's store path changes with each update, and "allow
-    # signed software" doesn't cover Nix's ad-hoc signatures, so register the
-    # current binary. `--getappblocked` reports "permitted" for a binary with
-    # no rule, hence the `--listapps` check.
+    # doesn't know, and "allow signed software" doesn't cover Nix's ad-hoc
+    # signatures, so register the current binary. `--getappblocked` reports
+    # "permitted" for a binary with no rule, hence the `--listapps` checks.
+    # The firewall matches a binary to a rule by code-signing identifier,
+    # which Nix's ad hoc signature sets to the file name (`caddy`), so a rule
+    # allowing an earlier store path still covers this one. A managed
+    # firewall refuses `--add` with exit 0, even from root, so only warn when
+    # no allowed `--listapps` entry is a store path `bin/<identifier>`.
     system.activationScripts.launchd.text = lib.mkBefore ''
       # --- caddy: state and log directories, firewall rule ---
       /usr/bin/install -d -m 0700 -o ${user} -g ${user} ${lib.escapeShellArg cfg.dataDirectory} || exit 1
@@ -168,12 +172,24 @@ in
           index($0, p) { getline; ok = /Allow incoming connections/; exit }
           END { exit !ok }' <<<"$apps"
       }
+      caddy_fw_allows_id() {
+        local id apps
+        id="$(/usr/bin/codesign -dv "$caddy_bin" 2>&1 | /usr/bin/sed -n 's/^Identifier=//p')"
+        [[ -n "$id" ]] || return 1
+        apps="$("$caddy_fw" --listapps 2>/dev/null)" || return 1
+        /usr/bin/awk -v id="$id" '
+          $3 ~ /^\/nix\/store\/[^\/]+\/bin\// {
+            n = split($3, part, "/")
+            if (part[n] == id) { getline; if (/Allow incoming connections/) { ok = 1; exit } }
+          }
+          END { exit !ok }' <<<"$apps"
+      }
       if [[ "$("$caddy_fw" --getglobalstate 2>/dev/null)" == *enabled* ]] && ! caddy_fw_allows; then
         "$caddy_fw" --add "$caddy_bin" >/dev/null 2>&1 || true
         "$caddy_fw" --unblockapp "$caddy_bin" >/dev/null 2>&1 || true
         if caddy_fw_allows; then
           echo "caddy: application firewall now allows $caddy_bin"
-        else
+        elif ! caddy_fw_allows_id; then
           echo "caddy: the application firewall did not accept $caddy_bin;" >&2
           echo "caddy: approve the caddy prompt on this Mac's desktop, or its sites hang" >&2
         fi

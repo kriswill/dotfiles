@@ -60,7 +60,12 @@ services.caddy = {
   formatted and adapted with Caddy at build time, so a broken site fails the
   system build. `nix flake check` here runs the same steps on a sample.
 - **Firewall.** Activation adds the current `caddy` binary to the macOS
-  application firewall, as it changes path with every update.
+  application firewall, as it changes path with every update. The firewall
+  matches rules by code-signing identifier, which Nix's ad hoc signature
+  sets to the file name, so a rule allowing an earlier `caddy` still covers
+  a new build. Activation warns only when no allowed `--listapps` entry is
+  a store path `bin/caddy`, as on a Mac whose MDM-managed firewall refuses
+  `--add`.
 - **No admin API.** `admin off`: a change rebuilds the Caddyfile, and launchd
   restarts Caddy with it. Logs go to `/var/log/caddy/caddy.log`.
 

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-02
+
+- **Update**: [Caddy](caddy.md) warns about the application firewall only when no allowed `--listapps` entry is a store path `bin/caddy`. The firewall matches rules by code-signing identifier (`caddy` in every Nix build), so a rule approved for an earlier build still covers a new store path, as [agent-remote](../modules/agent-remote.md) found on SOC-Kris-Williams.
+
 ## 2026-12-01
 
 - **Update**: [Cognee](cognee.md): the dashboard's `dataset-ontology` feature shows a dataset's own ontology on the server on its page's Ontology menu. **Automatic** sends no ontology, so the server uses the dataset's; the menu now names it (`cognee-glossary from dataset`) and who uploaded it, to that account or a superuser. Upstream's menu reads only the signed-in account's uploads and per-account pick, so a dataset whose ontology another account set looked like it had none.

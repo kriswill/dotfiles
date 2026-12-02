@@ -97,9 +97,8 @@ the firewall was allowing the connections. No user or group membership
 changes this; only the MDM's firewall payload or an approved prompt can add
 a rule.
 [Caddy](caddy.md) registers its binary the same way, which matters on k,
-the only Mac with a firewall that serves sites. Caddy's check has no
-identifier fallback, which would only matter on a managed Mac, and no
-managed Mac runs Caddy.
+the only Mac with a firewall that serves sites, and its warning uses the
+same identifier check (its binary is signed `caddy`).
 
 On SOC-Kris-Williams the firewall queued every connection to port 2122 from
 the switch to nixpkgs OpenSSH (2026-11-16 22:24) until the prompt was

@@ -47,7 +47,9 @@ What the module does that isn't visible from its options:
   the same for a sample.
 - **Firewall.** Activation registers the current `caddy` binary with the
   application firewall, as [agent-remote](../modules/agent-remote.md) does
-  for its sshd.
+  for its sshd. Like agent-remote, it warns only when no allowed rule shares
+  the binary's signing identifier (`caddy`), because the firewall matches
+  rules by identifier, not path.
 
 ## Source
 
