@@ -11,6 +11,7 @@ import {
   folderOf,
   isRunLog,
   parseArgs,
+  planSync,
   readKey,
   runSync,
   shouldIncludeDoc,
@@ -51,7 +52,11 @@ function newRepo(): { root: string; repo: string } {
 }
 
 /** A mock Cognee: paged listing, multipart remember with per-part metadata, JSON forget, status. */
-function mockCognee(datasetId: string, items: Map<string, Record<string, unknown>>) {
+function mockCognee(datasetId: string, items: Map<string, Record<string, unknown>>, lagPolls = 0) {
+  // lagPolls > 0: a remember sits queued, invisible, for that many status polls while the status keeps
+  // reading COMPLETED, as a busy server does.
+  let pending: Array<[string, Record<string, unknown>]> = [];
+  let polls = 0;
   const requests: Array<{ method: string; path: string }> = [];
   const offsets: number[] = [];
   const server = Bun.serve({
@@ -66,9 +71,14 @@ function mockCognee(datasetId: string, items: Map<string, Record<string, unknown
         return Response.json([...items.values()].slice(offset, offset + limit));
       }
       if (req.method === 'GET' && url.pathname === '/api/v1/datasets/status') {
+        if (pending.length && ++polls >= lagPolls) {
+          for (const [id, item] of pending) items.set(id, item);
+          pending = [];
+        }
         return Response.json({ [datasetId]: 'DATASET_PROCESSING_COMPLETED' });
       }
       if (req.method === 'POST' && url.pathname === '/api/v1/remember') {
+        polls = 0;
         const form = await req.formData();
         const metas = JSON.parse(String(form.get('external_metadata'))) as Array<Record<string, unknown>>;
         const parts = form.getAll('data') as File[];
@@ -77,7 +87,9 @@ function mockCognee(datasetId: string, items: Map<string, Record<string, unknown
         for (const [i, meta] of metas.entries()) {
           const id = randomUUID();
           const { node_set, importance_weight, ...rest } = meta;
-          items.set(id, { id, name: parts[i].name, text: await parts[i].text(), externalMetadata: { ...rest, node_set: ['okf', ...(node_set as string[])] }, importanceWeight: importance_weight });
+          const item = { id, name: parts[i].name, text: await parts[i].text(), externalMetadata: { ...rest, node_set: ['okf', ...(node_set as string[])] }, importanceWeight: importance_weight };
+          if (lagPolls > 0) pending.push([id, item]);
+          else items.set(id, item);
         }
         return Response.json({ status: 'running' });
       }
@@ -265,5 +277,39 @@ describe('okf-cognee-sync end-to-end against mock Cognee', () => {
     } finally {
       server.stop(true);
     }
+  });
+  test('waits for a queued batch to be listed before trusting a COMPLETED status', async () => {
+    const { root, repo } = newRepo();
+    for (let i = 0; i < 5; i++) writeFile(repo, `knowledge/hosts/h${i}.md`, `---\ntype: Host\ntitle: H${i}\n---\nHost ${i}.\n`);
+    git(repo, ['add', '.']);
+    git(repo, ['commit', '-q', '-m', 'init']);
+    const datasetId = randomUUID();
+    const keyFile = join(root, 'key');
+    writeFileSync(keyFile, 'k\n', 'utf8');
+    const items = new Map<string, Record<string, unknown>>();
+    const { server } = mockCognee(datasetId, items, 3);
+    const argv = ['--repo', repo, '--base-url', `http://127.0.0.1:${server.port}`, '--dataset-id', datasetId, '--key-file', keyFile, '--state-file', join(root, 'state.json'), '--batch-size', '2'];
+    try {
+      expect(await runSync(parseArgs(argv))).toBe(0);
+      expect(items.size).toBe(5);
+    } finally {
+      server.stop(true);
+    }
+  });
+  test('leaves docs stored from a blob this checkout lacks (another host is ahead)', () => {
+    const docs = [
+      { path: 'knowledge/hosts/mini.md', blobSha: 'aaa', folder: 'hosts' },
+      { path: 'knowledge/hosts/k.md', blobSha: 'bbb', folder: 'hosts' },
+    ];
+    const remote = {
+      'knowledge/hosts/mini.md': { ids: ['m1'], blobSha: 'newer', current: true },
+      'knowledge/hosts/new.md': { ids: ['n1'], blobSha: 'unseen', current: true },
+      'knowledge/hosts/k.md': { ids: ['k1'], blobSha: 'older', current: true },
+    };
+    const known = new Set(['aaa', 'bbb', 'older']);
+    const plan = planSync(docs, remote, () => 1, (sha) => known.has(sha));
+    expect(plan.ahead.sort()).toEqual(['knowledge/hosts/mini.md', 'knowledge/hosts/new.md']);
+    expect(plan.forget).toEqual([{ path: 'knowledge/hosts/k.md', ids: ['k1'] }]);
+    expect(plan.upload.map((d) => d.path)).toEqual(['knowledge/hosts/k.md']);
   });
 });

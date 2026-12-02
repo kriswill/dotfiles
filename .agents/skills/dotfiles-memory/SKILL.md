@@ -71,6 +71,14 @@ questions; `--dataset ID` scores another store. A run is `NAME[@NODESET]-K`:
 - Sync manages only items whose metadata `source` starts with
   `memory/notes/`; `okf-cognee-sync` manages only `knowledge/` and `docs/`
   items. Neither touches the other's.
+- Pull before syncing. A stored note whose blob your checkout lacks came from
+  a commit you haven't pulled (another host's note); sync leaves it alone and
+  says so, and only a later sync from a checkout that has it can change it.
+- A big load blocks the store. Every `remember` ends with an improve whose
+  conflict review holds the dataset's lock, and searches wait for a server
+  slot, so recall can time out and other writes queue until it drains. Load
+  in few large requests, and check the store's item count, not only its
+  status, before calling a load done.
 - Keyword search (`CHUNKS_LEXICAL`) refuses a node-set filter with a 422, so
   `search.ts` and `eval.ts` over-fetch it and filter by each hit's
   `belongs_to_set`.

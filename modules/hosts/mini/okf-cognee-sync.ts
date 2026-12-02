@@ -20,7 +20,9 @@
  *
  * Reads committed blobs at a ref (`git ls-tree` / `git show`), never the
  * working tree. Uploads go as parts of one POST /api/v1/remember per batch,
- * waiting for the dataset to finish processing before the next batch.
+ * waiting for the dataset to finish processing before the next batch. Every remember ends with
+ * an improve (conflict review) that holds the dataset's lock, so batches are large (1,000) to keep
+ * the number of improves down.
  */
 
 import { createHash } from 'node:crypto';
@@ -266,26 +268,40 @@ export function indexServerData(items: unknown[], roots: readonly string[]): Rec
   return out;
 }
 
+/**
+ * Plan a run. `isKnown(sha)` says whether this checkout has a blob: a doc stored in the current
+ * format from a blob it has never seen came from a commit it hasn't pulled (another host ran the
+ * sync from a newer checkout), so it is left alone rather than forgotten or replaced by an older
+ * version; such docs are returned as `ahead`.
+ */
 export function planSync(
   docs: readonly GitDoc[],
   remote: Record<string, RemoteDoc>,
   sectionCount: (doc: GitDoc) => number,
-): { upload: GitDoc[]; forget: Array<{ path: string; ids: string[] }>; unchanged: number } {
+  isKnown: (sha: string) => boolean = () => true,
+): { upload: GitDoc[]; forget: Array<{ path: string; ids: string[] }>; unchanged: number; ahead: string[] } {
   const desired = new Map(docs.map((d) => [d.path, d]));
   const upload: GitDoc[] = [];
   const forget: Array<{ path: string; ids: string[] }> = [];
+  const ahead: string[] = [];
   let unchanged = 0;
   for (const [path, r] of Object.entries(remote).sort()) {
     const doc = desired.get(path);
+    if (r.current && r.blobSha !== doc?.blobSha && !isKnown(r.blobSha)) {
+      ahead.push(path);
+      continue;
+    }
     if (!doc) forget.push({ path, ids: r.ids });
     else if (!r.current || r.blobSha !== doc.blobSha || r.ids.length !== sectionCount(doc)) forget.push({ path, ids: r.ids });
   }
   const stale = new Set(forget.map((f) => f.path));
+  const skip = new Set(ahead);
   for (const doc of docs) {
+    if (skip.has(doc.path)) continue;
     if (!remote[doc.path] || stale.has(doc.path)) upload.push(doc);
     else unchanged += 1;
   }
-  return { upload, forget, unchanged };
+  return { upload, forget, unchanged, ahead };
 }
 
 async function readErrorDetail(resp: Response): Promise<string> {
@@ -388,23 +404,34 @@ export class CogneeClient {
     return this.requestJson('POST', '/api/v1/remember', { body: form, timeoutMs: 300_000 });
   }
 
-  /** Wait for processing to finish: COMPLETED on two polls in a row, after a first pause. */
-  async waitProcessed(datasetId: string, timeoutMs = 3_600_000): Promise<'completed' | 'errored' | 'running'> {
+  /**
+   * Wait until a batch is in and processed: the dataset lists at least `owned` items of ours,
+   * and the status reads COMPLETED on two polls in a row after that. The status alone can't be
+   * trusted: a remember waiting in the server's queue leaves the previous run's COMPLETED
+   * showing (seen 2026-12-02, when two batches were reported done before they were ingested).
+   */
+  async waitProcessed(
+    datasetId: string,
+    roots: readonly string[],
+    owned: number,
+    timeoutMs = 3_600_000,
+  ): Promise<'completed' | 'errored' | 'running'> {
     const deadline = Date.now() + timeoutMs;
     let done = 0;
-    await Bun.sleep(this.pollMs * 1.5);
     while (Date.now() < deadline) {
+      await Bun.sleep(this.pollMs);
       let status = '';
+      let have = 0;
       try {
         const parsed = await this.requestJson('GET', `/api/v1/datasets/status?dataset=${encodeURIComponent(datasetId)}`, { timeoutMs: 15_000 });
         status = String(parsed?.[datasetId] ?? '').toUpperCase();
+        have = Object.values(indexServerData(await this.listDatasetData(datasetId), roots)).reduce((n, r) => n + r.ids.length, 0);
       } catch {
         // retry until the deadline
       }
       if (status.includes('ERRORED') || status.includes('FAILED')) return 'errored';
-      done = status.endsWith('COMPLETED') ? done + 1 : 0;
+      done = have >= owned && status.endsWith('COMPLETED') ? done + 1 : 0;
       if (done >= 2) return 'completed';
-      await Bun.sleep(this.pollMs);
     }
     return 'running';
   }
@@ -449,7 +476,7 @@ export function parseArgs(argv: string[]): SyncOptions {
     keyFile: process.env.COGNEE_API_KEY_FILE ?? DEFAULT_KEY_FILE,
     stateFile: process.env.OKF_SYNC_STATE_FILE ?? DEFAULT_STATE_FILE,
     roots: [...DEFAULT_ROOTS],
-    batchSize: 150,
+    batchSize: 1000,
     dryRun: false,
     status: false,
     reconcile: false,
@@ -540,7 +567,9 @@ export async function runSync(opts: SyncOptions): Promise<number> {
   const client = new CogneeClient(opts.baseUrl, apiKey);
   const listed = await client.listDatasetData(datasetId);
   const remote = indexServerData(listed, opts.roots);
-  const { upload, forget, unchanged } = planSync(docs, remote, (d) => split.get(d.path)!.sections.length);
+  const isKnown = (sha: string) => !!sha && Bun.spawnSync(['git', '-C', repo, 'cat-file', '-e', sha]).exitCode === 0;
+  const { upload, forget, unchanged, ahead } = planSync(docs, remote, (d) => split.get(d.path)!.sections.length, isKnown);
+  if (ahead.length) console.log(`okf-cognee-sync: ${ahead.length} doc(s) in the store come from commits this checkout doesn't have; left alone: ${ahead.join(', ')}`);
   const ownItems = Object.values(remote).reduce((n, r) => n + r.ids.length, 0);
   const uploadItems = upload.reduce((n, d) => n + split.get(d.path)!.sections.length, 0);
   const forgetItems = forget.reduce((n, f) => n + f.ids.length, 0);
@@ -572,7 +601,7 @@ export async function runSync(opts: SyncOptions): Promise<number> {
     const batch = queue.slice(i, i + batchSize);
     console.log(`okf-cognee-sync: remembering items ${i + 1}-${i + batch.length} of ${queue.length}`);
     await client.remember(datasetId, batch);
-    const outcome = await client.waitProcessed(datasetId);
+    const outcome = await client.waitProcessed(datasetId, opts.roots, ownItems - forgetItems + i + batch.length);
     console.log(`okf-cognee-sync: processing ${outcome}`);
     if (outcome !== 'completed') {
       saveState(statePath, { datasetId, commit, roots: opts.roots, format: SECTION_FORMAT, manifestDigest: '', complete: false });
@@ -581,7 +610,7 @@ export async function runSync(opts: SyncOptions): Promise<number> {
   }
 
   const after = indexServerData(await client.listDatasetData(datasetId), opts.roots);
-  const check = planSync(docs, after, (d) => split.get(d.path)!.sections.length);
+  const check = planSync(docs, after, (d) => split.get(d.path)!.sections.length, isKnown);
   const complete = check.upload.length === 0 && check.forget.length === 0;
   saveState(statePath, { datasetId, commit, roots: opts.roots, format: SECTION_FORMAT, manifestDigest: complete ? digest : '', complete });
   console.log(`okf-cognee-sync: done (uploaded ${uploadItems} items from ${upload.length} docs, forgot ${forgetItems} items, complete=${complete})`);

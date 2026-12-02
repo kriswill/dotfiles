@@ -78,11 +78,21 @@ async function sync() {
   const mine = items.filter((x) => String(x.externalMetadata?.source ?? "").startsWith(`${NOTES_DIR}/`));
   const have = new Map<string, any>();
   const drop: any[] = [];
+  // A stored note whose blob this checkout has never seen came from a commit it hasn't pulled
+  // (another host's unpushed or newer note): leave it, and don't send an older version over it.
+  const known = (sha: string) => !!sha && Bun.spawnSync(["git", "-C", root, "cat-file", "-e", sha]).exitCode === 0;
+  const foreignCommit: any[] = [];
   for (const x of mine) {
     const f = String(x.externalMetadata.source).slice(NOTES_DIR.length + 1);
     const w = want.get(f);
-    if (!w || w.sha !== x.externalMetadata.git_blob_sha || have.has(f)) drop.push(x);
+    const sha = String(x.externalMetadata.git_blob_sha ?? "");
+    if ((!w || w.sha !== sha) && !known(sha)) { foreignCommit.push(x); if (w) have.set(f, x); continue; }
+    if (!w || w.sha !== sha || have.has(f)) drop.push(x);
     else have.set(f, x);
+  }
+  if (foreignCommit.length) {
+    console.log(`warning: ${foreignCommit.length} stored note(s) come from commits this checkout doesn't have; left alone (pull, then sync again):`);
+    for (const x of foreignCommit) console.log(`  keep   ${x.externalMetadata.source} (${String(x.externalMetadata.git_blob_sha).slice(0, 8)})`);
   }
   const add = notes.filter((n) => !have.has(n.file));
   console.log(`store ${ds.slice(0, 8)}: ${items.length} items, ${mine.length} from notes, ${items.length - mine.length} other; ` +
@@ -105,7 +115,11 @@ async function sync() {
     const r = await api("POST", "/api/v1/remember", { form, timeoutMs: 300_000 });
     console.log(`remember: ${JSON.stringify(r).slice(0, 200)}`);
   }
-  if (!flag("--no-wait")) process.exitCode = (await waitDone(ds)) ? 0 : 1;
+  const listed = async () => {
+    const now = (await listItems(ds)).filter((x) => String(x.externalMetadata?.source ?? "").startsWith(`${NOTES_DIR}/`));
+    return add.every((n) => now.some((x) => x.externalMetadata.source === `${NOTES_DIR}/${n.file}` && x.externalMetadata.git_blob_sha === n.sha));
+  };
+  if (!flag("--no-wait")) process.exitCode = (await waitDone(ds, listed)) ? 0 : 1;
 }
 
 if (cmd === "ids") ids();

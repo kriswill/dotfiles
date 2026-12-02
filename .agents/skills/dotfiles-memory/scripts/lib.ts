@@ -51,8 +51,10 @@ export async function forget(ds: string, dataId: string): Promise<void> {
   if (r?.status !== "success") throw new Error(`forget ${dataId}: ${JSON.stringify(r).slice(0, 200)}`);
 }
 
-// Wait until the dataset finishes processing: COMPLETED on two polls in a row (store-wait.py's rule).
-export async function waitDone(ds: string, maxMin = 30, log = console.log): Promise<boolean> {
+// Wait until the dataset finishes processing: `ready()` holds (the load is listed) and the status reads
+// COMPLETED on two polls in a row. The status alone lags: a remember queued behind other work leaves the
+// previous run's COMPLETED showing until it starts.
+export async function waitDone(ds: string, ready: () => Promise<boolean> = async () => true, maxMin = 30, log = console.log): Promise<boolean> {
   const deadline = Date.now() + maxMin * 60_000;
   let last = "", done = 0;
   await Bun.sleep(20_000);
@@ -62,7 +64,7 @@ export async function waitDone(ds: string, maxMin = 30, log = console.log): Prom
     catch (e) { st = `poll error ${e}`; }
     if (st !== last) { log(`${new Date().toISOString().slice(11, 19)} ${ds.slice(0, 8)} ${st}`); last = st; }
     if (st.includes("ERRORED")) return false;
-    done = st === "DATASET_PROCESSING_COMPLETED" ? done + 1 : 0;
+    done = st === "DATASET_PROCESSING_COMPLETED" && (await ready().catch(() => false)) ? done + 1 : 0;
     if (done >= 2) return true;
     await Bun.sleep(15_000);
   }

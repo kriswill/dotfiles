@@ -46,10 +46,14 @@ failure every half hour.
   `path`. A doc whose blob SHA, item count or format changed has every item
   forgotten (`POST /api/v1/forget`, one at a time) and its sections sent
   again; a removed doc's items are forgotten. New sections go as parts of one
-  `POST /api/v1/remember` per 150 items, with per-part metadata (`source`,
+  `POST /api/v1/remember` per 1,000 items, with per-part metadata (`source`,
   `path`, `section`, `sections`, `format`, `git_blob_sha`,
   `importance_weight` 0.6, node sets `okf` + folder). It waits for each batch
   to finish processing before the next.
+- A doc stored in the current format from a blob this checkout has never seen
+  came from a commit it hasn't pulled (a run on another host, from a newer
+  checkout). It is left alone, not forgotten or replaced by an older version,
+  and the run names it. So a lagging mini checkout can't undo a load made from k.
 - Its own items are those whose `source` starts with `knowledge/` or
   `docs/`. Anything else (the notes) is never touched and is counted as
   `foreign` in the summary.

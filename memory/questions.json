@@ -45,5 +45,6 @@
  {"id":"n17","set":"note","src":"written","question":"where do the knowledge docs live in cognee and how do I search them?","expect":["n-2d8344d0cb"]},
  {"id":"n18","set":"note","src":"written","question":"an intel app's sudo fails with unable to initialize PAM: Undefined error: 0, why?","expect":["n-19e69de06d"]},
  {"id":"n19","set":"note","src":"written","question":"stop asking me for my password on every sudo call","expect":["n-cce9c31c6a"]},
- {"id":"n20","set":"note","src":"written","question":"how do I see per-process cpu history on this mac over the last few days?","expect":["n-03223d95f2"]}
+ {"id":"n20","set":"note","src":"written","question":"how do I see per-process cpu history on this mac over the last few days?","expect":["n-03223d95f2"]},
+ {"id":"n21","set":"note","src":"written","question":"my remember to cognee keeps timing out and recall is slow, is something loading?","expect":["n-061f96fed4"]}
 ]
