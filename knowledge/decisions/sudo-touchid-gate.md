@@ -10,6 +10,7 @@ generated: { by: claude-code/opus-5.5, at: 2026-11-19T14:00:00-08:00 }
 **Where:** [`flakes/pam-tid-gate/`](../../flakes/pam-tid-gate/) (module, CLI,
 darwin module), enabled on [SOC-Kris-Williams](../hosts/SOC-Kris-Williams.md).
 Related: [pam-tid-gate](../packages/pam-tid-gate.md),
+[universal sudo PAM modules](universal-sudo-pam-modules.md),
 [agent-remote](../modules/agent-remote.md).
 
 ## Context

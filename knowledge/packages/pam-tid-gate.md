@@ -17,6 +17,9 @@ It sends `sudo` to the password (returns `PAM_IGNORE`) under `sshd`, at a
 locked screen, with no console session, after `idle=` seconds without local
 input, or while Universal Control is linked, and otherwise forwards to Apple's
 `pam_tid`. `pam-tid-gate` prints the current decision and the rules behind it.
+The module is universal (arm64 + x86_64) so an Intel process's `sudo` can
+load it ([why](../decisions/universal-sudo-pam-modules.md)); the CLI is
+native.
 Why and how it was tested:
 [the decision](../decisions/sudo-touchid-gate.md). The darwin module is
 re-exported by [modules/darwin/pam-tid-gate](../modules/pam-tid-gate.md).

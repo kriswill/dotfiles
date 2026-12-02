@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- **Update**: [pam-tid-gate](pam-tid-gate.md): `pam_tid_gate.so` is built for arm64 and x86_64, with per-slice install checks, so an Intel process's `sudo` can load it ([decision](../decisions/universal-sudo-pam-modules.md)).
 - **Update**: [Caddy](caddy.md) warns about the application firewall only when no allowed `--listapps` entry is a store path `bin/caddy`. The firewall matches rules by code-signing identifier (`caddy` in every Nix build), so a rule approved for an earlier build still covers a new store path, as [agent-remote](../modules/agent-remote.md) found on SOC-Kris-Williams.
 
 ## 2026-12-01

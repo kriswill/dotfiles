@@ -50,6 +50,11 @@ The module calls no libpam function and links no libpam, so the only libpam
 in `sudo` is the system one that `pam_tid` expects. OpenPAM's headers supply
 the types and constants. The install check enforces both.
 
+The module is built for arm64 and x86_64. A process running under Rosetta
+starts the x86_64 slice of `/usr/bin/sudo`, and that sudo's OpenPAM fails
+`pam_start` ("unable to initialize PAM") if any `sudo_local` module lacks an
+x86_64 slice. The install check asserts both slices. The CLI stays native.
+
 ## Outputs
 
 - `packages.aarch64-darwin.pam-tid-gate` (and `default`):

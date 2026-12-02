@@ -26,9 +26,13 @@ stdenv.mkDerivation {
 
   dontConfigure = true;
 
+  # The module is universal (arm64 + x86_64): sudo_local loads it into every
+  # sudo, including the x86_64 sudo an Intel (Rosetta) process starts, whose
+  # OpenPAM fails pam_start when a module lacks its slice. The CLI stays native.
   buildPhase = ''
     runHook preBuild
-    $CC -O2 -Wall -Wextra -Werror -bundle -o pam_tid_gate.so pam_tid_gate.c \
+    $CC -O2 -Wall -Wextra -Werror -arch arm64 -arch x86_64 -bundle \
+      -o pam_tid_gate.so pam_tid_gate.c \
       -framework IOKit -framework CoreFoundation
     $CC -O2 -Wall -Wextra -Werror -o pam-tid-gate pam-tid-gate.c \
       -DMODULE_PATH="\"$out/lib/pam/pam_tid_gate.so\""
@@ -53,8 +57,11 @@ stdenv.mkDerivation {
       echo "pam_tid_gate.so must not call libpam" >&2
       exit 1
     fi
-    nm -gU $out/lib/pam/pam_tid_gate.so | grep -q ' _pam_sm_authenticate$'
-    nm -gU $out/lib/pam/pam_tid_gate.so | grep -q ' _pam_tid_gate_explain$'
+    for arch in arm64 x86_64; do
+      lipo $out/lib/pam/pam_tid_gate.so -verify_arch $arch
+      nm -arch $arch -gU $out/lib/pam/pam_tid_gate.so | grep -q ' _pam_sm_authenticate$'
+      nm -arch $arch -gU $out/lib/pam/pam_tid_gate.so | grep -q ' _pam_tid_gate_explain$'
+    done
     runHook postInstallCheck
   '';
 

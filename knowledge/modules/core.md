@@ -12,7 +12,8 @@ sources:
 ---
 
 The always-on darwin system baseline shared by every host: stateVersion,
-primary user, baseline packages (iproute2mac, pstree, glow), touch-ID sudo (pam-reattach), fonts, fish/zsh
+primary user, baseline packages (iproute2mac, pstree, glow), touch-ID sudo (pam-reattach, built universal and linked to no libpam by
+[`overlays/pam-reattach.nix`](../../overlays/pam-reattach.nix): [decision](../decisions/universal-sudo-pam-modules.md)), fonts, fish/zsh
 enables, `nix.enable = false` (Determinate owns nix), and
 `allowUnfree = false` with a per-package `allowUnfreePredicate` list
 ([unfree-default-deny](../decisions/unfree-default-deny.md); first entry `p4v`,

@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- **Creation**: [Build sudo_local's PAM Modules Universal, Linked to No libpam](universal-sudo-pam-modules.md): an x86_64 (Rosetta) `sudo` couldn't load the arm64-only Nix PAM modules, so Lansweeper's agent crash-looped every ~10 s and ReportCrash spent ~0.9 cores on its crashes. `pam_reattach` (overlay) and `pam_tid_gate` are now arm64 + x86_64, and `pam_reattach` binds to sudo's own libpam through `-U`.
+- **Update**: [Gate sudo's Touch ID](sudo-touchid-gate.md) links the new record.
 - **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): one store after the scratch-store test (notes recalled 15/15 when filtered to `dotfiles_notes`); docs as `okf` sections searched on demand; house rules as a recalled note plus a `Stop` hook nudge.
 - **Creation**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): the `dotfiles` store holds only notes from `memory/notes/`, synced from git by the `dotfiles-memory` skill; capture off; the cognee-local fork everywhere; chunk recall filtered to `dotfiles_notes`. Supersedes the capture and dataset parts of [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md).
 

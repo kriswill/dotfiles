@@ -26,6 +26,7 @@
     helium-config = import ../overlays/helium-config.nix;
     noctalia-config = import ../overlays/noctalia-config.nix;
     nrs = import ../overlays/nrs.nix;
+    pam-reattach = import ../overlays/pam-reattach.nix;
     pass-xdg = import ../overlays/pass-xdg.nix;
     slack-leave-devopsinc = import ../overlays/slack-leave-devopsinc.nix;
     iv = import ../overlays/iv.nix;
