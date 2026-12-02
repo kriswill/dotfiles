@@ -1,5 +1,6 @@
-# One-way read-only mirror of committed knowledge/ OKF docs into Cognee's
-# shared `dotfiles` dataset on mini.
+# One-way mirror of the committed knowledge/ OKF docs and docs/ manuals into
+# Cognee's `dotfiles` dataset on mini, as titled section items (node set `okf`)
+# beside the agent notes it never touches.
 #
 # Runs as a user LaunchAgent under k (every 30 min, Background/LowPriorityIO),
 # reading the dedicated `dotfiles-sync` API key from ~/.config/cognee/keys/

@@ -1,21 +1,26 @@
 #!/usr/bin/env bun
 /**
- * Deterministic one-way sync from git HEAD's `knowledge/` OKF bundle into
- * Cognee's shared `dotfiles` dataset.
+ * Deterministic one-way sync of the repo's committed docs (`knowledge/` OKF
+ * bundle and `docs/` manuals) into Cognee's `dotfiles` dataset, as section
+ * items.
  *
- * The dataset is shared: Claude Code sessions in the dotfiles checkout write
- * their session memory into it too (knowledge/modules/dotfiles-cognee.md).
- * So the sync manages only the items it uploaded itself, recognised by the
- * `source: knowledge/<relpath>` external metadata it attaches (or, for an
- * item listed without metadata, by its id in the local state). Everything
- * else is left alone: never deleted, never counted against completeness.
+ * Each doc is split at its `##` headings, and an oversize section is packed
+ * by paragraph, into items of about 1 KB. Each item starts with
+ * `# <doc title> — <heading>` and `source: <path>#<slug>`, so a hit names
+ * its doc; a continuation item also repeats the section's first sentence.
+ * Sections that are dated run logs (see isRunLog) stay out. Measured on 2026-12-02 (knowledge/decisions/dotfiles-agent-memory-notes.md):
+ * sections find the same answers as whole docs at ~30% fewer bytes a lookup.
  *
- * Reads committed Markdown concept docs via `git ls-tree` / `git show` (never
- * the dirty working tree), skips generated `index.md`, `log.md`, `_okflight/`,
- * and `viz.html`, and mirrors changes via:
- *   - DELETE /api/v1/datasets/{dataset_id}/data/{data_id} (removed / modified)
- *   - Batched POST /api/v1/add (grouped by folder for clean node_set tagging)
- *   - Single POST /api/v1/cognify + status poll
+ * The dataset also holds the curated agent notes (`memory/notes/`, node set
+ * `dotfiles_notes`), which the notes sync manages. This sync manages only
+ * items whose metadata `source` starts with `knowledge/` or `docs/`: a
+ * changed doc has all its items forgotten and re-added, a removed doc's
+ * items are forgotten, and anything else in the dataset is never touched.
+ * Items carry node sets `okf` and the doc's folder.
+ *
+ * Reads committed blobs at a ref (`git ls-tree` / `git show`), never the
+ * working tree. Uploads go as parts of one POST /api/v1/remember per batch,
+ * waiting for the dataset to finish processing before the next batch.
  */
 
 import { createHash } from 'node:crypto';
@@ -28,13 +33,15 @@ export const DEFAULT_REPO = join(homedir(), 'src', 'github', 'kriswill', 'dotfil
 export const DEFAULT_KEY_FILE = join(homedir(), '.config', 'cognee', 'keys', 'dotfiles-sync');
 export const DEFAULT_DATASET_ID_FILE = join(homedir(), '.config', 'cognee', 'dotfiles-knowledge.id');
 export const DEFAULT_STATE_FILE = join(homedir(), '.local', 'state', 'okf-cognee-sync', 'state.json');
-export const DEFAULT_INCLUDES = ['patterns', 'playbooks', 'hosts', 'okf-profile.md'] as const;
+export const DEFAULT_ROOTS = ['knowledge', 'docs'] as const;
 
-export const MAX_DOC_BYTES = 128 * 1024;
-const STATUS_POLL_TIMEOUT_MS = 600_000;
-const STATUS_POLL_INTERVAL_MS = 2_000;
-
-/** Page size for the dataset listing (the API's maximum; its default is 100). */
+/** Bumped when the item text or metadata changes, so every doc is re-sent once. */
+export const SECTION_FORMAT = 1;
+export const ITEM_BUDGET = 1400;
+/** Lead of a continuation item: the section's first sentence, capped. */
+const LEAD_MAX = 220;
+export const MAX_DOC_BYTES = 256 * 1024;
+const REFERENCE_WEIGHT = 0.6;
 const LIST_PAGE_SIZE = 1000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SECRET_PATTERNS = [
@@ -43,25 +50,25 @@ const SECRET_PATTERNS = [
 ];
 
 export interface GitDoc {
-  relpath: string; // relative to knowledge/, e.g. "hosts/mini.md"
+  path: string; // repo-relative, e.g. "knowledge/hosts/mini.md" or "docs/helium.md"
   blobSha: string;
-  folder: string;
-  uploadName: string;
+  folder: string; // e.g. "hosts", "decisions", "docs"
 }
 
-export interface RemoteDocInfo {
-  id: string;
-  blobSha: string;
-  name?: string;
+export interface Section {
+  name: string; // upload file name, unique per dataset
+  slug: string;
+  index: number; // 1-based
+  text: string;
 }
 
 export interface SyncState {
   datasetId?: string;
   commit?: string;
-  includes?: string[];
+  roots?: string[];
+  format?: number;
   manifestDigest?: string;
   complete?: boolean;
-  docs?: Record<string, { id: string; blobSha: string }>;
 }
 
 export interface SyncOptions {
@@ -72,43 +79,30 @@ export interface SyncOptions {
   datasetIdFile: string;
   keyFile: string;
   stateFile: string;
-  includes: string[];
+  roots: string[];
   batchSize: number;
-  limit: number;
   dryRun: boolean;
   status: boolean;
   reconcile: boolean;
   allowMissingConfig: boolean;
 }
 
-export function makeGitDoc(relpath: string, blobSha: string): GitDoc {
-  const slash = relpath.indexOf('/');
-  return {
-    relpath,
-    blobSha,
-    folder: slash === -1 ? 'root' : relpath.slice(0, slash),
-    uploadName: relpath.replaceAll('/', '__'),
-  };
-}
-
-export function shouldIncludeDoc(relpath: string, includes: readonly string[]): boolean {
-  if (!relpath.endsWith('.md')) return false;
-  const parts = relpath.split('/');
+export function shouldIncludeDoc(path: string): boolean {
+  if (!path.endsWith('.md')) return false;
+  const parts = path.split('/');
   if (parts.some((p) => p.startsWith('_') || p.startsWith('.'))) return false;
   const base = parts[parts.length - 1];
-  if (base === 'index.md' || base === 'log.md') return false;
-  if (includes.length === 0) return true;
-  return includes.some((raw) => {
-    const inc = raw.trim().replace(/^\/+|\/+$/g, '');
-    return inc.length > 0 && (relpath === inc || relpath.startsWith(`${inc}/`));
-  });
+  return base !== 'index.md' && base !== 'log.md';
+}
+
+export function folderOf(path: string): string {
+  const parts = path.split('/');
+  if (parts[0] === 'docs') return 'docs';
+  return parts.length > 2 ? parts[1] : 'root';
 }
 
 function runGit(repo: string, args: string[]): Uint8Array {
-  const proc = Bun.spawnSync(['git', '-C', repo, ...args], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
+  const proc = Bun.spawnSync(['git', '-C', repo, ...args], { stdout: 'pipe', stderr: 'pipe' });
   if (proc.exitCode !== 0) {
     const err = new TextDecoder().decode(proc.stderr).trim();
     throw new Error(`git ${args.join(' ')} failed (${proc.exitCode}): ${err}`);
@@ -116,136 +110,182 @@ function runGit(repo: string, args: string[]): Uint8Array {
   return proc.stdout;
 }
 
-export function listGitDocs(
-  repo: string,
-  includes: readonly string[],
-  ref = 'HEAD',
-): { commit: string; docs: GitDoc[] } {
+export function listGitDocs(repo: string, roots: readonly string[], ref = 'HEAD'): { commit: string; docs: GitDoc[] } {
   const commit = new TextDecoder().decode(runGit(repo, ['rev-parse', ref])).trim();
-  const raw = new TextDecoder().decode(runGit(repo, ['ls-tree', '-r', '-z', ref, 'knowledge']));
+  const raw = new TextDecoder().decode(runGit(repo, ['ls-tree', '-r', '-z', ref, '--', ...roots]));
   const docs: GitDoc[] = [];
   for (const entry of raw.split('\0')) {
-    if (!entry) continue;
     const tab = entry.indexOf('\t');
     if (tab === -1) continue;
     const meta = entry.slice(0, tab).split(/\s+/);
-    if (meta.length < 3 || meta[1] !== 'blob') continue;
-    const fullPath = entry.slice(tab + 1);
-    if (!fullPath.startsWith('knowledge/')) continue;
-    const relpath = fullPath.slice('knowledge/'.length);
-    if (shouldIncludeDoc(relpath, includes)) {
-      docs.push(makeGitDoc(relpath, meta[2]));
-    }
+    const path = entry.slice(tab + 1);
+    if (meta[1] === 'blob' && shouldIncludeDoc(path)) docs.push({ path, blobSha: meta[2], folder: folderOf(path) });
   }
-  docs.sort((a, b) => a.relpath.localeCompare(b.relpath));
+  docs.sort((a, b) => a.path.localeCompare(b.path));
   return { commit, docs };
 }
 
 export function readGitBlob(repo: string, doc: GitDoc, ref = 'HEAD'): string {
-  return new TextDecoder().decode(runGit(repo, ['show', `${ref}:knowledge/${doc.relpath}`]));
+  return new TextDecoder().decode(runGit(repo, ['show', `${ref}:${doc.path}`]));
 }
 
-export function formatUploadDocument(doc: GitDoc, body: string): Uint8Array {
-  const text = `Source: knowledge/${doc.relpath}\n\n${body.trimStart()}`;
-  const encoded = new TextEncoder().encode(text);
-  if (encoded.byteLength > MAX_DOC_BYTES) {
-    throw new Error(`knowledge/${doc.relpath} exceeds ${MAX_DOC_BYTES} bytes (${encoded.byteLength} bytes)`);
-  }
-  for (const pattern of SECRET_PATTERNS) {
-    if (pattern.test(text)) {
-      throw new Error(`Refused to upload knowledge/${doc.relpath}: matched secret/key pattern`);
+const bytes = (s: string) => Buffer.byteLength(s);
+const slugify = (h: string) => h.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+
+/** Pack paragraphs into pieces under the budget; a paragraph over it is split at sentence ends. */
+export function pack(body: string, budget: number): string[] {
+  const blocks: string[] = [];
+  for (const b of body.split(/\n{2,}/)) {
+    if (bytes(b) <= budget) {
+      blocks.push(b);
+      continue;
     }
+    let cur = '';
+    for (const s of b.split(/(?<=[.;:])\s+(?=[A-Z`*(\-])/)) {
+      if (cur && bytes(cur) + bytes(s) + 1 > budget) {
+        blocks.push(cur);
+        cur = '';
+      }
+      cur = cur ? `${cur} ${s}` : s;
+    }
+    if (cur) blocks.push(cur);
   }
-  return encoded;
-}
-
-export function manifestDigest(docs: readonly GitDoc[], includes: readonly string[]): string {
-  const h = createHash('sha256');
-  h.update(JSON.stringify([...includes].sort()));
-  for (const doc of docs) {
-    h.update(`\n${doc.relpath}:${doc.blobSha}`);
+  const out: string[] = [];
+  let cur = '';
+  for (const b of blocks) {
+    if (cur && bytes(cur) + bytes(b) + 2 > budget) {
+      out.push(cur);
+      cur = '';
+    }
+    cur = cur ? `${cur}\n\n${b}` : b;
   }
-  return h.digest('hex');
+  if (cur.trim()) out.push(cur);
+  return out;
 }
 
 /**
- * Index the dataset items this sync owns by relpath. An item is ours when it
- * carries the metadata addBatch attaches (`source: knowledge/<relpath>`), or
- * when its id is one the local state recorded (an item listed without that
- * metadata).
- * Items written by anyone else (the dotfiles Claude Code sessions) are skipped.
+ * A dated run log rather than reference: a heading naming a build generation,
+ * a measurement, or a date with a cold boot, reboot, SSH, checkpoint or
+ * baseline (the boot investigations in docs/shell-startup-performance.md).
  */
-export function indexServerData(
-  items: unknown[],
-  knownIds: ReadonlySet<string> = new Set(),
-): Record<string, RemoteDocInfo> {
-  const indexed: Record<string, RemoteDocInfo> = {};
-  for (const raw of items) {
-    if (!raw || typeof raw !== 'object') continue;
-    const item = raw as Record<string, unknown>;
-    const id = String(item.id ?? '').trim();
-    if (!id) continue;
-    const extMeta = (item.externalMetadata ?? item.external_metadata) as Record<string, unknown> | undefined;
-    let relpath = extMeta && typeof extMeta === 'object' ? String(extMeta.relpath ?? '').trim() : '';
-    const blobSha = extMeta && typeof extMeta === 'object' ? String(extMeta.git_blob_sha ?? '').trim() : '';
-    const source = extMeta && typeof extMeta === 'object' ? String(extMeta.source ?? '').trim() : '';
-    const ours = knownIds.has(id) || (relpath !== '' && source === `knowledge/${relpath}`);
-    if (!ours) continue;
-    if (!relpath) {
-      let name = String(item.name ?? '').trim();
-      const ext = String(item.extension ?? '').trim().replace(/^\./, '');
-      if (name) {
-        if (ext && !name.endsWith(`.${ext}`)) name = `${name}.${ext}`;
-        relpath = name.replaceAll('__', '/');
-      }
+export function isRunLog(heading: string): boolean {
+  return (
+    /\bgeneration \d+\b/i.test(heading) ||
+    /\bmeasurement\b/i.test(heading) ||
+    (/\b20\d\d-\d\d-\d\d\b/.test(heading) && /\b(cold boot|reboot|ssh|checkpoint|baseline)\b/i.test(heading))
+  );
+}
+
+/** The first sentence of the section's first prose paragraph, for continuation items; '' if none fits. */
+export function leadSentence(text: string): string {
+  const para = text.split(/\n{2,}/).find((p) => /^[A-Za-z(*_]/.test(p) && !/^[-*] /.test(p));
+  if (!para) return '';
+  const first = para.replace(/\s*\n\s*/g, ' ').match(/^.*?[.!?](?=\s|$)/)?.[0] ?? '';
+  return first && bytes(first) <= LEAD_MAX ? `${first} …\n\n` : '';
+}
+
+/** Split a doc into titled section items (frontmatter description leads the first one). */
+export function splitDoc(path: string, raw: string): Section[] {
+  const fm = raw.match(/^---\n([\s\S]*?)\n---\n/);
+  const body = fm ? raw.slice(fm[0].length) : raw;
+  const title = fm?.[1].match(/^title:\s*'?(.*?)'?$/m)?.[1] ?? body.match(/^# (.+)$/m)?.[1] ?? path;
+  const desc =
+    fm?.[1]
+      .match(/^description:\s*'?([\s\S]*?)'?\n[a-z_]+:/m)?.[1]
+      ?.replace(/''/g, "'")
+      .replace(/\s*\n\s*/g, ' ') ?? '';
+  const flat = path.replace(/\.md$/, '').replaceAll('/', '__');
+  const out: Section[] = [];
+  const parts = body.replace(/^# .+\n/, '').split(/^(?=## )/m);
+  for (const [i, part] of parts.entries()) {
+    const head = part.startsWith('## ') ? part.match(/^## (.+)$/m)![1] : 'Overview';
+    if (isRunLog(head)) continue;
+    let text = part.replace(/^## .+\n/, '').trim();
+    if (i === 0 && desc) text = `${desc}\n\n${text}`.trim();
+    if (!text) continue;
+    const slug = slugify(head);
+    const header = (suffix: string) => `# ${title} — ${head}${suffix}\nsource: ${path}#${slug}\n\n`;
+    const lead = leadSentence(text);
+    let pieces = pack(text, ITEM_BUDGET - bytes(header(' (99/99)')));
+    if (pieces.length > 1 && lead) {
+      pieces = pack(text, ITEM_BUDGET - bytes(header(' (99/99)')) - bytes(lead)).map((p, j) => (j === 0 ? p : lead + p));
     }
-    if (relpath) {
-      indexed[relpath] = { id, blobSha, name: typeof item.name === 'string' ? item.name : undefined };
+    for (const [j, p] of pieces.entries()) {
+      const index = out.length + 1;
+      out.push({
+        name: `${flat}--${String(index).padStart(3, '0')}.md`,
+        slug,
+        index,
+        text: `${header(pieces.length > 1 ? ` (${j + 1}/${pieces.length})` : '')}${p}\n`,
+      });
     }
   }
-  return indexed;
+  return out;
+}
+
+export function checkDoc(doc: GitDoc, raw: string): void {
+  if (bytes(raw) > MAX_DOC_BYTES) throw new Error(`${doc.path} exceeds ${MAX_DOC_BYTES} bytes`);
+  for (const pattern of SECRET_PATTERNS) {
+    if (pattern.test(raw)) throw new Error(`Refused to upload ${doc.path}: matched a secret/key pattern`);
+  }
+}
+
+export function manifestDigest(docs: readonly GitDoc[], roots: readonly string[]): string {
+  const h = createHash('sha256');
+  h.update(`format=${SECTION_FORMAT};roots=${[...roots].sort().join(',')}`);
+  for (const doc of docs) h.update(`\n${doc.path}:${doc.blobSha}`);
+  return h.digest('hex');
+}
+
+export interface RemoteDoc {
+  ids: string[];
+  blobSha: string; // '' when the items disagree or predate section metadata
+  current: boolean; // every item is a section of SECTION_FORMAT with one blob sha
+}
+
+/** Group the items this sync owns (source under knowledge/ or docs/) by doc path. */
+export function indexServerData(items: unknown[], roots: readonly string[]): Record<string, RemoteDoc> {
+  const byPath: Record<string, { ids: string[]; shas: Set<string>; current: boolean }> = {};
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, any>;
+    const meta = (item.externalMetadata ?? item.external_metadata ?? {}) as Record<string, unknown>;
+    const source = String(meta.source ?? '');
+    const path = String(meta.path ?? source.split('#')[0]);
+    if (!roots.some((r) => path.startsWith(`${r}/`))) continue;
+    const g = (byPath[path] ??= { ids: [], shas: new Set(), current: true });
+    g.ids.push(String(item.id));
+    g.shas.add(String(meta.git_blob_sha ?? ''));
+    if (meta.format !== SECTION_FORMAT) g.current = false;
+  }
+  const out: Record<string, RemoteDoc> = {};
+  for (const [path, g] of Object.entries(byPath)) {
+    const sha = g.shas.size === 1 ? [...g.shas][0] : '';
+    out[path] = { ids: g.ids, blobSha: sha, current: g.current && sha !== '' };
+  }
+  return out;
 }
 
 export function planSync(
   docs: readonly GitDoc[],
-  remote: Record<string, RemoteDocInfo>,
-  localDocs: Record<string, { id: string; blobSha: string }>,
-): {
-  adds: GitDoc[];
-  updates: Array<{ doc: GitDoc; oldId: string }>;
-  deletes: Array<{ relpath: string; id: string }>;
-  unchanged: number;
-} {
-  const desired = new Set(docs.map((d) => d.relpath));
-  const adds: GitDoc[] = [];
-  const updates: Array<{ doc: GitDoc; oldId: string }> = [];
-  const deletes: Array<{ relpath: string; id: string }> = [];
+  remote: Record<string, RemoteDoc>,
+  sectionCount: (doc: GitDoc) => number,
+): { upload: GitDoc[]; forget: Array<{ path: string; ids: string[] }>; unchanged: number } {
+  const desired = new Map(docs.map((d) => [d.path, d]));
+  const upload: GitDoc[] = [];
+  const forget: Array<{ path: string; ids: string[] }> = [];
   let unchanged = 0;
-
-  for (const relpath of Object.keys(remote).sort()) {
-    if (!desired.has(relpath)) {
-      deletes.push({ relpath, id: remote[relpath].id });
-    }
+  for (const [path, r] of Object.entries(remote).sort()) {
+    const doc = desired.get(path);
+    if (!doc) forget.push({ path, ids: r.ids });
+    else if (!r.current || r.blobSha !== doc.blobSha || r.ids.length !== sectionCount(doc)) forget.push({ path, ids: r.ids });
   }
-
+  const stale = new Set(forget.map((f) => f.path));
   for (const doc of docs) {
-    const rInfo = remote[doc.relpath];
-    if (!rInfo) {
-      adds.push(doc);
-      continue;
-    }
-    let remoteSha = rInfo.blobSha;
-    const local = localDocs[doc.relpath];
-    if (!remoteSha && local && local.id === rInfo.id) {
-      remoteSha = local.blobSha;
-    }
-    if (remoteSha === doc.blobSha) {
-      unchanged += 1;
-    } else {
-      updates.push({ doc, oldId: rInfo.id });
-    }
+    if (!remote[doc.path] || stale.has(doc.path)) upload.push(doc);
+    else unchanged += 1;
   }
-  return { adds, updates, deletes, unchanged };
+  return { upload, forget, unchanged };
 }
 
 async function readErrorDetail(resp: Response): Promise<string> {
@@ -254,9 +294,7 @@ async function readErrorDetail(resp: Response): Promise<string> {
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     for (const key of ['detail', 'message', 'error']) {
-      if (typeof parsed[key] === 'string' && parsed[key].trim()) {
-        return parsed[key].trim().slice(0, 300);
-      }
+      if (typeof parsed[key] === 'string' && (parsed[key] as string).trim()) return (parsed[key] as string).trim().slice(0, 300);
     }
   } catch {
     // plain text body
@@ -267,17 +305,19 @@ async function readErrorDetail(resp: Response): Promise<string> {
 export class CogneeClient {
   readonly baseUrl: string;
   readonly apiKey: string;
+  readonly pollMs: number;
 
-  constructor(baseUrl: string, apiKey: string) {
+  constructor(baseUrl: string, apiKey: string, pollMs = Number(process.env.OKF_SYNC_POLL_MS ?? 10_000)) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
     this.apiKey = apiKey;
+    this.pollMs = pollMs;
   }
 
   private async requestJson(
     method: string,
     path: string,
     init: { body?: BodyInit; headers?: Record<string, string>; timeoutMs?: number } = {},
-  ): Promise<unknown> {
+  ): Promise<any> {
     const resp = await fetch(`${this.baseUrl}${path}`, {
       method,
       headers: { 'X-Api-Key': this.apiKey, ...(init.headers ?? {}) },
@@ -297,10 +337,7 @@ export class CogneeClient {
     for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
       let res: unknown;
       try {
-        res = await this.requestJson(
-          'GET',
-          `/api/v1/datasets/${encodeURIComponent(datasetId)}/data?limit=${LIST_PAGE_SIZE}&offset=${offset}`,
-        );
+        res = await this.requestJson('GET', `/api/v1/datasets/${encodeURIComponent(datasetId)}/data?limit=${LIST_PAGE_SIZE}&offset=${offset}`);
       } catch (err) {
         if (err instanceof Error && err.message.includes('HTTP 404')) return all;
         throw err;
@@ -311,84 +348,65 @@ export class CogneeClient {
     }
   }
 
-  async deleteData(datasetId: string, dataId: string): Promise<void> {
-    await this.requestJson(
-      'DELETE',
-      `/api/v1/datasets/${encodeURIComponent(datasetId)}/data/${encodeURIComponent(dataId)}`,
-      { timeoutMs: 60_000 },
-    );
+  async forget(datasetId: string, dataId: string): Promise<void> {
+    const r = await this.requestJson('POST', '/api/v1/forget', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ datasetId, dataId }),
+      timeoutMs: 300_000,
+    });
+    if (r?.status !== 'success') throw new Error(`forget ${dataId}: ${JSON.stringify(r).slice(0, 200)}`);
   }
 
-  async addBatch(
+  /** One remember request carrying every item as its own part. */
+  async remember(
     datasetId: string,
-    folder: string,
-    items: Array<{ doc: GitDoc; payload: Uint8Array; commitSha: string }>,
+    items: Array<{ doc: GitDoc; section: Section; total: number; title: string; commit: string }>,
   ): Promise<unknown> {
     const form = new FormData();
     form.append('datasetId', datasetId);
-    form.append('run_in_background', 'false');
-    form.append('labels', JSON.stringify(items.map(() => folder)));
+    form.append('run_in_background', 'true');
+    form.append('node_set', 'okf');
     form.append(
       'external_metadata',
       JSON.stringify(
-        items.map(({ doc, commitSha }) => ({
-          relpath: doc.relpath,
-          folder: doc.folder,
+        items.map(({ doc, section, total, commit }) => ({
+          source: `${doc.path}#${section.slug}`,
+          path: doc.path,
+          section: section.index,
+          sections: total,
+          format: SECTION_FORMAT,
           git_blob_sha: doc.blobSha,
-          git_commit: commitSha,
-          source: `knowledge/${doc.relpath}`,
+          git_commit: commit,
+          importance_weight: REFERENCE_WEIGHT,
+          node_set: [doc.folder],
         })),
       ),
     );
-    form.append('node_set', 'okf');
-    form.append('node_set', folder);
-    for (const { doc, payload } of items) {
-      form.append('data', new Blob([payload], { type: 'text/markdown; charset=utf-8' }), doc.uploadName);
+    for (const { section } of items) {
+      form.append('data', new Blob([section.text], { type: 'text/markdown; charset=utf-8' }), section.name);
     }
-    return this.requestJson('POST', '/api/v1/add', { body: form, timeoutMs: 120_000 });
+    return this.requestJson('POST', '/api/v1/remember', { body: form, timeoutMs: 300_000 });
   }
 
-  async cognify(datasetId: string, dataPerBatch = 5): Promise<unknown> {
-    return this.requestJson('POST', '/api/v1/cognify', {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        datasetIds: [datasetId],
-        runInBackground: true,
-        dataPerBatch,
-      }),
-      timeoutMs: 120_000,
-    });
-  }
-
-  async pollCognify(
-    datasetId: string,
-    timeoutMs = STATUS_POLL_TIMEOUT_MS,
-    intervalMs = STATUS_POLL_INTERVAL_MS,
-  ): Promise<'completed' | 'errored' | 'running'> {
-    const path = `/api/v1/datasets/status?dataset=${encodeURIComponent(datasetId)}&pipeline=cognify_pipeline`;
-    const deadline = Date.now() + Math.max(0, timeoutMs);
-    while (true) {
+  /** Wait for processing to finish: COMPLETED on two polls in a row, after a first pause. */
+  async waitProcessed(datasetId: string, timeoutMs = 3_600_000): Promise<'completed' | 'errored' | 'running'> {
+    const deadline = Date.now() + timeoutMs;
+    let done = 0;
+    await Bun.sleep(this.pollMs * 1.5);
+    while (Date.now() < deadline) {
       let status = '';
       try {
-        const parsed = (await this.requestJson('GET', path, { timeoutMs: 15_000 })) as Record<string, unknown> | null;
-        if (parsed && typeof parsed === 'object') {
-          let val: unknown = parsed[datasetId];
-          if (val === undefined && Object.keys(parsed).length === 1) {
-            val = Object.values(parsed)[0];
-          }
-          if (val && typeof val === 'object') {
-            val = (val as Record<string, unknown>).cognify_pipeline;
-          }
-          status = String(val ?? '').toUpperCase();
-        }
+        const parsed = await this.requestJson('GET', `/api/v1/datasets/status?dataset=${encodeURIComponent(datasetId)}`, { timeoutMs: 15_000 });
+        status = String(parsed?.[datasetId] ?? '').toUpperCase();
       } catch {
-        // retry until deadline
+        // retry until the deadline
       }
-      if (status.endsWith('COMPLETED')) return 'completed';
-      if (status.endsWith('ERRORED') || status.endsWith('FAILED')) return 'errored';
-      if (Date.now() >= deadline) return 'running';
-      await Bun.sleep(intervalMs);
+      if (status.includes('ERRORED') || status.includes('FAILED')) return 'errored';
+      done = status.endsWith('COMPLETED') ? done + 1 : 0;
+      if (done >= 2) return 'completed';
+      await Bun.sleep(this.pollMs);
     }
+    return 'running';
   }
 }
 
@@ -414,6 +432,13 @@ function expandHome(p: string): string {
   return p.startsWith('~/') ? join(homedir(), p.slice(2)) : p;
 }
 
+/** A bare key file (mini's dotfiles-sync key) or an env file with a COGNEE_API_KEY= line. */
+export function readKey(path: string): string {
+  const text = readFileSync(path, 'utf8');
+  const line = text.split('\n').find((l) => l.startsWith('COGNEE_API_KEY='));
+  return (line ? line.slice('COGNEE_API_KEY='.length) : text).trim().replace(/^"|"$/g, '');
+}
+
 export function parseArgs(argv: string[]): SyncOptions {
   const opts: SyncOptions = {
     repo: process.env.OKF_SYNC_REPO ?? DEFAULT_REPO,
@@ -423,15 +448,13 @@ export function parseArgs(argv: string[]): SyncOptions {
     datasetIdFile: process.env.COGNEE_DATASET_ID_FILE ?? DEFAULT_DATASET_ID_FILE,
     keyFile: process.env.COGNEE_API_KEY_FILE ?? DEFAULT_KEY_FILE,
     stateFile: process.env.OKF_SYNC_STATE_FILE ?? DEFAULT_STATE_FILE,
-    includes: [...DEFAULT_INCLUDES],
-    batchSize: 10,
-    limit: 0,
+    roots: [...DEFAULT_ROOTS],
+    batchSize: 150,
     dryRun: false,
     status: false,
     reconcile: false,
     allowMissingConfig: false,
   };
-
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const next = () => {
@@ -447,26 +470,16 @@ export function parseArgs(argv: string[]): SyncOptions {
       case '--dataset-id-file': opts.datasetIdFile = next(); break;
       case '--key-file': opts.keyFile = next(); break;
       case '--state-file': opts.stateFile = next(); break;
+      case '--root': opts.roots = next().split(',').map((r) => r.trim().replace(/\/+$/, '')).filter(Boolean); break;
       case '--batch-size': opts.batchSize = Number.parseInt(next(), 10); break;
-      case '--limit': opts.limit = Number.parseInt(next(), 10); break;
       case '--dry-run': opts.dryRun = true; break;
       case '--status': opts.status = true; break;
       case '--reconcile': opts.reconcile = true; break;
       case '--allow-missing-config': opts.allowMissingConfig = true; break;
-      case '--include': {
-        const vals: string[] = [];
-        while (i + 1 < argv.length && !argv[i + 1].startsWith('--')) {
-          i += 1;
-          vals.push(argv[i]);
-        }
-        opts.includes = vals;
-        break;
-      }
-      case '--all': opts.includes = []; break;
       case '-h':
       case '--help':
         console.log(
-          'Usage: okf-cognee-sync [--repo DIR] [--base-url URL] [--dataset-id UUID] [--dataset-id-file PATH] [--key-file PATH] [--state-file PATH] [--include PATH... | --all] [--batch-size N] [--limit N] [--dry-run] [--status] [--reconcile] [--allow-missing-config]',
+          'Usage: okf-cognee-sync [--repo DIR] [--ref REF] [--base-url URL] [--dataset-id UUID] [--dataset-id-file PATH] [--key-file PATH] [--state-file PATH] [--root knowledge,docs] [--batch-size N] [--dry-run] [--status] [--reconcile] [--allow-missing-config]',
         );
         process.exit(0);
       default:
@@ -483,9 +496,7 @@ export async function runSync(opts: SyncOptions): Promise<number> {
   const idFile = expandHome(opts.datasetIdFile);
 
   let datasetId = opts.datasetId.trim();
-  if (!datasetId && idFile && existsSync(idFile)) {
-    datasetId = readFileSync(idFile, 'utf8').trim();
-  }
+  if (!datasetId && idFile && existsSync(idFile)) datasetId = readFileSync(idFile, 'utf8').trim();
   if (!datasetId) {
     if (opts.allowMissingConfig) {
       console.error('okf-cognee-sync: dataset_id not configured; skipping.');
@@ -494,10 +505,7 @@ export async function runSync(opts: SyncOptions): Promise<number> {
     console.error('okf-cognee-sync: --dataset-id (or COGNEE_DATASET_ID) is required.');
     return 2;
   }
-  if (!UUID_RE.test(datasetId)) {
-    throw new Error(`Invalid dataset UUID: ${JSON.stringify(datasetId)}`);
-  }
-
+  if (!UUID_RE.test(datasetId)) throw new Error(`Invalid dataset UUID: ${JSON.stringify(datasetId)}`);
   if (!existsSync(keyPath)) {
     if (opts.allowMissingConfig) {
       console.error(`okf-cognee-sync: key file ${keyPath} absent; skipping.`);
@@ -506,157 +514,83 @@ export async function runSync(opts: SyncOptions): Promise<number> {
     console.error(`okf-cognee-sync: key file not found: ${keyPath}`);
     return 2;
   }
-  const apiKey = readFileSync(keyPath, 'utf8').trim();
+  const apiKey = readKey(keyPath);
   if (!apiKey) {
     console.error(`okf-cognee-sync: key file is empty: ${keyPath}`);
     return 2;
   }
 
-  const { commit, docs } = listGitDocs(repo, opts.includes, opts.ref);
-  const digest = manifestDigest(docs, opts.includes);
+  const { commit, docs } = listGitDocs(repo, opts.roots, opts.ref);
+  const digest = manifestDigest(docs, opts.roots);
   const state = loadState(statePath);
-
-  if (
-    !opts.dryRun &&
-    !opts.status &&
-    !opts.reconcile &&
-    state.datasetId === datasetId &&
-    state.manifestDigest === digest &&
-    state.complete === true
-  ) {
+  if (!opts.dryRun && !opts.status && !opts.reconcile && state.datasetId === datasetId && state.manifestDigest === digest && state.complete === true) {
     console.log(`okf-cognee-sync: up to date (${docs.length} docs @ ${commit.slice(0, 8)})`);
     return 0;
   }
 
-  const client = new CogneeClient(opts.baseUrl, apiKey);
-  const localDocs = state.docs ?? {};
-  const knownIds = new Set(Object.values(localDocs).map((d) => d.id));
-  const listed = await client.listDatasetData(datasetId);
-  const remote = indexServerData(listed, knownIds);
-  const { adds, updates, deletes, unchanged } = planSync(docs, remote, localDocs);
+  // Split every doc once; the plan compares section counts as well as blob shas.
+  const split = new Map<string, { title: string; sections: Section[] }>();
+  for (const doc of docs) {
+    const raw = readGitBlob(repo, doc, opts.ref);
+    checkDoc(doc, raw);
+    const sections = splitDoc(doc.path, raw);
+    split.set(doc.path, { title: sections[0]?.text.match(/^# (.+?) — /)?.[1] ?? doc.path, sections });
+  }
 
-  const summary = `commit=${commit.slice(0, 8)} desired=${docs.length} remote=${Object.keys(remote).length} foreign=${listed.length - Object.keys(remote).length} add=${adds.length} update=${updates.length} delete=${deletes.length} unchanged=${unchanged}`;
+  const client = new CogneeClient(opts.baseUrl, apiKey);
+  const listed = await client.listDatasetData(datasetId);
+  const remote = indexServerData(listed, opts.roots);
+  const { upload, forget, unchanged } = planSync(docs, remote, (d) => split.get(d.path)!.sections.length);
+  const ownItems = Object.values(remote).reduce((n, r) => n + r.ids.length, 0);
+  const uploadItems = upload.reduce((n, d) => n + split.get(d.path)!.sections.length, 0);
+  const forgetItems = forget.reduce((n, f) => n + f.ids.length, 0);
+  const summary = `commit=${commit.slice(0, 8)} docs=${docs.length} items_owned=${ownItems} foreign=${listed.length - ownItems} upload_docs=${upload.length} (${uploadItems} items) forget_docs=${forget.length} (${forgetItems} items) unchanged=${unchanged}`;
+
   if (opts.status || opts.dryRun) {
     console.log(`okf-cognee-sync: ${summary}`);
     if (opts.dryRun) {
-      for (const d of deletes) console.log(`  - delete ${d.relpath}`);
-      for (const u of updates) console.log(`  ~ update ${u.doc.relpath}`);
-      for (const a of adds) console.log(`  + add    ${a.relpath}`);
+      for (const f of forget) console.log(`  - forget ${f.path} (${f.ids.length} items)`);
+      for (const d of upload) console.log(`  + upload ${d.path} (${split.get(d.path)!.sections.length} items)`);
     }
-    return opts.status && (adds.length || updates.length || deletes.length) ? 1 : 0;
+    return opts.status && (upload.length || forget.length) ? 1 : 0;
   }
 
-  if (adds.length === 0 && updates.length === 0 && deletes.length === 0) {
-    const synced: Record<string, { id: string; blobSha: string }> = {};
-    for (const doc of docs) {
-      if (remote[doc.relpath]) synced[doc.relpath] = { id: remote[doc.relpath].id, blobSha: doc.blobSha };
+  for (const f of forget) {
+    console.log(`okf-cognee-sync: forgetting ${f.path} (${f.ids.length} items)`);
+    for (const id of f.ids) {
+      await client.forget(datasetId, id);
+      await Bun.sleep(Math.min(1000, client.pollMs / 10));
     }
-    saveState(statePath, {
-      datasetId,
-      commit,
-      includes: opts.includes,
-      manifestDigest: digest,
-      complete: true,
-      docs: synced,
-    });
-    console.log(`okf-cognee-sync: already in sync (${summary})`);
-    return 0;
   }
 
-  let plannedDeletes = deletes;
-  let plannedUpdates = updates;
-  let plannedAdds = adds;
-  let truncated = false;
-  if (opts.limit > 0) {
-    let rem = opts.limit;
-    plannedDeletes = deletes.slice(0, rem);
-    rem -= plannedDeletes.length;
-    plannedUpdates = updates.slice(0, rem);
-    rem -= plannedUpdates.length;
-    plannedAdds = adds.slice(0, rem);
-    truncated =
-      plannedDeletes.length < deletes.length ||
-      plannedUpdates.length < updates.length ||
-      plannedAdds.length < adds.length;
-  }
-
-  for (const d of plannedDeletes) {
-    console.log(`okf-cognee-sync: deleting ${d.relpath} (${d.id})`);
-    await client.deleteData(datasetId, d.id);
-  }
-  for (const u of plannedUpdates) {
-    console.log(`okf-cognee-sync: replacing ${u.doc.relpath} (deleting ${u.oldId})`);
-    await client.deleteData(datasetId, u.oldId);
-  }
-
-  const toUpload = [...plannedUpdates.map((u) => u.doc), ...plannedAdds];
-  if (toUpload.length > 0) {
-    const byFolder = new Map<string, GitDoc[]>();
-    for (const doc of toUpload) {
-      const list = byFolder.get(doc.folder) ?? [];
-      list.push(doc);
-      byFolder.set(doc.folder, list);
-    }
-    const batchSize = Math.max(1, opts.batchSize);
-    for (const folder of [...byFolder.keys()].sort()) {
-      const folderDocs = byFolder.get(folder)!;
-      for (let i = 0; i < folderDocs.length; i += batchSize) {
-        const chunk = folderDocs.slice(i, i + batchSize);
-        const prepared = chunk.map((doc) => ({
-          doc,
-          payload: formatUploadDocument(doc, readGitBlob(repo, doc, opts.ref)),
-          commitSha: commit,
-        }));
-        console.log(`okf-cognee-sync: uploading ${prepared.length} doc(s) [folder=${folder}]`);
-        await client.addBatch(datasetId, folder, prepared);
-      }
-    }
-
-    console.log('okf-cognee-sync: running cognify...');
-    await client.cognify(datasetId, Math.max(1, Math.min(opts.batchSize, 5)));
-    const outcome = await client.pollCognify(datasetId);
-    console.log(`okf-cognee-sync: cognify status=${outcome}`);
-    if (outcome !== 'completed') return 1;
-  }
-
-  const refreshed = indexServerData(await client.listDatasetData(datasetId), knownIds);
-  const uploadedSet = new Set(toUpload.map((d) => d.relpath));
-  const syncedDocs: Record<string, { id: string; blobSha: string }> = {};
-  for (const doc of docs) {
-    const r = refreshed[doc.relpath];
-    if (!r) continue;
-    const shaMatches =
-      r.blobSha === doc.blobSha ||
-      (!r.blobSha && uploadedSet.has(doc.relpath)) ||
-      (!r.blobSha && localDocs[doc.relpath]?.id === r.id && localDocs[doc.relpath]?.blobSha === doc.blobSha);
-    if (shaMatches) syncedDocs[doc.relpath] = { id: r.id, blobSha: doc.blobSha };
-  }
-  const desiredPaths = new Set(docs.map((d) => d.relpath));
-  const remoteKeys = Object.keys(refreshed);
-  const complete =
-    !truncated &&
-    Object.keys(syncedDocs).length === docs.length &&
-    remoteKeys.length === desiredPaths.size &&
-    remoteKeys.every((k) => desiredPaths.has(k));
-
-  saveState(statePath, {
-    datasetId,
-    commit,
-    includes: opts.includes,
-    manifestDigest: complete ? digest : '',
-    complete,
-    docs: syncedDocs,
+  const queue = upload.flatMap((doc) => {
+    const { title, sections } = split.get(doc.path)!;
+    return sections.map((section) => ({ doc, section, total: sections.length, title, commit }));
   });
-  console.log(
-    `okf-cognee-sync: done (uploaded=${toUpload.length} deleted=${plannedDeletes.length} complete=${complete})`,
-  );
-  return 0;
+  const batchSize = Math.max(1, opts.batchSize);
+  for (let i = 0; i < queue.length; i += batchSize) {
+    const batch = queue.slice(i, i + batchSize);
+    console.log(`okf-cognee-sync: remembering items ${i + 1}-${i + batch.length} of ${queue.length}`);
+    await client.remember(datasetId, batch);
+    const outcome = await client.waitProcessed(datasetId);
+    console.log(`okf-cognee-sync: processing ${outcome}`);
+    if (outcome !== 'completed') {
+      saveState(statePath, { datasetId, commit, roots: opts.roots, format: SECTION_FORMAT, manifestDigest: '', complete: false });
+      return 1;
+    }
+  }
+
+  const after = indexServerData(await client.listDatasetData(datasetId), opts.roots);
+  const check = planSync(docs, after, (d) => split.get(d.path)!.sections.length);
+  const complete = check.upload.length === 0 && check.forget.length === 0;
+  saveState(statePath, { datasetId, commit, roots: opts.roots, format: SECTION_FORMAT, manifestDigest: complete ? digest : '', complete });
+  console.log(`okf-cognee-sync: done (uploaded ${uploadItems} items from ${upload.length} docs, forgot ${forgetItems} items, complete=${complete})`);
+  return complete ? 0 : 1;
 }
 
 if (import.meta.main) {
   try {
-    const code = await runSync(parseArgs(process.argv.slice(2)));
-    process.exit(code);
+    process.exit(await runSync(parseArgs(process.argv.slice(2))));
   } catch (err) {
     console.error(`okf-cognee-sync: error: ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);

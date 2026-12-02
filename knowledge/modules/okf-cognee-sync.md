@@ -1,19 +1,22 @@
 ---
 type: Darwin Module
 title: OKF Cognee Sync
-description: 'One-way mirror of committed knowledge/ OKF docs into Cognee''s shared `dotfiles` dataset on mini, run every 30 minutes by a user LaunchAgent under k; it manages only the items it uploaded.'
+description: 'One-way mirror of the committed knowledge/ OKF docs and docs/ manuals into Cognee''s `dotfiles` dataset on mini, as titled section items beside the agent notes, run every 30 minutes by a user LaunchAgent under k; it manages only its own items.'
 resource: modules/hosts/mini/okf-cognee-sync.nix
 tags: [darwin-module, host-specific, cognee, okf]
-generated: { by: okflight/0.5.0, at: 2026-11-27T17:35:33-08:00 }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T14:20:00-08:00 }
 ---
 
-Mirrors this bundle into [Cognee on mini](mini-cognee.md) so fleet agents
-can search it semantically. The mirror only goes one way: git stays the
+Mirrors this bundle and the `docs/` manuals into [Cognee on mini](mini-cognee.md)
+so agents can look them up semantically. The mirror only goes one way: git stays the
 source of truth, and fleet agents get read-only grants on the dataset. The
 [decision record](../decisions/okf-cognee-read-only-mirror.md) explains why,
-and lists the ACLs and recall checks verified on 2026-11-27. Since
-2026-11-29 one other principal writes here too: Claude Code sessions in
-this checkout ([Dotfiles Cognee](dotfiles-cognee.md)).
+and lists the ACLs and recall checks verified on 2026-11-27. The same
+dataset holds the agent notes from `memory/notes/` (node set
+`dotfiles_notes`), which sessions in this checkout load
+([Curate the Dotfiles Agent Memory as Notes in
+Git](../decisions/dotfiles-agent-memory-notes.md)); per-prompt recall reads
+only those, and doc lookups filter to `okf`.
 
 The module installs the `okf-cognee-sync` CLI (`okf-cognee-sync.ts` on bun)
 in `k`'s packages and runs it from `launchd.user.agents.okf-cognee-sync`
@@ -25,27 +28,38 @@ failure every half hour.
 ## What a run does
 
 - Reads committed blobs from the checkout at
-  `~/src/github/kriswill/dotfiles` (`git ls-tree` / `git show` on `HEAD`).
-  It never sees the working tree, so unstaged edits sync only after a commit.
-- Skips `index.md`, `log.md`, `_okflight/`, non-Markdown files and
-  `viz.html`. Each upload starts with `Source: knowledge/<relpath>`, and a doc
-  is refused if it matches a secret pattern or is over 128 KiB.
-- Hashes the selected paths and their blob SHAs. If that digest matches the
-  state file and the last run finished, it exits without any HTTP calls.
-- Otherwise it lists the dataset (paged, 1000 at a time) and compares by
-  `git_blob_sha` metadata. It deletes changed and removed docs, uploads new
-  and changed ones in folder-grouped batches, then calls `/api/v1/cognify`
-  once.
-- It manages only its own items: those carrying the
-  `source: knowledge/<relpath>` metadata it uploads with, or whose id its
-  state file recorded. Anything else in the dataset (the Claude Code
-  sessions' memory) is never deleted and doesn't count against completeness;
-  the run summary reports it as `foreign=`.
+  `~/src/github/kriswill/dotfiles` (`git ls-tree` / `git show` on `HEAD`)
+  under `knowledge/` and `docs/` (`--root`). It never sees the working
+  tree, so edits sync only after a commit.
+- Skips `index.md`, `log.md`, `_`- and `.`-prefixed paths and anything
+  not Markdown (the `.html` renders). A doc is refused if it matches a secret
+  pattern or is over 256 KiB.
+- Splits each doc at its `##` headings. A section over about 1,400 bytes is
+  packed by paragraph, and its continuations repeat its first sentence. Each
+  item starts `# <doc title> — <heading> (i/n)` and `source: <path>#<slug>`,
+  and the frontmatter description leads the first item. Dated run logs
+  (a heading naming a build generation or a measurement, or a date with a cold
+  boot, reboot, SSH, checkpoint or baseline) stay out.
+- Hashes the doc paths and blob SHAs (with the section format). If that
+  matches the state file and the last run finished, it exits without HTTP.
+- Otherwise it lists the dataset (paged) and groups its own items by doc
+  `path`. A doc whose blob SHA, item count or format changed has every item
+  forgotten (`POST /api/v1/forget`, one at a time) and its sections sent
+  again; a removed doc's items are forgotten. New sections go as parts of one
+  `POST /api/v1/remember` per 150 items, with per-part metadata (`source`,
+  `path`, `section`, `sections`, `format`, `git_blob_sha`,
+  `importance_weight` 0.6, node sets `okf` + folder). It waits for each batch
+  to finish processing before the next.
+- Its own items are those whose `source` starts with `knowledge/` or
+  `docs/`. Anything else (the notes) is never touched and is counted as
+  `foreign` in the summary.
 
-The default `--include` is the 21-doc pilot (`patterns`, `playbooks`,
-`hosts`, `okf-profile.md`). Cognee runs with `DATABASE_MAX_LRU_CACHE_SIZE=2`
-on a 16 GB machine, so widen the set in steps (`--include …` or `--all`)
-and watch `/capacity`.
+Measured on 2026-12-02 against whole docs on the same 20 docs and questions:
+sections found the same answers at about 30% fewer bytes a lookup, each hit
+naming its doc. The best doc lookup was plain chunk search 4 plus lexical 4,
+merged (20/20 at 4.8 KB of text); `search.ts` in the
+[`dotfiles-memory`](../../.agents/skills/dotfiles-memory/SKILL.md) skill
+does that.
 
 ## Operating it
 
@@ -60,8 +74,10 @@ and watch `/capacity`.
 | LaunchAgent logs | `~/Library/Logs/okf-cognee-sync{,.err}.log` |
 
 Other flags (`--repo`, `--ref`, `--base-url`, `--key-file`,
-`--dataset-id[-file]`, `--state-file`, `--batch-size`, `--limit`) override
-the defaults; `--help` prints them all. The API base URL defaults to
+`--dataset-id[-file]`, `--state-file`, `--root`, `--batch-size`) override
+the defaults; `--help` prints them all. A key file may be the bare key or
+an env file with a `COGNEE_API_KEY=` line, so a session can run it with
+the sops-rendered dotfiles key. The API base URL defaults to
 `http://127.0.0.1:8000`, Cognee's local listener, so no TLS is involved.
 
 Hermes caveat: in `cognee-integration-hermes-agent` 1.4.3, unscoped recall
