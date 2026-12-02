@@ -59,6 +59,7 @@ function mockCognee(datasetId: string, items: Map<string, Record<string, unknown
   let polls = 0;
   const requests: Array<{ method: string; path: string }> = [];
   const offsets: number[] = [];
+  const improves: Array<Record<string, unknown>> = [];
   const server = Bun.serve({
     port: 0,
     async fetch(req) {
@@ -84,6 +85,7 @@ function mockCognee(datasetId: string, items: Map<string, Record<string, unknown
         const parts = form.getAll('data') as File[];
         expect(parts.length).toBe(metas.length);
         expect(form.getAll('node_set')).toEqual(['okf']);
+        expect(form.get('self_improvement')).toBe('false');
         for (const [i, meta] of metas.entries()) {
           const id = randomUUID();
           const { node_set, importance_weight, ...rest } = meta;
@@ -92,6 +94,13 @@ function mockCognee(datasetId: string, items: Map<string, Record<string, unknown
           else items.set(id, item);
         }
         return Response.json({ status: 'running' });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/v1/improve') {
+        improves.push((await req.json()) as Record<string, unknown>);
+        return Response.json({ operation_id: `op-${improves.length}`, status: 'running' });
+      }
+      if (req.method === 'GET' && url.pathname.startsWith('/api/v1/improve/')) {
+        return Response.json({ state: 'finished', result: { stages: [{ stage: 'global_context_index', status: 'completed' }] } });
       }
       if (req.method === 'POST' && url.pathname === '/api/v1/forget') {
         const { datasetId: ds, dataId } = (await req.json()) as { datasetId: string; dataId: string };
@@ -102,7 +111,7 @@ function mockCognee(datasetId: string, items: Map<string, Record<string, unknown
       return Response.json({ detail: 'not found' }, { status: 404 });
     },
   });
-  return { server, requests, offsets };
+  return { server, requests, offsets, improves };
 }
 
 describe('okf-cognee-sync selection and splitting', () => {
@@ -194,7 +203,7 @@ describe('okf-cognee-sync end-to-end against mock Cognee', () => {
     const stateFile = join(root, 'state.json');
     writeFileSync(keyFile, 'test-api-key\n', 'utf8');
     const items = new Map<string, Record<string, unknown>>();
-    const { server, requests } = mockCognee(datasetId, items);
+    const { server, requests, improves } = mockCognee(datasetId, items);
     const argv = ['--repo', repo, '--base-url', `http://127.0.0.1:${server.port}`, '--dataset-id', datasetId, '--key-file', keyFile, '--state-file', stateFile];
     const paths = () => new Set([...items.values()].map((d) => (d.externalMetadata as Record<string, unknown>).path));
     try {
@@ -207,11 +216,13 @@ describe('okf-cognee-sync end-to-end against mock Cognee', () => {
       expect(one.importanceWeight).toBe(0.6);
       expect(String(one.text).startsWith('# Mini — Overview\nsource: knowledge/hosts/mini.md#overview')).toBe(true);
       expect(requests.filter((r) => r.path === '/api/v1/remember')).toHaveLength(1);
+      expect(improves).toEqual([{ dataset_id: datasetId, run_in_background: true, review_conflicts: false }]);
 
       // 2. Unchanged: no HTTP at all.
       requests.length = 0;
       expect(await runSync(parseArgs(argv))).toBe(0);
       expect(requests).toEqual([]);
+      expect(improves).toHaveLength(1);
 
       // 3. Change mini, remove p1: mini's item replaced, p1's two forgotten, tool untouched.
       const toolIds = [...items.values()].filter((d) => (d.externalMetadata as any).path === 'docs/tool.md').map((d) => d.id);

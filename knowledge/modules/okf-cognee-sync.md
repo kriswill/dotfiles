@@ -48,8 +48,12 @@ failure every half hour.
   again; a removed doc's items are forgotten. New sections go as parts of one
   `POST /api/v1/remember` per 1,000 items, with per-part metadata (`source`,
   `path`, `section`, `sections`, `format`, `git_blob_sha`,
-  `importance_weight` 0.6, node sets `okf` + folder). It waits for each batch
-  to finish processing before the next.
+  `importance_weight` 0.6, node sets `okf` + folder) and `self_improvement=false`.
+  It waits until each batch is listed and processed before the next, then runs
+  one `POST /api/v1/improve` with `review_conflicts: false` and polls its ticket.
+  A remember's own improve reviews every entity it touched for conflicts while
+  holding the dataset lock; for 1,500 sections on 2026-12-02 that blocked every
+  write to the store for over an hour, and doc sections aren't dated claims.
 - A doc stored in the current format from a blob this checkout has never seen
   came from a commit it hasn't pulled (a run on another host, from a newer
   checkout). It is left alone, not forgotten or replaced by an older version,
