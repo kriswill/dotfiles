@@ -63,7 +63,8 @@ modes) is plain text in the project settings.
   `remember` calls.
 - **Recall.** `COGNEE_RECALL_SEARCH_TYPE=CHUNKS`, `COGNEE_RECALL_TOP_K=6`,
   filtered to node set `dotfiles_notes` (`COGNEE_RECALL_PROJECT_NODE_SET`),
-  at most 6,000 characters (`COGNEE_INJECT_MAX_CHARS`). Measured: the hybrid
+  at most 6,000 characters (`COGNEE_INJECT_MAX_CHARS`), and none for prompts
+  under 16 characters (`COGNEE_RECALL_MIN_PROMPT_CHARS`). Measured: the hybrid
   search's entity and fact lanes added bytes and no hits on note stores.
 - **Nothing machine-wide.** `COGNEE_DISABLE_AUTO_MEMORY=false` stops the
   plugin turning off `autoMemoryEnabled` in `~/.claude/settings.json`, and
