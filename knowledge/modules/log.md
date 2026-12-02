@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- **Update**: [Dotfiles Cognee](dotfiles-cognee.md): the plugin is the cognee-local fork at `custom.8` with capture off and chunk recall over the `memory/notes/` notes ([decision](../decisions/dotfiles-agent-memory-notes.md)).
 - **Update**: macOS [Agent Remote](agent-remote.md) no longer warns on SOC-Kris-Williams after an OpenSSH update. The application firewall matches rules by code-signing identifier (`sshd` for every Nix build), so the rule approved for 10.6p1 kept allowing 10.6p2. Activation now warns only when no allowed `--listapps` entry is a Nix `bin/sshd`. The MDM-managed firewall there refuses `--add` from root as well.
 
 ## 2026-12-01

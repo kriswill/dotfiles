@@ -1,10 +1,10 @@
 ---
 type: Dual Module
 title: Dotfiles Cognee
-description: 'Cognee''s cognee-memory plugin gives Claude Code sessions in this checkout knowledge-graph memory in mini''s `dotfiles` dataset; this module renders the project''s API key from sops on every host that works in the repo.'
+description: 'Kris''s fork of Cognee''s cognee-memory plugin gives Claude Code sessions in this checkout recall from mini''s `dotfiles` store of curated notes (`memory/notes/`); this module renders the project''s API key from sops on every host that works in the repo.'
 resource: modules/darwin/dotfiles-cognee.nix
 tags: [darwin-module, nixos-module, agent-memory, sops]
-generated: { by: claude-code/opus-5.5, at: 2026-11-29T15:30:00-08:00 }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:48:26-08:00 }
 sources:
   - id: cognee-memory
     resource: https://github.com/topoteretes/cognee-integrations/blob/main/integrations/claude-code/README.md
@@ -16,20 +16,20 @@ sources:
 
 Claude Code sessions in this repo, and only this repo, load the
 `cognee-memory` plugin. [`.claude/settings.json`](../../.claude/settings.json)
-declares the `cognee` marketplace (`topoteretes/cognee-integrations`),
-enables the plugin at project scope, and sets its environment. The plugin
-captures prompts, answers and tool traces into Cognee sessions and recalls
-from the graph on every prompt. At session end it runs `improve`, which
-folds the session into `dotfiles` on
-[mini's Cognee](mini-cognee.md).[^cognee-memory] That is the dataset the
-[OKF mirror](okf-cognee-sync.md) fills from `knowledge/`, so sessions recall
-the curated docs and their own lessons together. Why it is set up this
-way: [Project-Scoped Cognee Memory for the Dotfiles
-Checkout](../decisions/dotfiles-cognee-project-memory.md).
+declares the `cognee-local` marketplace (Kris's fork,
+`kriswill/cognee-integrations`, at a release tag), enables the plugin at
+project scope, and sets its environment. The plugin captures nothing. On
+every prompt it recalls the notes in `dotfiles` on
+[mini's Cognee](mini-cognee.md) by chunk search.[^cognee-memory] The notes
+are written on purpose, committed under `memory/notes/` and loaded by the
+`dotfiles-memory` skill. Why it is set up this way: [Project-Scoped Cognee
+Memory for the Dotfiles Checkout](../decisions/dotfiles-cognee-project-memory.md)
+and [Curate the Dotfiles Agent Memory as Notes in
+Git](../decisions/dotfiles-agent-memory-notes.md).
 
 The only secret is the API key of `dotfiles-claude@mini.home.lan`
 (`47b94d7b-9e4a-4ccf-84ac-782cc023ebaa`), a passwordless non-admin account
-with read and write on `dotfiles`
+with read, write, delete and share on `dotfiles`
 (`60eccd45-bd3c-5328-b532-c8c09bdc236a`) and nothing else. It lives in
 `modules/hosts/cognee-dotfiles.yaml`, encrypted to the nebula, k, mini and
 `soc` host recipients in `.sops.yaml`. This module turns it into
@@ -56,12 +56,15 @@ modes) is plain text in the project settings.
   (`COGNEE_PLUGIN_READ_DATASET_IDS`) name the dataset by UUID. A name
   resolves only among datasets the principal owns, and this one belongs to
   `dotfiles-sync`, so a name would create a second dataset.
-- **No tool output.** `COGNEE_CAPTURE_DENY_TOOLS="*"` keeps every tool call
-  (commands, file reads, edits) out of capture. Session memory holds only
-  your prompts and Claude's answers. With tool capture on, raw log dumps
-  and directory listings outranked real knowledge in recall, in a dataset
-  other agents read too. Store findings worth keeping with the plugin's
-  `remember` tool.
+- **No capture.** `COGNEE_CAPTURE=off` stores no prompts, answers or tool
+  traces and starts no improve. Captured transcripts and tool output had
+  outranked real knowledge in recall, in a store other agents read too.
+  Findings worth keeping become notes (`memory/README.md`), not plugin
+  `remember` calls.
+- **Recall.** `COGNEE_RECALL_SEARCH_TYPE=CHUNKS`, `COGNEE_RECALL_TOP_K=6`,
+  filtered to node set `dotfiles_notes` (`COGNEE_RECALL_PROJECT_NODE_SET`),
+  at most 6,000 characters (`COGNEE_INJECT_MAX_CHARS`). Measured: the hybrid
+  search's entity and fact lanes added bytes and no hits on note stores.
 - **Nothing machine-wide.** `COGNEE_DISABLE_AUTO_MEMORY=false` stops the
   plugin turning off `autoMemoryEnabled` in `~/.claude/settings.json`, and
   `COGNEE_STATUSLINE=false` stops it touching the status line there.
@@ -72,8 +75,7 @@ modes) is plain text in the project settings.
   `COGNEE_MANAGED_ENDPOINT=true` means a missing key or a down server
   shows up in the status row. The plugin never falls back to installing a
   local Cognee or running `claude -p` on the subscription. Code-graph
-  indexing is off. `COGNEE_AUTO_IMPROVE_EVERY=0` leaves `improve` to session
-  end, which keeps mini's load down.
+  indexing is off. `COGNEE_IMPROVE_SUBMIT_TIMEOUT=1200` matches mini.
 
 ## Gotchas
 
@@ -81,13 +83,13 @@ modes) is plain text in the project settings.
   `sops updatekeys modules/hosts/cognee-dotfiles.yaml` from a host that
   can decrypt it (on nebula, root's `/root/.config/sops/age/keys.txt`),
   and `programs.dotfiles-cognee.enable`.
-- The principal has no `delete`, so the plugin's forget skill can't remove
-  memory. Ask mini's cognee-manager for that. The [Cognee Project Memory
-  Key](cognee-cognee.md) avoids this: its account created and owns its
-  dataset.
+- `notes.ts sync` forgets a changed note's old item, so it relies on the
+  account's delete on the store (cognee-admin's ACL listed read, write,
+  delete and share on 2026-12-02). Earlier docs here said it had no delete;
+  check the live ACL before asking mini's cognee-manager for a grant.
 - `okf-cognee-sync` used to delete every item in the dataset it hadn't
   uploaded. It now manages only its own (`source: knowledge/…` metadata).
-  Keep it that way, or the sync erases session memory.
+  Keep it that way, or the sync erases the notes.
 - Project settings don't isolate the plugin's own state. Its cloud worker,
   spool and logs are per OS user (`~/.cognee-plugin/claude-code/`), so
   another Cognee-enabled Claude project under the same account shares that

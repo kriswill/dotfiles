@@ -1,9 +1,10 @@
 {
   "extraKnownMarketplaces": {
-    "cognee": {
+    "cognee-local": {
       "source": {
-        "source": "github",
-        "repo": "topoteretes/cognee-integrations"
+        "source": "git",
+        "url": "https://github.com/kriswill/cognee-integrations.git",
+        "ref": "cognee-memory-v1.8.14+custom.8"
       }
     },
     "unifi-plugins": {
@@ -14,7 +15,8 @@
     }
   },
   "enabledPlugins": {
-    "cognee-memory@cognee": true,
+    "cognee-memory@cognee-local": true,
+    "cognee-memory@cognee": false,
     "unifi-network@unifi-plugins": true
   },
   "env": {
@@ -32,6 +34,11 @@
     "COGNEE_STATUSLINE": "false",
     "COGNEE_PREFER_MEMORY": "false",
     "COGNEE_AUTO_IMPROVE_EVERY": "0",
-    "COGNEE_CAPTURE_DENY_TOOLS": "*"
+    "COGNEE_CAPTURE": "off",
+    "COGNEE_RECALL_SEARCH_TYPE": "CHUNKS",
+    "COGNEE_RECALL_TOP_K": "6",
+    "COGNEE_RECALL_PROJECT_NODE_SET": "dotfiles_notes",
+    "COGNEE_INJECT_MAX_CHARS": "6000",
+    "COGNEE_IMPROVE_SUBMIT_TIMEOUT": "1200"
   }
 }

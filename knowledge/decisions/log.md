@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-02
+
+- **Creation**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): the `dotfiles` store holds only notes from `memory/notes/`, synced from git by the `dotfiles-memory` skill; capture off; the cognee-local fork everywhere; chunk recall filtered to `dotfiles_notes`. Supersedes the capture and dataset parts of [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md).
+
 ## 2026-12-01
 
 - **Creation**: [Release the Cognee Server Fork from a custom Branch, by Tag](cognee-fork-releases.md): `main` mirrors upstream, `custom` carries the fork on upstream's latest release, releases are `v<upstream>+custom.<n>` tags with a GitHub release; mini pins the tag. First: `v1.6.11+custom.1`.

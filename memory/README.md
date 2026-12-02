@@ -1,0 +1,74 @@
+# Dotfiles memory
+
+The source of truth for what agent sessions remember about this repo. Each note
+is one finding in one small file. `memory/notes/` is loaded into the Cognee
+store `dotfiles` (`60eccd45-bd3c-5328-b532-c8c09bdc236a` on mini), and every
+prompt in this checkout recalls from it. The store holds these notes only.
+Committed docs (`knowledge/`, `docs/`) are synced separately as reference
+material. Nothing is captured from sessions: a note exists because a session
+decided it was worth writing.
+
+The practice follows the nebula coordinator's stores and `kriswill/cognee-notes`:
+one note per item, measured with a fixed question set before and after every
+change.
+
+## When to write a note
+
+Ask: would a later session, on any host or harness, act differently for having
+this? Write a note only if yes, at the moment you learn it:
+
+- a decision or preference of Kris's, quoted or paraphrased, and dated;
+- a lesson that cost time: a symptom, its cause and what fixed it;
+- how something works, where the code or docs don't make it obvious;
+- a reference: where something lives, which id or path names it.
+
+Keep out: transcripts, tool output, status and progress, test counts, release
+notes (git has them), anything true only today, private values (keys, tokens,
+passwords), work-project knowledge (it gets its own store), and anything a
+decision record in `knowledge/decisions/` already says. For a decision record, a
+note gives the rule and its reason in a few lines with `source:` naming the
+record, and only if a session must know it without looking.
+
+## A note
+
+```markdown
+# Title stating the finding, with the symptom or term a reader would search
+
+id: n-0123456789
+kind: lesson
+date: 2026-12-02
+source: where it came from (a path, commit, session, or "Kris, 2026-12-02")
+supersedes: n-…            (optional, comma-separated)
+
+The claim first, with the exact error text, flag, path or command a reader
+would search for. Then the cause or evidence, and its limit.
+```
+
+- **Size:** one finding, under about 1,100 bytes; 1,350 is the hard limit
+  (mini's embedder reads 510 tokens). A note that doesn't fit is two notes.
+- **Title:** name the thing and the symptom someone would type ("hc send
+  submits a person's unsent draft"), not only the mechanism.
+- **Kinds and weights:** `preference` 0.9, `decision` 0.9, `lesson` 0.8,
+  `how-it-works` 0.7, `reference` 0.6, `idea-tried` 0.4.
+- **id:** added by `notes.ts ids`; stable for the file's life.
+- **Changing a note:** a fix to wording, title or citation edits the file and
+  keeps its id. A changed claim is a new note with `supersedes:`; move the old
+  file to `memory/retired/`.
+
+## Workflow
+
+The scripts live in the `dotfiles-memory` skill and read the key from
+`COGNEE_ENV_FILE` (the plugin's sops-rendered env file).
+
+```sh
+S=.agents/skills/dotfiles-memory/scripts
+$S/notes.ts ids          # give new notes their id line
+$S/notes.ts check        # format, size, kinds, ids, supersedes
+git add memory && git commit # the store loads committed notes only
+$S/notes.ts sync         # forget changed or removed notes, add new ones in one request
+$S/eval.ts               # score memory/questions.json; results go to memory/results/
+```
+
+Add a question to `memory/questions.json` with each note worth finding again.
+Run the eval before and after a change to notes, recall settings or the server,
+and commit the result file.

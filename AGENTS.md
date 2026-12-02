@@ -43,6 +43,16 @@ record non-obvious decisions in `knowledge/decisions/`; append `knowledge/log.md
 nix-built from okf's own repo (`kriswill/okflight`, public — consumed as a FlakeHub input,
 `https://flakehub.com/f/kriswill/okflight/0`); outside the dev shell use `nix run .#okf -- <cmd>`.
 
+## Agent Memory (`memory/`)
+
+What a later session should know but the code and `knowledge/` don't say
+(a decision of Kris's, a lesson that cost time, a non-obvious behaviour) goes
+in `memory/notes/` as one small note per finding, committed, then loaded into
+the Cognee store `dotfiles` that every prompt here recalls from. Nothing is
+captured automatically. Policy and note format: `memory/README.md`; tooling:
+the `dotfiles-memory` skill. Use it instead of the cognee-memory plugin's
+remember tool, and for repo facts instead of a harness's own private memory.
+
 ## Build & Commands
 
 **Primary Commands:**

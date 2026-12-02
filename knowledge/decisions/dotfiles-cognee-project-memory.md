@@ -18,6 +18,12 @@ sources:
 [OKF Cognee Sync](../modules/okf-cognee-sync.md),
 [Cognee on mini](../modules/mini-cognee.md).
 
+**Superseded in part (2026-12-02):** capture, the plugin build and the
+dataset's contents changed in [Curate the Dotfiles Agent Memory as Notes in
+Git](dotfiles-agent-memory-notes.md). Sessions no longer capture prompts or
+answers; they recall notes from `memory/notes/`, through the cognee-local fork.
+The project scope, the principal and the sops key below still hold.
+
 ## Context
 
 Kris wanted each session in this repo to add what it learned to the repo's
@@ -80,8 +86,10 @@ Memory follows the checkout. A clone on a host that isn't a recipient, or
 hasn't run `nrs`, shows a "missing key" status instead of starting a local
 Cognee. Session memory now sits beside the curated docs in a dataset that
 Hermes and Codex on k also recall from, so they see it too.
-Without `delete`, the plugin can't forget anything; removals go through
-cognee-manager. The plugin keeps its buffers and logs under
+This record assumed the principal had no `delete`, so removals went
+through cognee-manager. On 2026-12-02 cognee-admin's live ACL listed read,
+write, delete and share, which the [notes sync](dotfiles-agent-memory-notes.md)
+now relies on. The plugin keeps its buffers and logs under
 `~/.cognee-plugin/claude-code/` and tracks the marketplace's `main`, so
 updates arrive whenever Claude Code refreshes the marketplace. Mini and the
 work laptop now trust mini's Caddy root CA, as k and nebula already did,

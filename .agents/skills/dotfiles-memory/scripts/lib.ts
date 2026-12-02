@@ -1,0 +1,98 @@
+// Shared helpers for the dotfiles-memory scripts: Cognee client, note parsing, git access.
+// Run the scripts with `bun --use-system-ca` (the shebang does) so mini's Caddy root CA is trusted.
+import { readFileSync } from "node:fs";
+
+export const BASE = (process.env.COGNEE_BASE_URL ?? "https://cognee.mini.home.lan").replace(/\/+$/, "");
+export const KEY_FILE = process.env.COGNEE_ENV_FILE ?? "/run/secrets/rendered/cognee-dotfiles.env";
+export const NOTES_STORE = "60eccd45-bd3c-5328-b532-c8c09bdc236a"; // `dotfiles` on mini
+export const NOTES_NODE_SET = "dotfiles_notes";
+export const NOTES_DIR = "memory/notes";
+export const WEIGHT: Record<string, number> = {
+  preference: 0.9, decision: 0.9, lesson: 0.8, "how-it-works": 0.7, reference: 0.6, "idea-tried": 0.4,
+};
+export const SOFT_MAX = 1100;
+export const HARD_MAX = 1350;
+
+function key(): string {
+  for (const line of readFileSync(KEY_FILE, "utf8").split("\n")) {
+    if (line.startsWith("COGNEE_API_KEY=")) return line.slice(15).trim().replace(/^"|"$/g, "");
+  }
+  throw new Error(`no COGNEE_API_KEY in ${KEY_FILE}`);
+}
+
+export async function api(
+  method: string,
+  path: string,
+  opts: { json?: unknown; form?: FormData; timeoutMs?: number } = {},
+): Promise<any> {
+  const headers: Record<string, string> = { "X-Api-Key": key() };
+  let body: BodyInit | undefined;
+  if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(opts.json); }
+  if (opts.form) body = opts.form;
+  const r = await fetch(BASE + path, { method, headers, body, signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000) });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${method} ${path}: HTTP ${r.status} ${text.slice(0, 300)}`);
+  return text.trim() ? JSON.parse(text) : null;
+}
+
+export async function listItems(ds: string): Promise<any[]> {
+  const all: any[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    let page: any[];
+    try { page = await api("GET", `/api/v1/datasets/${ds}/data?limit=1000&offset=${offset}`); }
+    catch (e) { if (String(e).includes("HTTP 404")) return all; throw e; }
+    all.push(...(page ?? []));
+    if (!page || page.length < 1000) return all;
+  }
+}
+
+export async function forget(ds: string, dataId: string): Promise<void> {
+  const r = await api("POST", "/api/v1/forget", { json: { datasetId: ds, dataId }, timeoutMs: 300_000 });
+  if (r?.status !== "success") throw new Error(`forget ${dataId}: ${JSON.stringify(r).slice(0, 200)}`);
+}
+
+// Wait until the dataset finishes processing: COMPLETED on two polls in a row (store-wait.py's rule).
+export async function waitDone(ds: string, maxMin = 30, log = console.log): Promise<boolean> {
+  const deadline = Date.now() + maxMin * 60_000;
+  let last = "", done = 0;
+  await Bun.sleep(20_000);
+  while (Date.now() < deadline) {
+    let st: string;
+    try { st = String((await api("GET", `/api/v1/datasets/status?dataset=${ds}`))?.[ds] ?? ""); }
+    catch (e) { st = `poll error ${e}`; }
+    if (st !== last) { log(`${new Date().toISOString().slice(11, 19)} ${ds.slice(0, 8)} ${st}`); last = st; }
+    if (st.includes("ERRORED")) return false;
+    done = st === "DATASET_PROCESSING_COMPLETED" ? done + 1 : 0;
+    if (done >= 2) return true;
+    await Bun.sleep(15_000);
+  }
+  log("timed out waiting for processing");
+  return false;
+}
+
+export type Note = { file: string; title: string; id?: string; kind?: string; date?: string; source?: string; supersedes: string[]; text: string };
+
+export function parseNote(file: string, text: string): Note {
+  const field = (k: string) => text.match(new RegExp(`^${k}:\\s*(.+)$`, "m"))?.[1].trim();
+  return {
+    file, text,
+    title: text.match(/^# (.+)$/m)?.[1] ?? "",
+    id: field("id"), kind: field("kind"), date: field("date"), source: field("source"),
+    supersedes: (field("supersedes") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+  };
+}
+
+export const repoRoot = (): string => Bun.spawnSync(["git", "rev-parse", "--show-toplevel"]).stdout.toString().trim();
+
+// Committed notes at HEAD: file name -> { blob sha, text }.
+export function headNotes(root: string): Map<string, { sha: string; text: string }> {
+  const out = new Map<string, { sha: string; text: string }>();
+  const ls = Bun.spawnSync(["git", "-C", root, "ls-tree", "HEAD", `${NOTES_DIR}/`]).stdout.toString();
+  for (const line of ls.split("\n")) {
+    const m = line.match(/^\d+ blob ([0-9a-f]+)\t(.+\.md)$/);
+    if (!m) continue;
+    const text = Bun.spawnSync(["git", "-C", root, "cat-file", "blob", m[1]]).stdout.toString();
+    out.set(m[2].slice(NOTES_DIR.length + 1), { sha: m[1], text });
+  }
+  return out;
+}
