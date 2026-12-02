@@ -135,13 +135,13 @@ section. An unavailable check is not treated as up to date. The frontend
 caches the upstream check for 15 minutes; no GitHub token or browser-side
 GitHub request is needed. The badge does not install updates.
 
-## Read-only OKF mirror (`dotfiles-knowledge`)
+## Read-only OKF mirror (`dotfiles`)
 
 [`modules/hosts/mini/okf-cognee-sync.nix`](../../modules/hosts/mini/okf-cognee-sync.nix)
 installs `okf-cognee-sync` (`okf-cognee-sync.ts` on `bun`) and runs a
 30-minute `launchd.user.agents.okf-cognee-sync` job under `k` to mirror
 committed `HEAD` OKF docs from `knowledge/` into the shared
-`dotfiles-knowledge` dataset (read-only for the fleet; Claude Code sessions in
+`dotfiles` dataset (read-only for the fleet; Claude Code sessions in
 this checkout also write their memory there, see [Dotfiles Cognee](dotfiles-cognee.md)) (see [decision](../decisions/okf-cognee-read-only-mirror.md);
 operating notes in [OKF Cognee Sync](okf-cognee-sync.md)).
 It skips `index.md`, `log.md`, and `_okflight/`, exits without HTTP calls when

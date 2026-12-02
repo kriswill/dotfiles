@@ -1,7 +1,7 @@
 ---
 type: Dual Module
 title: Dotfiles Cognee
-description: 'Cognee''s cognee-memory plugin gives Claude Code sessions in this checkout knowledge-graph memory in mini''s `dotfiles-knowledge` dataset; this module renders the project''s API key from sops on every host that works in the repo.'
+description: 'Cognee''s cognee-memory plugin gives Claude Code sessions in this checkout knowledge-graph memory in mini''s `dotfiles` dataset; this module renders the project''s API key from sops on every host that works in the repo.'
 resource: modules/darwin/dotfiles-cognee.nix
 tags: [darwin-module, nixos-module, agent-memory, sops]
 generated: { by: claude-code/opus-5.5, at: 2026-11-29T15:30:00-08:00 }
@@ -20,7 +20,7 @@ declares the `cognee` marketplace (`topoteretes/cognee-integrations`),
 enables the plugin at project scope, and sets its environment. The plugin
 captures prompts, answers and tool traces into Cognee sessions and recalls
 from the graph on every prompt. At session end it runs `improve`, which
-folds the session into `dotfiles-knowledge` on
+folds the session into `dotfiles` on
 [mini's Cognee](mini-cognee.md).[^cognee-memory] That is the dataset the
 [OKF mirror](okf-cognee-sync.md) fills from `knowledge/`, so sessions recall
 the curated docs and their own lessons together. Why it is set up this
@@ -29,7 +29,7 @@ Checkout](../decisions/dotfiles-cognee-project-memory.md).
 
 The only secret is the API key of `dotfiles-claude@mini.home.lan`
 (`47b94d7b-9e4a-4ccf-84ac-782cc023ebaa`), a passwordless non-admin account
-with read and write on `dotfiles-knowledge`
+with read and write on `dotfiles`
 (`60eccd45-bd3c-5328-b532-c8c09bdc236a`) and nothing else. It lives in
 `modules/hosts/cognee-dotfiles.yaml`, encrypted to the nebula, k, mini and
 `soc` host recipients in `.sops.yaml`. This module turns it into

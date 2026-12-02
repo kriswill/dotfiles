@@ -91,7 +91,7 @@ creation_rules:
           - *k
           - *nebula
   # The dotfiles project's Cognee memory key (dotfiles-claude@mini.home.lan,
-  # read/write on mini's `dotfiles-knowledge`), for Claude Code sessions in this
+  # read/write on mini's `dotfiles`), for Claude Code sessions in this
   # checkout: every host that works in this repo. Adding a host: its anchor
   # here + `sops updatekeys` + enable programs.dotfiles-cognee there
   # (knowledge/modules/dotfiles-cognee.md).
@@ -103,7 +103,7 @@ creation_rules:
           - *mini
           - *soc
   # The Cognee project's memory key (cognee@mini.home.lan: owns mini's `cognee`
-  # dataset, reads `dotfiles-knowledge`), for the sessions that maintain the
+  # dataset, reads `dotfiles`), for the sessions that maintain the
   # Cognee forks (kriswill/cognee, kriswill/cognee-integrations) on the hosts
   # that work on them.
   - path_regex: ^modules/hosts/cognee-cognee\.yaml$

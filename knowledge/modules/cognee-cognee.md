@@ -31,7 +31,7 @@ template, so the plaintext stays under `/run`.[^sops-nix-templates]
 | --- | --- |
 | Account | `cognee@mini.home.lan` (`5988afb9-e790-49ef-b590-4847d3a90814`): an agent account with no password, not a superuser |
 | Owns | `cognee` (`d96681f6-3117-5f4c-b498-7e34e84de51a`): read, write, delete and share |
-| Reads | `dotfiles-knowledge` (`60eccd45-bd3c-5328-b532-c8c09bdc236a`), where the fork work before this key was captured |
+| Reads | `dotfiles` (`60eccd45-bd3c-5328-b532-c8c09bdc236a`), where the fork work before this key was captured |
 | Recipients | nebula, k, mini (`.sops.yaml`) |
 
 ## Wiring
@@ -46,7 +46,7 @@ template, so the plaintext stays under `/run`.[^sops-nix-templates]
 - **The account owns its dataset.** The dataset was created with the
   account's own key (`POST /api/v1/datasets`), so its owner holds all four
   permissions, `delete` included, and the forget skill works. Cognee 1.6.11
-  cannot transfer ownership. `dotfiles-knowledge` belongs to `dotfiles-sync`
+  cannot transfer ownership. `dotfiles` belongs to `dotfiles-sync`
   for that reason, and the dotfiles key cannot delete from it.
 - **Provisioned by hand.** The admin routes accept only a superuser's
   dashboard session cookie, never an API key.[^cognee-readme] On
@@ -55,7 +55,7 @@ template, so the plaintext stays under `/run`.[^sops-nix-templates]
   `POST /api/v1/auth/login`, created the account and its key through
   `/api/v1/admin/users`, and piped the key straight into `sops encrypt`.
   Then it created the dataset with the new key and granted read on
-  `dotfiles-knowledge`. Commit `f5dd94c0`.
+  `dotfiles`. Commit `f5dd94c0`.
 
 ## Gotchas
 
@@ -71,7 +71,7 @@ template, so the plaintext stays under `/run`.[^sops-nix-templates]
   explains.
 - **Address the dataset by UUID.** A name resolves only among datasets the
   principal owns. `cognee` is owned, so its name works for this key, but
-  `dotfiles-knowledge` must go by UUID in `COGNEE_PLUGIN_READ_DATASET_IDS`.
+  `dotfiles` must go by UUID in `COGNEE_PLUGIN_READ_DATASET_IDS`.
 
 ## Source
 

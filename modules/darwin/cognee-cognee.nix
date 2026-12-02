@@ -3,7 +3,7 @@
 # project settings point the cognee-memory plugin's COGNEE_ENV_FILE at the
 # file rendered here: one dotenv line holding the API key of
 # cognee@mini.home.lan, which owns the `cognee` dataset on mini's Cognee and
-# reads `dotfiles-knowledge`.
+# reads `dotfiles`.
 #
 # sops-nix decrypts modules/hosts/cognee-cognee.yaml with the host key and
 # renders the file on activation, owned by the primary user and mode 0400,

@@ -1,7 +1,7 @@
 ---
 type: Darwin Module
 title: OKF Cognee Sync
-description: 'One-way mirror of committed knowledge/ OKF docs into Cognee''s shared `dotfiles-knowledge` dataset on mini, run every 30 minutes by a user LaunchAgent under k; it manages only the items it uploaded.'
+description: 'One-way mirror of committed knowledge/ OKF docs into Cognee''s shared `dotfiles` dataset on mini, run every 30 minutes by a user LaunchAgent under k; it manages only the items it uploaded.'
 resource: modules/hosts/mini/okf-cognee-sync.nix
 tags: [darwin-module, host-specific, cognee, okf]
 generated: { by: okflight/0.5.0, at: 2026-11-27T17:35:33-08:00 }

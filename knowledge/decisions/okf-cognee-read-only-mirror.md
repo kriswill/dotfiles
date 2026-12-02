@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Mirror OKF Bundle into a Read-Only Cognee Dataset
-description: 'Committed knowledge/ OKF concept docs are mirrored one-way into a shared read-only Cognee dataset (dotfiles-knowledge) by a user LaunchAgent under k, so fleet agents and subagents can semantically query repo knowledge without mutating it or duplicating canonical docs into private memory.'
+description: 'Committed knowledge/ OKF concept docs are mirrored one-way into a shared read-only Cognee dataset (dotfiles) by a user LaunchAgent under k, so fleet agents and subagents can semantically query repo knowledge without mutating it or duplicating canonical docs into private memory.'
 tags: [okf, cognee, ai-agent, mini]
 status: stable
 generated: { by: antigravity/gemini-4-neon, at: 2026-11-27T15:25:00-08:00 }
@@ -38,11 +38,12 @@ duplicates (`409` conflicts or ghost versions) and memory pressure.
 ## Decision
 
 Keep `knowledge/` in git as the single source of truth and project it one-way
-into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
+into a shared, **read-only** Cognee dataset (`dotfiles`, named
+`dotfiles-knowledge` until 2026-12-01, UUID
 `60eccd45-bd3c-5328-b532-c8c09bdc236a`):
 
 - **Dedicated writer account, user LaunchAgent under `k`:** Non-admin account
-  `dotfiles-sync@mini.home.lan` owns `dotfiles-knowledge`, with its `0600` API
+  `dotfiles-sync@mini.home.lan` owns `dotfiles`, with its `0600` API
   key at `~/.config/cognee/keys/dotfiles-sync` and dataset UUID at
   `~/.config/cognee/dotfiles-knowledge.id`. `modules/hosts/mini/okf-cognee-sync.nix`
   installs `okf-cognee-sync` (TypeScript on `bun`) and runs `launchd.user.agents.okf-cognee-sync`
@@ -65,7 +66,7 @@ into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
   general-purpose agent principals (`mini-antigravity`, `hermes-mini`, and
   `codex-k-pilot` on `k` over `https://mini.home.lan:8443`, now
   `https://cognee.mini.home.lan`) receive
-  `read`-only grants on `dotfiles-knowledge` (`write`/`delete`/`share` false);
+  `read`-only grants on `dotfiles` (`write`/`delete`/`share` false);
   project-specific principals remain isolated. Antigravity's `cognee-memory`
   MCP server keeps `remember` strictly pinned to `mini-antigravity`, adds
   `COGNEE_READ_DATASET_IDS` + `recall(..., scope?)` with chunk deduplication,
@@ -95,9 +96,9 @@ into a shared, **read-only** Cognee dataset (`dotfiles-knowledge`, UUID
   - **Hermes auto-recall caveat:** In `cognee-integration-hermes-agent` 1.4.3,
     unscoped / `auto` recall returned only `mini-hermes` on the probe (default
     writes stay on `mini-hermes`), so Hermes currently needs UUID-scoped recall
-    (`60eccd45-bd3c-5328-b532-c8c09bdc236a`) to query `dotfiles-knowledge`.
+    (`60eccd45-bd3c-5328-b532-c8c09bdc236a`) to query `dotfiles`.
 - **2026-11-29: no longer read-only for every principal.** Kris chose
-  `dotfiles-knowledge` as the write target for Claude Code sessions in this
+  `dotfiles` as the write target for Claude Code sessions in this
   checkout, so `dotfiles-claude@mini.home.lan` has read and write on it
   ([Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md)).
   Ownership stays with `dotfiles-sync`, and the fleet's read-only grants are

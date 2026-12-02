@@ -2,7 +2,7 @@
 # checkout. .claude/settings.json enables the cognee-memory plugin for this
 # project only and points its COGNEE_ENV_FILE at the file rendered here: one
 # dotenv line holding the API key of dotfiles-claude@mini.home.lan, which
-# reads and writes the `dotfiles-knowledge` dataset on mini's Cognee.
+# reads and writes the `dotfiles` dataset on mini's Cognee.
 #
 # sops-nix decrypts modules/hosts/cognee-dotfiles.yaml with the host key and
 # renders the file on activation, owned by k and mode 0400, under /run

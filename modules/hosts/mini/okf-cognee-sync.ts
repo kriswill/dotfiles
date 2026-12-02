@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Deterministic one-way sync from git HEAD's `knowledge/` OKF bundle into
- * Cognee's shared `dotfiles-knowledge` dataset.
+ * Cognee's shared `dotfiles` dataset.
  *
  * The dataset is shared: Claude Code sessions in the dotfiles checkout write
  * their session memory into it too (knowledge/modules/dotfiles-cognee.md).

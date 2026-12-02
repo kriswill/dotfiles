@@ -36,7 +36,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [Direnv](direnv.md) - direnv + nix-direnv on both OSes; links nix-direnv's stdlib into ~/.config/direnv/lib so `use flake` works, with a filename that deliberately sorts before direnv-nom's wrapper.
 * [Disko](disko.md) - Declarative disko layout for the NixOS NVMe — GPT with a 1M bios-boot partition, a 512M vfat ESP at /boot, and an unencrypted ext4 root filling the rest.
 * [Dnsmasq](dnsmasq.md) - dnsmasq — lightweight DNS forwarder/cache, configured here as a loopback-bound local resolver for custom hostnames like `p4c`.
-* [Dotfiles Cognee](dotfiles-cognee.md) - Cognee's cognee-memory plugin gives Claude Code sessions in this checkout knowledge-graph memory in mini's `dotfiles-knowledge` dataset; this module renders the project's API key from sops on every host that works in the repo.
+* [Dotfiles Cognee](dotfiles-cognee.md) - Cognee's cognee-memory plugin gives Claude Code sessions in this checkout knowledge-graph memory in mini's `dotfiles` dataset; this module renders the project's API key from sops on every host that works in the repo.
 * [Dotfiles Stow](dotfiles-stow.md) - Restows every home/ package into $HOME on each rebuild via the shared lib/stow-restow-script.nix builder — live-repo symlinks, self-healing, per-OS skip lists.
 * [Fastfetch](fastfetch.md) - fastfetch — fast neofetch-style system-info fetcher; the twins re-export the fastfetch sub-flake's module, so each host picks its logo image declaratively via programs.fastfetch.logo instead of config.jsonc, and install the wrapped build it produces.
 * [Flake Parts](flake-parts.md) - Top-level flake-parts wiring for the Dendritic pattern.
@@ -87,7 +87,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [Node Runtime](node-runtime.md) - System-wide Node.js + Bun — infrastructure, not dev convenience: npx-launched MCP servers (Claude Code plugins) silently fail on NixOS without a node on PATH.
 * [Nrs](nrs.md) - The rebuild helpers nrs, nrb (nrs --dry) and nrt (nrs --test): nom for the build tree, dix for the diff, and each OS's own activation, with output streamed and a state report on every exit. They replaced nh on 2026-10-24.
 * [ntsync on nebula](ntsync.md) - Loads the kernel's ntsync driver at boot on nebula (boot.kernelModules), giving Wine and Proton /dev/ntsync, kernel-side NT synchronisation objects that GE-Proton uses instead of fsync whenever the device is there.
-* [OKF Cognee Sync](okf-cognee-sync.md) - One-way mirror of committed knowledge/ OKF docs into Cognee's shared `dotfiles-knowledge` dataset on mini, run every 30 minutes by a user LaunchAgent under k; it manages only the items it uploaded.
+* [OKF Cognee Sync](okf-cognee-sync.md) - One-way mirror of committed knowledge/ OKF docs into Cognee's shared `dotfiles` dataset on mini, run every 30 minutes by a user LaunchAgent under k; it manages only the items it uploaded.
 * [Oksh](oksh.md) - Kris' oksh.
 * [OLED Resume Bump](oled-resume-bump.md) - DPMS off/on bounce of the DP-3 OLED after every resume from S3, via powerManagement.resumeCommands — works around the PG34WCDM panel staying black while Hyprland reports the output live.
 * [Overlays](overlays.md) - Nixpkgs overlays, exposed as flake outputs and consumed by the host modules via `nixpkgs.overlays = builtins.attrValues config.flake.overlays`.

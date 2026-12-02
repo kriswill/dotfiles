@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Project-Scoped Cognee Memory for the Dotfiles Checkout
-description: 'Claude Code sessions in this repo use the stock cognee-memory plugin, enabled at project scope, writing into the shared `dotfiles-knowledge` dataset as their own principal; the key comes from sops on each host, so nothing is configured machine-wide and no plaintext sits on disk.'
+description: 'Claude Code sessions in this repo use the stock cognee-memory plugin, enabled at project scope, writing into the shared `dotfiles` dataset as their own principal; the key comes from sops on each host, so nothing is configured machine-wide and no plaintext sits on disk.'
 tags: [cognee, agent-memory, claude-code, sops]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-11-29T15:30:00-08:00 }
@@ -50,7 +50,8 @@ It would also leave a plaintext key on nebula's unencrypted disk.
   dumps, `ls` listings) ranked above the real content of every answer and
   became graph entities other agents would read. Summaries stored with
   `remember` recalled cleanly.
-- **Write into `dotfiles-knowledge`.** Kris picked the existing OKF mirror
+- **Write into `dotfiles-knowledge`** (renamed `dotfiles` on 2026-12-01; same
+  id, items and grants). Kris picked the existing OKF mirror
   over a separate dataset, so sessions recall the curated `knowledge/` docs
   and their own lessons from one place. Cognee 1.6.11 can't transfer
   ownership, so `dotfiles-sync` stays the owner. The new principal gets read
