@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Curate the Dotfiles Agent Memory as Notes in Git, Not Captured Sessions
-description: 'The Cognee store `dotfiles` holds only distilled notes from `memory/notes/`, written on purpose and loaded from git by the `dotfiles-memory` skill; the session plugin, now the cognee-local fork on every host, captures nothing and recalls notes by plain chunk search filtered to their node set, because captured transcripts and whole manuals had drowned recall.'
+description: 'The Cognee store `dotfiles` holds distilled notes from `memory/notes/`, written on purpose and loaded from git by the `dotfiles-memory` skill, beside every committed doc as titled sections; the session plugin, now the cognee-local fork on every host, captures nothing and recalls only the notes on each prompt, while docs are searched on demand, because captured transcripts and whole manuals had drowned recall.'
 tags: [cognee, agent-memory, claude-code]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:48:26-08:00 }
@@ -73,10 +73,24 @@ chunk search with 6 results matches 8 results.
   delete), so the sync forgets a changed note's old item without the
   cognee-manager.
 
-Still open on 2026-12-02: where the `knowledge/` and `docs/` articles live
-(a separate reference store owned by `dotfiles-sync`, or section items in
-this store under `dotfiles_docs`). Scratch stores on mini are testing whole
-docs against section items.
+- **One store, docs as sections.** Every `knowledge/` doc and `docs/`
+  manual sits in the same store as titled sections of about 1 KB (node sets
+  `okf` + folder), mirrored from git by [OKF Cognee
+  Sync](../modules/okf-cognee-sync.md); dated run logs stay out. The nebula
+  coordinator tested this on scratch stores with the 42 questions. Filtered to
+  `dotfiles_notes`, a store of 425 sections plus the notes recalled notes
+  15/15, the same as a notes-only store; unfiltered, the sections crowded out
+  one or two. Sections found the same doc answers as whole docs (19/20, vector
+  6) at about 30% fewer bytes, and adding the notes to the sections cost
+  $0.08: later loads don't reprocess the docs. So nothing new was created,
+  named or re-pinned.
+- **Docs on demand.** `search.ts` merges vector and keyword search over the
+  `okf` sections (4 each), which found 20/20 doc answers at about 4.8 KB.
+  Capping hits per doc lost answers that sit in sibling sections.
+- **House rules, reinforced.** `AGENTS.md` points every harness at
+  `memory/`; a `preference` note states the rules so recall brings them up;
+  a project `Stop` hook (`nudge.ts`) asks once a session whether its
+  committed work taught something worth a note.
 
 ## Consequences
 

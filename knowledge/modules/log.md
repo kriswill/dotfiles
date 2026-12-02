@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- **Update**: [OKF Cognee Sync](okf-cognee-sync.md) mirrors every `knowledge/` doc and `docs/` manual as titled sections of about 1 KB through batched `remember` requests, leaving dated run logs out; it was the 21-doc whole-file pilot. [Dotfiles Cognee](dotfiles-cognee.md) gains the once-a-session note nudge (`Stop` hook).
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md): the plugin is the cognee-local fork at `custom.8` with capture off and chunk recall over the `memory/notes/` notes ([decision](../decisions/dotfiles-agent-memory-notes.md)).
 - **Update**: macOS [Agent Remote](agent-remote.md) no longer warns on SOC-Kris-Williams after an OpenSSH update. The application firewall matches rules by code-signing identifier (`sshd` for every Nix build), so the rule approved for 10.6p1 kept allowing 10.6p2. Activation now warns only when no allowed `--listapps` entry is a Nix `bin/sshd`. The MDM-managed firewall there refuses `--add` from root as well.
 

@@ -39,19 +39,41 @@ $S/notes.ts check      # must pass
 
 Pushing still needs Kris's go-ahead like any other push.
 
+## Look up docs
+
+The same store holds every `knowledge/` doc and `docs/` manual as titled
+sections of about 1 KB (node set `okf`, mirrored from git by
+`okf-cognee-sync`). Per-prompt recall never shows them; search them when a
+question needs the repo's documented rationale or a manual:
+
+```sh
+$S/search.ts how does nrs decide the boot default   # docs (default)
+$S/search.ts --notes hc send                        # notes only
+$S/search.ts --all -k 6 --json sops key rotation    # both, as JSON
+```
+
+It merges vector search and keyword search (4 each by default), which found
+20 of 20 doc answers in the 2026-12-02 test at about 4.8 KB. Each hit prints
+its `source: <path>#<section>`; open the file for the full context.
+
 ## Measure
 
-`$S/eval.ts` scores `memory/questions.json` against the notes store and
-writes `memory/results/<date>-<store>.json`. Run it before and after changing
-notes in bulk, recall settings (`.claude/settings.json` `COGNEE_RECALL_*`) or
-the server, and commit the result. `--sets note,two` limits it to note
-questions; `--dataset ID` scores another store. A run is `NAME[@NODESET]-K`
-(`chunks@dotfiles_notes-6` is what the plugin's per-prompt recall does).
+`$S/eval.ts` scores `memory/questions.json` against the store and writes
+`memory/results/<date>-<store>.json`. Run it before and after changing notes
+in bulk, recall settings (`.claude/settings.json` `COGNEE_RECALL_*`) or the
+server, and commit the result. `--sets note,two` limits it to note
+questions; `--dataset ID` scores another store. A run is `NAME[@NODESET]-K`:
+`chunks@dotfiles_notes-6` is what per-prompt recall does, and
+`merged@okf-4` is what `search.ts` does for docs.
 
 ## Gotchas
 
 - Sync manages only items whose metadata `source` starts with
-  `memory/notes/`; it never touches anything else in the store.
+  `memory/notes/`; `okf-cognee-sync` manages only `knowledge/` and `docs/`
+  items. Neither touches the other's.
+- Keyword search (`CHUNKS_LEXICAL`) refuses a node-set filter with a 422, so
+  `search.ts` and `eval.ts` over-fetch it and filter by each hit's
+  `belongs_to_set`.
 - Forgetting needs delete on the store. A 403 from `/api/v1/forget` means the
   session's account lacks it: ask mini's cognee-manager, don't work around it.
 - The key comes from `COGNEE_ENV_FILE` (the sops-rendered

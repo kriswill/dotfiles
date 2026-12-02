@@ -66,6 +66,9 @@ modes) is plain text in the project settings.
   at most 6,000 characters (`COGNEE_INJECT_MAX_CHARS`), and none for prompts
   under 16 characters (`COGNEE_RECALL_MIN_PROMPT_CHARS`). Measured: the hybrid
   search's entity and fact lanes added bytes and no hits on note stores.
+- **Nudge.** A project `Stop` hook runs the `dotfiles-memory` skill's
+  `nudge.ts`: once a session, when it has committed work and written no note
+  since, it asks whether anything learned deserves a note. Silent otherwise.
 - **Nothing machine-wide.** `COGNEE_DISABLE_AUTO_MEMORY=false` stops the
   plugin turning off `autoMemoryEnabled` in `~/.claude/settings.json`, and
   `COGNEE_STATUSLINE=false` stops it touching the status line there.

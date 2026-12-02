@@ -4,7 +4,8 @@
 // A question passes when every expected entry appears in the response: a note id (n- and 10 hex digits)
 // matched as its own `id:` line, else a literal phrase. RUN is NAME[@SET+SET]-K with NAME one of
 //   chunks (CHUNKS), lexical (CHUNKS_LEXICAL), hybrid (chunk lane only), hybrid-full (server default lanes),
-//   deep (HYBRID_COMPLETION_DECOMPOSITION, chunk lane only); @SET restricts to those node sets (OR),
+//   deep (HYBRID_COMPLETION_DECOMPOSITION, chunk lane only), merged (CHUNKS K + CHUNKS_LEXICAL K without
+//   duplicates, what search.ts does); @SET restricts to those node sets (OR),
 //   as the plugin's COGNEE_RECALL_PROJECT_NODE_SET does.
 // Writes memory/results/<date>-<store>.json unless --out is given.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -20,8 +21,18 @@ const out = opt("--out") ?? `${root}/memory/results/${new Date().toISOString().s
 const runs = args.length ? args : [`chunks@${NOTES_NODE_SET}-6`, "chunks-6", "lexical-4", "hybrid-5", "deep-4"];
 const TYPES: Record<string, string> = {
   chunks: "CHUNKS", lexical: "CHUNKS_LEXICAL", hybrid: "HYBRID_COMPLETION", "hybrid-full": "HYBRID_COMPLETION",
-  deep: "HYBRID_COMPLETION_DECOMPOSITION",
+  deep: "HYBRID_COMPLETION_DECOMPOSITION", merged: "CHUNKS+CHUNKS_LEXICAL",
 };
+// CHUNKS_LEXICAL refuses node_name (422): with @SET it over-fetches and keeps hits in the sets.
+async function recall(body: Record<string, unknown>, sets: string[]): Promise<any[]> {
+  const lexical = body.search_type === "CHUNKS_LEXICAL";
+  const b = { ...body };
+  if (sets.length && !lexical) { b.node_name = sets; b.node_name_filter_operator = "OR"; }
+  if (sets.length && lexical) b.top_k = Number(body.top_k) * 5;
+  const r = await api("POST", "/api/v1/recall", { json: b, timeoutMs: 120_000 });
+  if (!sets.length || !lexical || !Array.isArray(r)) return r;
+  return r.filter((h: any) => (h.raw?.belongs_to_set ?? []).some((s: string) => sets.includes(s))).slice(0, Number(body.top_k));
+}
 type Q = { id: string; set: string; question: string; expect: string[] };
 const questions: Q[] = JSON.parse(readFileSync(qfile, "utf8")).filter((q: Q) => !sets || sets.includes(q.set));
 
@@ -38,16 +49,18 @@ for (const run of runs) {
   const totals: Record<string, [number, number]> = {}, misses: string[] = [];
   let bytes = 0, secs = 0;
   for (const q of questions) {
-    const onlyContext = !["chunks", "lexical"].includes(name);
+    const onlyContext = !["chunks", "lexical", "merged"].includes(name);
+    const sets = nodes ? nodes.split("+") : [];
     const body: Record<string, unknown> = {
       query: q.question, dataset_ids: [ds], top_k: k, record_context_usage: false, scope: ["graph"],
       search_type: TYPES[name], only_context: onlyContext,
     };
-    if (nodes) { body.node_name = nodes.split("+"); body.node_name_filter_operator = "OR"; }
     if (onlyContext && name !== "hybrid-full") body.retriever_specific_config = { chunks_top_k: k, entities_top_k: 0, facts_top_k: 0 };
     if (onlyContext) body.session_id = `memory-eval-${crypto.randomUUID()}`;
     const t = performance.now();
-    const r = await api("POST", "/api/v1/recall", { json: body, timeoutMs: 120_000 });
+    const r = name === "merged"
+      ? [...await recall({ ...body, search_type: "CHUNKS" }, sets), ...await recall({ ...body, search_type: "CHUNKS_LEXICAL" }, sets)]
+      : await recall(body, sets);
     secs += (performance.now() - t) / 1000;
     bytes += Buffer.byteLength(JSON.stringify(r));
     const txt = strings(r).join("\n");

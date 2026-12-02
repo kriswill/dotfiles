@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): one store after the scratch-store test (notes recalled 15/15 when filtered to `dotfiles_notes`); docs as `okf` sections searched on demand; house rules as a recalled note plus a `Stop` hook nudge.
 - **Creation**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): the `dotfiles` store holds only notes from `memory/notes/`, synced from git by the `dotfiles-memory` skill; capture off; the cognee-local fork everywhere; chunk recall filtered to `dotfiles_notes`. Supersedes the capture and dataset parts of [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md).
 
 ## 2026-12-01

@@ -41,5 +41,18 @@
     "COGNEE_INJECT_MAX_CHARS": "6000",
     "COGNEE_RECALL_MIN_PROMPT_CHARS": "16",
     "COGNEE_IMPROVE_SUBMIT_TIMEOUT": "1200"
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.agents/skills/dotfiles-memory/scripts/nudge.ts\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
