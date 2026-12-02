@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// Claude Code Stop hook (project settings): once per session, after the session has committed
-// work without writing a memory note since, ask whether it learned something a later session
+// Claude Code Stop hook (project settings): once per session, when the session has committed
+// work and written no memory note at all, ask whether it learned something a later session
 // should act on. Silent otherwise. Reads the hook payload on stdin; never fails the stop.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,7 +33,7 @@ export function scan(transcript: string): { lastCommit: number; lastNote: number
 }
 
 export const REASON =
-  "Before you stop: this session committed work and wrote no memory note after it. " +
+  "Before you stop: this session committed work and wrote no memory note. " +
   "If it taught something a later session on any host should act on (a decision or preference of Kris's, " +
   "a lesson that cost time, a non-obvious how-it-works), write one note per finding as memory/README.md " +
   "and the dotfiles-memory skill describe, commit it and run notes.ts sync. If nothing qualifies, say so " +
@@ -47,7 +47,8 @@ if (import.meta.main) {
     const mark = join(dir, p.session_id.replace(/[^\w-]/g, ""));
     if (existsSync(mark)) process.exit(0);
     const { lastCommit, lastNote } = scan(readFileSync(p.transcript_path, "utf8"));
-    if (lastCommit < 0 || lastNote >= lastCommit) process.exit(0);
+    // Any note written (or synced) counts: a note is usually written, then committed with the work.
+    if (lastCommit < 0 || lastNote >= 0) process.exit(0);
     mkdirSync(dir, { recursive: true });
     writeFileSync(mark, new Date().toISOString());
     console.log(JSON.stringify({ decision: "block", reason: REASON }));
