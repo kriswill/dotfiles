@@ -458,7 +458,12 @@ to expect:
   itself, and WoW may size itself for the wrong screen.
 - **Window classes change** to the executable names (`battle.net.exe`,
   `wow.exe`). Under XWayland both share one `steam_app_…` class, so
-  compositor rules that match on title keep working.
+  compositor rules that match on title keep working. From GE-Proton11-14 the
+  Wayland driver also names windows `steam_app_<SteamAppId>` when
+  `SteamAppId` is set to anything but empty, `0` or `default`. umu sets it to
+  the `UMU_ID` suffix (`battlenet`), which made every window
+  `steam_app_battlenet` and left the dock with no icon, so `battlenet-proton`
+  sets `SteamAppId=0`.
 - **WoW's exclusive fullscreen** (`gxWindow "0"`) asks the compositor to
   leave fullscreen while its window isn't monitor-sized. A compositor rule
   that forces fullscreen has to ignore WoW's own fullscreen requests too (in

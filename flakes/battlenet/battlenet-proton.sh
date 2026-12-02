@@ -13,7 +13,16 @@
 #
 # The environment is what umu-run hands Proton, minus its container. GE-Proton
 # reads UMU_ID as "running without Steam" (it turns lsteamclient off) and
-# STORE=battlenet as "simulate write-copy", which Battle.net needs.
+# STORE=battlenet as "simulate write-copy", which Battle.net needs. One
+# difference: umu sets SteamAppId=battlenet (the UMU_ID suffix); this sets
+# SteamAppId=0. From GE-Proton11-14, Wine's Wayland driver names every window
+# steam_app_<SteamAppId> unless the value is empty, "0" or "default", so
+# Battle.net and each WoW would share one app id and a dock could not tell
+# them apart. With 0 the app id is the executable's name (battle.net.exe,
+# wow.exe), which the desktop entries' StartupWMClass matches. protonfixes
+# takes the game id from UMU_ID, and Proton and Wine compare SteamAppId only
+# with numeric Steam ids, so nothing else reads the difference.
+# SteamGameId=battlenet names Proton's log (steam-battlenet.log).
 set -euo pipefail
 
 prefix=${BATTLENET_PREFIX:?set by battlenet}
@@ -25,7 +34,7 @@ export STEAM_COMPAT_SHADER_PATH=$prefix/shadercache
 # Proton reads this unguarded; empty means no Steam client DLLs to copy in.
 export STEAM_COMPAT_CLIENT_INSTALL_PATH=""
 export UMU_ID=umu-battlenet STORE=battlenet
-export SteamAppId=battlenet SteamGameId=battlenet
+export SteamAppId=0 SteamGameId=battlenet
 # Xalia is Proton's gamepad navigation for launcher windows. Battle.net is
 # driven by mouse, and Xalia floods stderr with TaskCanceledException traces
 # while it tracks the window. PROTON_USE_XALIA=1 brings it back.

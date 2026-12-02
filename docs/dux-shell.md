@@ -244,6 +244,16 @@ disk); switching it to `dankcolors` in `modules/nixos/ghostty.nix` is optional.
 
 ## Learned behaviours & workarounds
 
+- **2026-12-01 — Battle.net and WoW lost their dock icons (fixed in
+  `flakes/battlenet`).** After the 2026-11-29 lock update (GE-Proton11-12 →
+  11-14) the dock showed `steam_app_battlenet` with a generic icon. 11-14's
+  Wayland driver sets the app id to `steam_app_<SteamAppId>` unless
+  `SteamAppId` is empty, `0` or `default` (read from `waylanddrv_unix_init`
+  in `winewayland.so`), and `battlenet-proton` exported
+  `SteamAppId=battlenet`, as umu does. No desktop entry matched, and the
+  edition lookup below never ran because the app id no longer ended in
+  `.exe`. `battlenet-proton` now exports `SteamAppId=0`, which brings back
+  the exe names. It takes effect when Battle.net restarts after `nrs`.
 - **2026-11-11 — One dock icon for every WoW edition (patched).** The dock
   finds a window's icon through `DesktopEntries.heuristicLookup(appId)`,
   which matches a desktop entry's id or `StartupWMClass` (hidden
