@@ -16,6 +16,7 @@
   lib,
   appimageTools,
   fetchurl,
+  imagemagick,
   writeScript,
   runtimeShell,
   # Absolute path to your WoW install dir (the folder that contains `_retail_`).
@@ -60,11 +61,25 @@ appimageTools.wrapType2 {
   extraInstallCommands = ''
     # Desktop entry + icons so it shows up in the launcher. Point Exec at our
     # shim (which adds --no-sandbox itself, so drop it from the entry).
+    # StartupWMClass: the entry says WowUp-CF, but Electron's Wayland window
+    # has the app id `wowupcf`, so a dock matched no entry and showed no icon.
     install -Dm644 ${appimageContents}/${pname}.desktop \
       $out/share/applications/${pname}.desktop
     substituteInPlace $out/share/applications/${pname}.desktop \
-      --replace-fail 'Exec=AppRun --no-sandbox %U' 'Exec=${pname} %U'
+      --replace-fail 'Exec=AppRun --no-sandbox %U' 'Exec=${pname} %U' \
+      --replace-fail 'StartupWMClass=WowUp-CF' 'StartupWMClass=wowupcf'
     cp -r ${appimageContents}/usr/share/icons $out/share/
+    # The AppImage's hicolor/128x128 icon is a 16x16 image, so a dock asking
+    # for 64-128 px got it scaled up 4-8x and blurry. Render 64, 128 and 256
+    # from the 512 (32, 48 and 512 are true to size).
+    chmod -R u+w $out/share/icons
+    for s in 64 128 256; do
+      mkdir -p $out/share/icons/hicolor/''${s}x''${s}/apps
+      ${imagemagick}/bin/magick \
+        ${appimageContents}/usr/share/icons/hicolor/512x512/apps/${pname}.png \
+        -resize ''${s}x''${s} \
+        $out/share/icons/hicolor/''${s}x''${s}/apps/${pname}.png
+    done
 
     # Slip the shim in front of the FHS launcher.
     mv $out/bin/${pname} $out/bin/.${pname}-wrapped
