@@ -47,8 +47,8 @@ generation 22 as both running and boot default, with consistent state.
 
 Use [nrs](nrs.md), as the normal user without a `sudo` prefix, for rebuilding,
 switching, and activating on every host. It installs the sops-managed key
-on mini and Nix-managed trust on peers. The offline work Mac is deferred
-until it returns.
+on mini and Nix-managed trust on peers. The work Mac got its own key on
+2026-12-02 ([Work Machine SSH Client](soc-ssh-client.md)).
 
 Check `ssh -G k` for `identityagent none` and `id_ed25519_mini`, then
 `ssh -o BatchMode=yes -o ControlPath=none k hostname` (also `nebula`).

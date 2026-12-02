@@ -1,0 +1,16 @@
+ssh-client-key: ENC[AES256_GCM,data:5hM4IyA3CPepOAP/Num4YLxBAi8r87+KUPcVCoSruPB38VkoWO8/m1Ci7t9RuDzNGf/UcYXFo2BbwWQAO/Wo+PSGRVihUraEC4se3HUE47ySXR396GgWHJINvwgz5ollTvDc7037gWZ+6O5Ejvp2Mo06OeQ++CPw6BM2i3LBQomyAkvVZdiEbciYiKS6pohJuEsMx5Za6EwDtsi9DlMD3SK32jlStIpdqr6FIXpkRVqP2T6V1l2ToCtKjpuJF4vyuMGDvSlh87peerPCQUp2y67dhR0fUa3dCIPHZPkmU+6iV51u8JWJz72J6IxZMJK+sErYbnfDQcqRaqOqhZ+4NICHQMX+QkqDitu5UfdgOod82q9Rw/KuEq18JiMCvWrJsFEI3c2wZkuRgq2j9yklAm9L68whCKYbuMwbDk12wOddipPyUTwLEVw5lyJkHuwYKLVKwwW4mA+HcHXlKLCjG1Kbu9DG6zGoCdVGo+BHKH5WS42GhU+GaZKkZ7MIQQ0zCBpNgD5PtLi3tUQJ9DBi71q2yvJTsu0sUCujpdy0HYvo4oo=,iv:QQsOoeePiNQV39dUJ7tiYGGGuM2mOTuyOaovkJKDedc=,tag:kConDPgWZLpV5sCuPBs3dw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBDTjcvbTZSdU4vaDhJcEFW
+            WTR3WDk3aGd6QUpZdmNKdzhmNmFsL1FlT21RCkN3NGxvemViVWdXbWZoWXlJZzFh
+            czNFTkFtT0VTcGJ2bW9zVUhqQnNRRlUKLS0tIExNUGV3NWsxaUNHbHZkVjlsc0Nw
+            bCtJbUFqRDNERGhTNW5EaGNxR1VTNXMK4udVv5S3c9fDd3kBZhvQHsnzpG4l48lX
+            xZXVxAwMUXkHycvCNrQxwfRJPVOUUitcFF6kW0QMdo1fCHHZris+lw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age12r0fj4p0k693xl8gtedjfe84l8ny5pc0s30jqs0ln8asqxt0p4csm8dzvs
+    lastmodified: "2026-12-02T23:14:04Z"
+    mac: ENC[AES256_GCM,data:0AJlW+794Q1ibqjag6KpBjYWviwTXckHC3EAJ513EKYf/4rm5nw6j7WqeP1TH6ETSdskodxa3bdlMWp+OuVx9E+uvcHdWlzhSvO4l6a+kshDMWeZPsZvehYYlHiAOjGZw2idqCVo8NfIXOCOqWKdeDEFSc8jLTao0QO06d8zuC4=,iv:WDWyiuXcLyAl9qG16gjyaXHe6r23b1ekQa42TQB/6Ig=,tag:1Kaj8yngT/VCHZ5JbHa44A==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

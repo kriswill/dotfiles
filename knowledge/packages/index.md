@@ -34,6 +34,7 @@ flake consumes via relative-path inputs.
 * [Noctalia Config](noctalia-config.md) - Custom Nix package 'noctalia-config'.
 * [Nrs](nrs.md) - The rebuild helper for NixOS and nix-darwin, one bash script: nom for the build tree, dix for the diff, the platform's own activation, and a state report on every exit. It replaced nh on 2026-10-24 (it was nrs2 until then).
 * [okf](okf.md) - okf — CLI for maintaining OKF knowledge bundles (scaffold/index/validate/viz), consumed from its own repo via FlakeHub (kriswill/okflight).
+* [Pam Reattach](pam-reattach.md) - On darwin, build pam_reattach for arm64 AND x86_64, and link it against no libpam.
 * [pam-tid-gate](pam-tid-gate.md) - pam-tid-gate — Touch ID for sudo only while someone can reach this Mac's own readers.
 * [Pass Xdg](pass-xdg.md) - pass-xdg — a drop-in `pass` (standard unix password manager) that defaults its store to an XDG-compliant location instead of the upstream default `~/.password-store`.
 * [Podman](podman.md) - Podman — the daemonless, Docker-compatible container engine; on macOS packaged from the official prebuilt darwin_arm64 remote client (nixpkgs' podman refuses to evaluate on darwin) with vfkit + gvproxy bundled in, primarily serving minikube's podman driver for work Kubernetes.

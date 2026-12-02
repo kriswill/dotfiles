@@ -5,6 +5,7 @@
     ../modules/hosts/k/ssh-client.pub
     ../modules/hosts/mini/ssh-client.pub
     ../modules/hosts/nebula/ssh-client.pub
+    ../modules/hosts/SOC-Kris-Williams/ssh-client.pub
     ../modules/hosts/ipad/ssh-client.pub
   ];
 

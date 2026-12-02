@@ -17,6 +17,8 @@ are opted into below per the
 
 - [agent-remote](../modules/agent-remote.md): a second, key-only sshd on
   port 2122, independent of Remote Login.
+- [Machine SSH client](../modules/soc-ssh-client.md): work's own sops-held
+  Ed25519 key for `hc` and ssh to the managed machines (k's port 2122).
 - [nix-cache](../modules/nix-cache.md): pulls from [mini](mini.md) and
   [k](k.md) on the home network; client only, it serves nothing
   ([decision](../decisions/lan-nix-cache.md)).
