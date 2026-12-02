@@ -48,5 +48,9 @@
  {"id":"n20","set":"note","src":"written","question":"how do I see per-process cpu history on this mac over the last few days?","expect":["n-03223d95f2"]},
  {"id":"n21","set":"note","src":"written","question":"my remember to cognee keeps timing out and recall is slow, is something loading?","expect":["n-061f96fed4"]},
  {"id":"n22","set":"note","src":"real work 2026-12-02","question":"hc on work says k needs_login and ssh to k is refused","expect":["n-85d74ee3ed"]},
- {"id":"n23","set":"note","src":"written","question":"rm -P says invalid option on the mac","expect":["n-a5fabe5a0d"]}
+ {"id":"n23","set":"note","src":"written","question":"rm -P says invalid option on the mac","expect":["n-a5fabe5a0d"]},
+ {"id":"n24","set":"note","src":"real mini 2026-12-02","question":"a docs load into the cognee store holds the dataset lock for an hour in conflict review; how do I load without the review","expect":["n-afc08cd962"]},
+ {"id":"n25","set":"note","src":"real mini 2026-12-02","question":"will re-sending the same documents to the cognee dataset create duplicates","expect":["n-3014bb45c7"]},
+ {"id":"n26","set":"note","src":"real mini 2026-12-02","question":"cognee-admin grant for Kris fails with HTTP 403","expect":["n-2f859bf931"]},
+ {"id":"n27","set":"note","src":"real mini 2026-12-02","question":"gh repo create fails on mini with Resource not accessible by personal access token","expect":["n-6de4660ba6"]}
 ]
