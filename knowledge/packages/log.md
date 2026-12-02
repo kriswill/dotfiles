@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- **Update**: [Cognee](cognee.md): the dashboard's `dataset-ontology` feature shows a dataset's own ontology on the server on its page's Ontology menu. **Automatic** sends no ontology, so the server uses the dataset's; the menu now names it (`cognee-glossary from dataset`) and who uploaded it, to that account or a superuser. Upstream's menu reads only the signed-in account's uploads and per-account pick, so a dataset whose ontology another account set looked like it had none.
 - **Update**: [Cognee](cognee.md): the backend pins `v1.6.11+custom.2` (commit `2018bec`, was `8c81771`): a part's `importance_weight` and `node_set` over HTTP (in its `external_metadata` entry), pinned `CHUNKS`/`CHUNKS_LEXICAL` recalls that skip the skill gate and the warm-up short-circuit, and Ladybug's JSON extension shipped in the package, so the server no longer downloads it. `checks.cognee-ladybug-json` loads it from the package in an empty home.
 - **Update**: [Cognee](cognee.md): the backend pins the fork's release tag `v1.6.11+custom.1` (commit `8c81771`, was `941ca40`) instead of a bare commit: one pooled connection per request at a time, `/health` without a connection, and a dataset that names its extraction ontology ([decision](../decisions/cognee-fork-releases.md)).
 

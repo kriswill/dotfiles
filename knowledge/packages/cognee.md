@@ -147,8 +147,10 @@ time and mounted by a few one-line edits to upstream files
 ([decision](../decisions/cognee-dashboard-source-overlays.md)):
 `manage-users`, `api-keys` (the API Keys page and the agent setup dialogs
 that create a key), `memory-reader` (the document reader above), `overview`
-(the Overview panels and the Activity page above) and
-`releases` (the release notes of the running version and of a newer stable
+(the Overview panels and the Activity page above), `dataset-ontology`
+(a dataset's own ontology on the server, named by the **Automatic** choice of
+its page's Ontology menu, which otherwise lists only the signed-in account's
+uploads) and `releases` (the release notes of the running version and of a newer stable
 release, with an update link in the top bar). The build runs each feature's
 tests. Two small patches remain for restyling upstream's own markup: the
 sign-in form without pre-filled credentials, and a top bar that fits a

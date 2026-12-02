@@ -94,6 +94,17 @@ buildNpmPackage (finalAttrs: {
     importAfter "$documentList" 'import ProcessingBadge from "./ProcessingBadge";' 'import { ReadableDocumentName } from "@/modules/memory-reader/ReadableName";'
     wrapWith "$documentList" '<span style={{ flex: 1, fontSize: 13, color: "#EDECEA", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{displayName}</span>' '<ReadableDocumentName doc={doc} title={displayName}>' '</ReadableDocumentName>'
 
+    # dataset-ontology: a scope on the dataset page reads the dataset's own
+    # ontology on the server, and the Ontology menu's Automatic, the choice
+    # that sends none, says it resolves to that one.
+    importAfter "$datasetPage" 'import DatasetDetailPage from "./DatasetDetailPage";' 'import { DatasetOntologyScope } from "@/modules/dataset-ontology/DatasetOntology";'
+    wrapWith "$datasetPage" '<DatasetDetailPage datasetId={id} />' '<DatasetOntologyScope datasetId={id}>' '</DatasetOntologyScope>'
+    customizationBar='src/app/(app)/datasets/[id]/partials/MemoryCustomizationBar.tsx'
+    importAfter "$customizationBar" 'import type { OntologyMeta } from "@/modules/ontologies/ontologyApi";' 'import { AutomaticOntologyItem, AutomaticOntologyLabel } from "@/modules/dataset-ontology/DatasetOntology";'
+    substituteInPlace "$customizationBar" \
+      --replace-fail '{selectedOntologyKey ?? "Automatic"}' '{selectedOntologyKey ?? <AutomaticOntologyLabel />}' \
+      --replace-fail $'leftSection={checkOrBlank(selectedOntologyKey === null)}>\n                Automatic\n' $'leftSection={checkOrBlank(selectedOntologyKey === null)}>\n                <AutomaticOntologyItem overridden={selectedOntologyKey !== null} />\n'
+
     # releases: /releases renders the feature's page, and upstream's shared
     # query validates this deployment's route and refreshes every 15 minutes.
     substituteInPlace 'src/app/(app)/releases/page.tsx' \
