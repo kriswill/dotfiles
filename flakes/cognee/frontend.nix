@@ -105,6 +105,17 @@ buildNpmPackage (finalAttrs: {
       --replace-fail '{selectedOntologyKey ?? "Automatic"}' '{selectedOntologyKey ?? <AutomaticOntologyLabel />}' \
       --replace-fail $'leftSection={checkOrBlank(selectedOntologyKey === null)}>\n                Automatic\n' $'leftSection={checkOrBlank(selectedOntologyKey === null)}>\n                <AutomaticOntologyItem overridden={selectedOntologyKey !== null} />\n'
 
+    # permission-errors: a 403 is a permission the account lacks, not a lost
+    # session. Only a 401 still takes upstream's sign-in path; a 403 reaches
+    # the caller as an HttpError, a refused write says why, and the datasets
+    # list reloads after a delete it had already dropped from view.
+    localFetch=src/modules/instances/localFetch.ts
+    importAfter "$localFetch" 'import { getLocalApiUrl } from "@/modules/users/getLocalApiUrl";' 'import { reportRefusal } from "@/modules/permission-errors/refusals";'
+    substituteInPlace "$localFetch" \
+      --replace-fail $'      if (!response.ok && response.status !== 401 && response.status !== 403) {\n        return toHttpError(response);\n      }' $'      if (!response.ok && response.status !== 401) {\n        return toHttpError(response).catch((error) => { reportRefusal(method, error); throw error; });\n      }'
+    substituteInPlace 'src/app/(app)/datasets/useBrainsData.ts' \
+      --replace-fail 'console.error("Failed to delete dataset:", err);' $'console.error("Failed to delete dataset:", err);\n      void loadDatasets();'
+
     # releases: /releases renders the feature's page, and upstream's shared
     # query validates this deployment's route and refreshes every 15 minutes.
     substituteInPlace 'src/app/(app)/releases/page.tsx' \

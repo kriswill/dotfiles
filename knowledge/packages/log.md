@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- **Update**: [Cognee](cognee.md): the dashboard's `permission-errors` feature stops a 403 from signing the browser out. Upstream sent every 401 and 403 from the local backend to `/local-login`, so a superuser deleting a dataset it had no grant on was logged out. Now only a 401 does; a refused write shows **Not allowed** with the server's reason, and the datasets list reloads after a refused delete it had already hidden.
 - **Update**: [pam-tid-gate](pam-tid-gate.md): `pam_tid_gate.so` is built for arm64 and x86_64, with per-slice install checks, so an Intel process's `sudo` can load it ([decision](../decisions/universal-sudo-pam-modules.md)).
 - **Update**: [Caddy](caddy.md) warns about the application firewall only when no allowed `--listapps` entry is a store path `bin/caddy`. The firewall matches rules by code-signing identifier (`caddy` in every Nix build), so a rule approved for an earlier build still covers a new store path, as [agent-remote](../modules/agent-remote.md) found on SOC-Kris-Williams.
 
