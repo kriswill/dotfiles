@@ -1,11 +1,13 @@
 ---
 type: Darwin Module
 title: OKF Cognee Sync
-description: 'One-way mirror of the committed knowledge/ OKF docs and docs/ manuals into Cognee''s `dotfiles` dataset on mini, as titled section items beside the agent notes, run every 30 minutes by a user LaunchAgent under k; it manages only its own items.'
-resource: modules/hosts/mini/okf-cognee-sync.nix
+description: 'Deprecated 2026-12-02: the one-way mirror of the committed knowledge/ OKF docs and docs/ manuals into Cognee''s `dotfiles` dataset on mini, run every 30 minutes by a user LaunchAgent under k. Removed with its module; the store now holds agent notes only, and notes cite docs by path.'
 tags: [darwin-module, host-specific, cognee, okf]
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T14:20:00-08:00 }
+status: deprecated
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T16:45:00-08:00 }
 ---
+
+**Deprecated (2026-12-02).** Kris removed the docs and OKF bundle from the memory store and retired this job: the agent notes are the store's only content, and a note that rests on a doc names it by path ([Curate the Dotfiles Agent Memory as Notes in Git](../decisions/dotfiles-agent-memory-notes.md)). A 1,893-section load held the dataset's lock for over an hour, the mirror lagged until mini was pulled, and `nrs` reloaded the agent while a session had it paused. The module and its code were removed in the same change; the links below point at their last version. What follows describes the job as it ran.
 
 Mirrors this bundle and the `docs/` manuals into [Cognee on mini](mini-cognee.md)
 so agents can look them up semantically. The mirror only goes one way: git stays the
@@ -94,5 +96,5 @@ decision record).
 
 ## Source
 
-- Module: [`modules/hosts/mini/okf-cognee-sync.nix`](../../modules/hosts/mini/okf-cognee-sync.nix)
-- CLI: [`okf-cognee-sync.ts`](../../modules/hosts/mini/okf-cognee-sync.ts) + [tests](../../modules/hosts/mini/okf-cognee-sync.test.ts)
+- Module: [`modules/hosts/mini/okf-cognee-sync.nix`](https://github.com/kriswill/dotfiles/blob/6197d1eb/modules/hosts/mini/okf-cognee-sync.nix)
+- CLI: [`okf-cognee-sync.ts`](https://github.com/kriswill/dotfiles/blob/6197d1eb/modules/hosts/mini/okf-cognee-sync.ts) + [tests](https://github.com/kriswill/dotfiles/blob/6197d1eb/modules/hosts/mini/okf-cognee-sync.test.ts)

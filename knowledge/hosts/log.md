@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-02
+
+- **Update**: [mini](mini.md) no longer runs the OKF mirror into Cognee; its `dotfiles` dataset holds agent notes only.
+
 ## 2026-11-29
 
 - **Update**: [mini](mini.md) runs [Caddy](../modules/caddy.md) for Cognee, Hermes and its Nix cache; [k](k.md) runs it for its Nix cache. k, mini and [SOC-Kris-Williams](SOC-Kris-Williams.md) enable [unifi-api](../modules/unifi-api.md).

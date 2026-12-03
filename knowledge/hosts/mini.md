@@ -70,8 +70,10 @@ does not change another host's power policy.
 
 Mini enables [Cognee](../modules/mini-cognee.md) for local agent sessions
 and serves its dashboard and API at `https://cognee.mini.home.lan` through
-[Caddy](../modules/caddy.md). [OKF Cognee Sync](../modules/okf-cognee-sync.md) mirrors this bundle (the
-21-doc pilot by default) into a read-only Cognee dataset every 30 minutes.
+[Caddy](../modules/caddy.md). Its `dotfiles` dataset holds the agent notes from `memory/notes/`
+([Dotfiles Cognee](../modules/dotfiles-cognee.md)); the
+[OKF mirror](../modules/okf-cognee-sync.md) that copied this bundle into it
+was retired on 2026-12-02.
 
 ## Source
 

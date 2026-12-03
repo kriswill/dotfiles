@@ -3,6 +3,7 @@
 ## 2026-12-02
 
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md): the store is notes only again; the gotcha about the OKF mirror sharing it is replaced.
+- **Deprecation**: [OKF Cognee Sync](okf-cognee-sync.md): the job and its module are removed, and Kris took the docs and OKF bundle out of the `dotfiles` store, which holds agent notes only; notes cite docs by path. [Cognee on mini](mini-cognee.md) describes the dataset that way.
 - **Creation**: [Work Machine SSH Client](soc-ssh-client.md): SOC-Kris-Williams gets its own sops-held Ed25519 machine key (generated and encrypted on work), joins `lib/ssh-machines.nix`, so its `hc` link to k can use agent-remote on port 2122 instead of the 1Password agent.
 - **Update**: [Core](core.md): its `sudo_local` `pam_reattach` now comes from [`overlays/pam-reattach.nix`](../../overlays/pam-reattach.nix), built for arm64 and x86_64 and linked to no libpam, so an Intel process's `sudo` no longer fails `pam_start` ([decision](../decisions/universal-sudo-pam-modules.md)).
 - **Update**: [OKF Cognee Sync](okf-cognee-sync.md) mirrors every `knowledge/` doc and `docs/` manual as titled sections of about 1 KB through batched `remember` requests, leaving dated run logs out; it was the 21-doc whole-file pilot. [Dotfiles Cognee](dotfiles-cognee.md) gains the once-a-session note nudge (`Stop` hook).

@@ -3,7 +3,7 @@ type: Decision
 title: Mirror OKF Bundle into a Read-Only Cognee Dataset
 description: 'Committed knowledge/ OKF concept docs are mirrored one-way into a shared read-only Cognee dataset (dotfiles) by a user LaunchAgent under k, so fleet agents and subagents can semantically query repo knowledge without mutating it or duplicating canonical docs into private memory.'
 tags: [okf, cognee, ai-agent, mini]
-status: stable
+status: deprecated
 generated: { by: antigravity/gemini-4-neon, at: 2026-11-27T15:25:00-08:00 }
 sources:
   - id: okf-profile
@@ -13,6 +13,8 @@ sources:
     resource: ../../flakes/cognee/README.md
     title: 'flakes/cognee/README.md (ACL isolation, API keys, and resource limits)'
 ---
+
+**Deprecated (2026-12-02).** The mirror was retired: the `dotfiles` store holds agent notes only, and docs stay in the repo, cited by path ([Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md)). What follows is the original decision.
 
 **Where:** [Cognee on mini](../modules/mini-cognee.md),
 [Hermes Agent (mini)](../modules/mini-hermes-agent.md),

@@ -135,23 +135,17 @@ section. An unavailable check is not treated as up to date. The frontend
 caches the upstream check for 15 minutes; no GitHub token or browser-side
 GitHub request is needed. The badge does not install updates.
 
-## Read-only OKF mirror (`dotfiles`)
+## The `dotfiles` dataset
 
-[`modules/hosts/mini/okf-cognee-sync.nix`](../../modules/hosts/mini/okf-cognee-sync.nix)
-installs `okf-cognee-sync` (`okf-cognee-sync.ts` on `bun`) and runs a
-30-minute `launchd.user.agents.okf-cognee-sync` job under `k` to mirror
-committed `HEAD` OKF docs from `knowledge/` into the shared
-`dotfiles` dataset (read-only for the fleet; Claude Code sessions in
-this checkout also write their memory there, see [Dotfiles Cognee](dotfiles-cognee.md)) (see [decision](../decisions/okf-cognee-read-only-mirror.md);
-operating notes in [OKF Cognee Sync](okf-cognee-sync.md)).
-It skips `index.md`, `log.md`, and `_okflight/`, exits without HTTP calls when
-the git manifest is unchanged, and starts with a 21-doc pilot (`patterns/`,
-`playbooks/`, `hosts/`, `okf-profile.md`) to keep memory headroom comfortable
-under `DATABASE_MAX_LRU_CACHE_SIZE=2`.
+The `dotfiles` dataset (owned by `dotfiles-sync`) holds the agent notes from
+`memory/notes/`, which Claude Code sessions in the dotfiles checkout load and
+recall ([Dotfiles Cognee](dotfiles-cognee.md)). Until 2026-12-02 an
+[OKF mirror](okf-cognee-sync.md) also copied `knowledge/` and `docs/` into it
+every 30 minutes. That job was retired: docs stay in the repo, and notes cite
+them by path ([decision](../decisions/dotfiles-agent-memory-notes.md)).
 
 ## Source
 
 - Module: [`modules/hosts/mini/cognee.nix`](../../modules/hosts/mini/cognee.nix)
-- OKF mirror: [`modules/hosts/mini/okf-cognee-sync.nix`](../../modules/hosts/mini/okf-cognee-sync.nix) + [`okf-cognee-sync.ts`](../../modules/hosts/mini/okf-cognee-sync.ts)
 - Capacity UI: [`cognee-capacity-page.js`](../../modules/hosts/mini/cognee-capacity-page.js)
 - Releases UI and endpoint: [`dashboard/releases/`](../../flakes/cognee/dashboard/releases/src/modules/self-hosted-releases/ReleaseNotesPage.tsx)

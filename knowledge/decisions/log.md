@@ -3,6 +3,7 @@
 ## 2026-12-02
 
 - **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): notes only. The docs sections left the store (recreated under the same id) and okf-cognee-sync was retired, after its load held the dataset lock for over an hour; notes cite docs by path and follow a refine/supersede/verify practice with `notes.ts stale` as backstop.
+- **Deprecation**: [Mirror OKF Bundle into a Read-Only Cognee Dataset](okf-cognee-read-only-mirror.md): the mirror is retired; see [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md).
 - **Creation**: [Build sudo_local's PAM Modules Universal, Linked to No libpam](universal-sudo-pam-modules.md): an x86_64 (Rosetta) `sudo` couldn't load the arm64-only Nix PAM modules, so Lansweeper's agent crash-looped every ~10 s and ReportCrash spent ~0.9 cores on its crashes. `pam_reattach` (overlay) and `pam_tid_gate` are now arm64 + x86_64, and `pam_reattach` binds to sudo's own libpam through `-U`.
 - **Update**: [Gate sudo's Touch ID](sudo-touchid-gate.md) links the new record.
 - **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): one store after the scratch-store test (notes recalled 15/15 when filtered to `dotfiles_notes`); docs as `okf` sections searched on demand; house rules as a recalled note plus a `Stop` hook nudge.
