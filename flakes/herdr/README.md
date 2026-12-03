@@ -429,6 +429,12 @@ its target, and has tests for exactly that. So a linked `settings.json`,
 `keys.json` or layout collects the app's own edits. The core never writes
 `config.toml`.
 
+The other direction needs a nudge. An edit made to a linked file's target in
+the repo doesn't reach a running window until the link itself changes. On k
+with app 0.1.19, layout options written to the repo's `settings.json`
+applied only after `touch -h ~/.config/herdr-app/settings.json`. Do the same
+after editing a linked layout that's in use.
+
 | File (under `~/.config`) | Written by | Module option |
 |---|---|---|
 | `herdr-core/config.toml` | you only | `programs.herdr-core.settings` → read-only store link |

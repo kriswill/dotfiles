@@ -30,5 +30,6 @@
  {"id":"n25","set":"note","src":"real mini 2026-12-02","question":"will re-sending the same documents to the cognee dataset create duplicates","expect":["n-3014bb45c7"]},
  {"id":"n26","set":"note","src":"real mini 2026-12-02","question":"cognee-admin grant for Kris fails with HTTP 403","expect":["n-2f859bf931"]},
  {"id":"n27","set":"note","src":"real mini 2026-12-02","question":"gh repo create fails on mini with Resource not accessible by personal access token","expect":["n-6de4660ba6"]},
- {"id":"n28","set":"note","src":"real nebula 2026-12-02","question":"the lazygit git markers for git history don't render under herdr, but work fine under ghostty","expect":["n-a50c0f2af0"]}
+ {"id":"n28","set":"note","src":"real nebula 2026-12-02","question":"the lazygit git markers for git history don't render under herdr, but work fine under ghostty","expect":["n-a50c0f2af0"]},
+ {"id":"n29","set":"note","src":"real k 2026-12-03","question":"edited herdr-app settings.json in the dotfiles repo but the Herdr window didn't change","expect":["n-919ca25c6e"]}
 ]
