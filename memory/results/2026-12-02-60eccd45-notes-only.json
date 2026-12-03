@@ -1,0 +1,60 @@
+{
+ "dataset": "60eccd45-bd3c-5328-b532-c8c09bdc236a",
+ "questions": "memory/questions.json",
+ "at": "2026-12-03T00:56:57.575Z",
+ "runs": {
+  "chunks@dotfiles_notes-6": {
+   "totals": {
+    "note": "28/28",
+    "two": "2/3"
+   },
+   "kb": 16.2,
+   "s": 0.13,
+   "misses": [
+    "t05"
+   ]
+  },
+  "chunks-4": {
+   "totals": {
+    "note": "28/28",
+    "two": "2/3"
+   },
+   "kb": 10.8,
+   "s": 0.13,
+   "misses": [
+    "t05"
+   ]
+  },
+  "merged@dotfiles_notes-4": {
+   "totals": {
+    "note": "28/28",
+    "two": "3/3"
+   },
+   "kb": 22.8,
+   "s": 0.27,
+   "misses": []
+  },
+  "hybrid-5": {
+   "totals": {
+    "note": "28/28",
+    "two": "2/3"
+   },
+   "kb": 8.3,
+   "s": 0.13,
+   "misses": [
+    "t05"
+   ]
+  },
+  "deep-4": {
+   "totals": {
+    "note": "28/28",
+    "two": "2/3"
+   },
+   "kb": 9.7,
+   "s": 2.37,
+   "misses": [
+    "t05"
+   ]
+  }
+ }
+}
