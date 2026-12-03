@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Curate the Dotfiles Agent Memory as Notes in Git, Not Captured Sessions
-description: 'The Cognee store `dotfiles` holds distilled notes from `memory/notes/`, written on purpose and loaded from git by the `dotfiles-memory` skill, beside every committed doc as titled sections; the session plugin, now the cognee-local fork on every host, captures nothing and recalls only the notes on each prompt, while docs are searched on demand, because captured transcripts and whole manuals had drowned recall.'
+description: 'The Cognee store `dotfiles` holds only distilled notes from `memory/notes/`, written on purpose, committed, and loaded by sessions with the `dotfiles-memory` skill; docs stay in the repo and notes cite them by path. The plugin, the cognee-local fork on every host, captures nothing and recalls notes by plain chunk search, because captured transcripts and whole manuals had drowned recall, and a docs mirror in the same store blocked it for hours.'
 tags: [cognee, agent-memory, claude-code]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:48:26-08:00 }
@@ -18,7 +18,7 @@ sources:
 ---
 
 **Where:** [Dotfiles Cognee](../modules/dotfiles-cognee.md),
-[OKF Cognee Sync](../modules/okf-cognee-sync.md),
+[OKF Cognee Sync](../modules/okf-cognee-sync.md) (retired),
 [Cognee on mini](../modules/mini-cognee.md). Supersedes the capture and
 dataset parts of [Project-Scoped Cognee Memory for the Dotfiles
 Checkout](dotfiles-cognee-project-memory.md).
@@ -73,24 +73,32 @@ chunk search with 6 results matches 8 results.
   delete), so the sync forgets a changed note's old item without the
   cognee-manager.
 
-- **One store, docs as sections.** Every `knowledge/` doc and `docs/`
-  manual sits in the same store as titled sections of about 1 KB (node sets
-  `okf` + folder), mirrored from git by [OKF Cognee
-  Sync](../modules/okf-cognee-sync.md); dated run logs stay out. The nebula
-  coordinator tested this on scratch stores with the 42 questions. Filtered to
-  `dotfiles_notes`, a store of 425 sections plus the notes recalled notes
-  15/15, the same as a notes-only store; unfiltered, the sections crowded out
-  one or two. Sections found the same doc answers as whole docs (19/20, vector
-  6) at about 30% fewer bytes, and adding the notes to the sections cost
-  $0.08: later loads don't reprocess the docs. So nothing new was created,
-  named or re-pinned.
-- **Docs on demand.** `search.ts` merges vector and keyword search over the
-  `okf` sections (4 each), which found 20/20 doc answers at about 4.8 KB.
-  Capping hits per doc lost answers that sit in sibling sections.
+- **Notes only; docs stay in the repo** (Kris, 2026-12-02 evening). For an
+  afternoon the store also held every `knowledge/` doc and `docs/` manual
+  as about 1,900 titled sections (node set `okf`), mirrored by [OKF Cognee
+  Sync](../modules/okf-cognee-sync.md). A scratch-store test had shown that
+  recall filtered to `dotfiles_notes` kept notes at 15/15 beside the
+  sections. Loading them was another matter:
+  - each `remember` ended with a conflict review that held the dataset lock
+    for over an hour, so recall timed out and every session's writes queued;
+  - the same section sent by two accounts would have been stored twice;
+  - the review's watermark is per dataset, so notes couldn't be reviewed
+    without re-sweeping the docs.
+
+  Kris: "we're going to remove the docs and okf from the memory store. lessons
+  and other notes can just reference files in the repo", and "I think we just
+  remove the sync job". The store was deleted and recreated under the same id
+  with the notes only, and `okf-cognee-sync` was retired. A note that rests on
+  a doc names it in `source:`; docs are read in the checkout.
+- **Notes stay true.** Refine in place with dated history, supersede a
+  reversed claim, link related ones with `see also:`, and re-check with
+  `verified: <date> <commit>`. A session that changes a file updates every
+  note citing it in the same commit, and `notes.ts stale` lists the ones that
+  slipped. (Practice from the nebula coordinator and mini's Cognee session.)
 - **House rules, reinforced.** `AGENTS.md` points every harness at
   `memory/`; a `preference` note states the rules so recall brings them up;
   a project `Stop` hook (`nudge.ts`) asks once a session whether its
-  committed work taught something worth a note.
+  committed work taught something worth a note, staying quiet once it has written one.
 
 ## Consequences
 

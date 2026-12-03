@@ -1,7 +1,10 @@
 #!/usr/bin/env -S bun --use-system-ca
-// notes.ts ids | check | sync [--dry-run] [--no-wait] [--dataset ID]
+// notes.ts ids | check | stale | sync [--dry-run] [--no-wait] [--dataset ID]
 //   ids    add `id: n-<sha256("dotfiles/FILE")[:10]>` under the title of notes that lack one
-//   check  validate every note in memory/notes (format, size, kind, date, unique ids, supersedes)
+//   check  validate every note in memory/notes (format, size, kind, date, unique ids, supersedes);
+//          warns about stale notes
+//   stale  list notes citing repo paths that changed (or were removed) after the later of the
+//          note's `verified: <date> <commit>` commit and the note file's own last commit
 //   sync   make the store match the notes committed at HEAD: forget items whose note changed or
 //          went away, then add new and changed notes as parts of ONE remember request.
 //          Manages only items whose metadata source is memory/notes/…; leaves anything else alone.
@@ -46,6 +49,55 @@ function problems(n: Note, retired: Set<string>): string[] {
   return p;
 }
 
+const git = (...a: string[]) => Bun.spawnSync(["git", "-C", root, ...a]).stdout.toString().trim();
+const PATH = /(?:^|[\s`('"])((?:knowledge|docs|modules|home|flakes|pkgs|overlays|lib|memory|scripts|config|bin|\.agents|\.claude)\/[\w./@+-]*[\w/]|AGENTS\.md|flake\.nix|flake\.lock|\.sops\.yaml)(?:#[\w-]+)?/g;
+
+/** Repo-path-shaped strings a note cites (source line and body). */
+export function citedPaths(text: string): string[] {
+  return [...new Set([...text.matchAll(PATH)].map((m) => m[1].replace(/[./]+$/, "")))];
+}
+
+const existedAt = (rev: string, path: string) =>
+  Bun.spawnSync(["git", "-C", root, "cat-file", "-e", `${rev}:${path}`]).exitCode === 0;
+
+/** Stale notes: cited paths with commits after the note's verified commit (or its own last commit). */
+function staleNotes(): Array<{ file: string; id?: string; since: string; changed: Array<{ path: string; commits: string[] }> }> {
+  const out = [];
+  for (const f of files()) {
+    const text = readFileSync(`${dir}/${f}`, "utf8");
+    const verified = text.match(/^verified:\s*\S+\s+([0-9a-f]{7,40})\b/m)?.[1];
+    // From the later of the note's verified commit and its own last commit, so re-verifying a note
+    // in the commit that changes its cited file (the edit duty) clears it.
+    const own = git("log", "-1", "--format=%H", "--", `${NOTES_DIR}/${f}`);
+    if (!own) continue; // not committed yet
+    const v = verified && git("cat-file", "-t", verified) === "commit" ? verified : "";
+    const later = v && Bun.spawnSync(["git", "-C", root, "merge-base", "--is-ancestor", own, v]).exitCode === 0;
+    const base = later ? v : own;
+    const changed = citedPaths(text)
+      .filter((path) => !path.startsWith(NOTES_DIR))
+      // A path missing now that existed at the base was removed or renamed since: the strongest signal.
+      // One that never existed (another repo's path, a typo) is ignored.
+      .filter((path) => existsSync(`${root}/${path}`) || existedAt(base, path))
+      .map((path) => ({
+        path: existsSync(`${root}/${path}`) ? path : `${path} (removed or renamed)`,
+        commits: git("log", "--format=%h %s", `${base}..HEAD`, "--", path).split("\n").filter(Boolean),
+      }))
+      .filter((c) => c.commits.length);
+    if (changed.length) out.push({ file: f, id: text.match(/^id: (\S+)$/m)?.[1], since: base.slice(0, 8), changed });
+  }
+  return out;
+}
+
+function stale(): boolean {
+  const s = staleNotes();
+  for (const n of s) {
+    console.log(`! ${n.file} (${n.id}) since ${n.since}:`);
+    for (const c of n.changed) console.log(`    ${c.path}: ${c.commits.length} commit(s), latest ${c.commits[0]}`);
+  }
+  console.log(`${s.length} stale note(s): update, supersede or re-verify them (verified: <date> <commit>)`);
+  return s.length === 0;
+}
+
 function check(): boolean {
   const retiredDir = `${root}/memory/retired`;
   const retired = new Set(existsSync(retiredDir)
@@ -61,7 +113,8 @@ function check(): boolean {
     if (p.length) { bad++; console.log(`✗ ${f}\n  - ${p.join("\n  - ")}`); }
     else if (Buffer.byteLength(n.text) > SOFT_MAX) { warn++; console.log(`! ${f}: ${Buffer.byteLength(n.text)} bytes, over ${SOFT_MAX}`); }
   }
-  console.log(`${files().length} notes, ${bad} with problems, ${warn} over ${SOFT_MAX} bytes`);
+  const st = staleNotes().length;
+  console.log(`${files().length} notes, ${bad} with problems, ${warn} over ${SOFT_MAX} bytes, ${st} stale (notes.ts stale)`);
   return bad === 0;
 }
 
@@ -124,5 +177,6 @@ async function sync() {
 
 if (cmd === "ids") ids();
 else if (cmd === "check") process.exitCode = check() ? 0 : 1;
+else if (cmd === "stale") process.exitCode = stale() ? 0 : 1;
 else if (cmd === "sync") await sync();
-else { console.error("usage: notes.ts ids | check | sync [--dry-run] [--no-wait] [--dataset ID]"); process.exitCode = 2; }
+else { console.error("usage: notes.ts ids | check | stale | sync [--dry-run] [--no-wait] [--dataset ID]"); process.exitCode = 2; }

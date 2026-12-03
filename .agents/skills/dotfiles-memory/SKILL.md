@@ -17,12 +17,14 @@ writing your first note in a session.
    `knowledge/` already records don't qualify. Work-project knowledge doesn't
    belong in this store.
 2. Look for an existing note first:
-   `grep -ril '<term>' memory/notes/`. Fix that note in place if it's the same
-   claim; supersede it if the claim changed (new note with `supersedes:`, old
-   file moved to `memory/retired/`).
+   `grep -ril '<term>' memory/notes/`. A refined fact is edited in place (id
+   kept, `date:` moved, history inline); a reversed one is superseded (new note
+   with `supersedes:`, old file moved to `memory/retired/`); a related one gets
+   `see also:`. Details: "Keeping notes true" in `memory/README.md`.
 3. Create `memory/notes/<kebab-name>.md`: a title naming the symptom or term
    someone would search for, then `kind`, `date` and `source` lines, then a
-   body of one finding under about 1,100 bytes.
+   body of one finding under about 1,100 bytes. Cite repo files as
+   `path#heading`, never `path:line`, and don't restate a doc: point at it.
 4. Add a question to `memory/questions.json` that a later session might ask,
    with the note's id in `expect` (`set`: `note`).
 
@@ -39,22 +41,27 @@ $S/notes.ts check      # must pass
 
 Pushing still needs Kris's go-ahead like any other push.
 
-## Look up docs
+## Edit duty
 
-The same store holds every `knowledge/` doc and `docs/` manual as titled
-sections of about 1 KB (node set `okf`, mirrored from git by
-`okf-cognee-sync`). Per-prompt recall never shows them; search them when a
-question needs the repo's documented rationale or a manual:
+When your work changes a file, run `grep -rl '<path>' memory/notes/` and,
+in the same commit, update, supersede or re-verify every note that cites it.
+Re-verifying adds or updates `verified: <date> <commit>`. `$S/notes.ts stale`
+lists notes whose cited files changed since they were last verified, and
+`check` counts them.
+
+## Docs stay in the repo
+
+The store holds notes only. `knowledge/` and `docs/` are not in it: read and
+search them in the checkout (`rg`, `knowledge/index.md`, the manuals). A
+note that rests on a doc names it in `source:` (`source:
+knowledge/decisions/x.md`), so recall points the reader at the file instead of
+restating it. To search the notes on purpose rather than through per-prompt
+recall:
 
 ```sh
-$S/search.ts how does nrs decide the boot default   # docs (default)
-$S/search.ts --notes hc send                        # notes only
-$S/search.ts --all -k 6 --json sops key rotation    # both, as JSON
+$S/search.ts hc send to another agent        # notes: vector + keyword, 4 each
+$S/search.ts -k 6 --json sops key rotation
 ```
-
-It merges vector search and keyword search (4 each by default), which found
-20 of 20 doc answers in the 2026-12-02 test at about 4.8 KB. Each hit prints
-its `source: <path>#<section>`; open the file for the full context.
 
 ## Measure
 
@@ -64,13 +71,12 @@ in bulk, recall settings (`.claude/settings.json` `COGNEE_RECALL_*`) or the
 server, and commit the result. `--sets note,two` limits it to note
 questions; `--dataset ID` scores another store. A run is `NAME[@NODESET]-K`:
 `chunks@dotfiles_notes-6` is what per-prompt recall does, and
-`merged@okf-4` is what `search.ts` does for docs.
+`merged@dotfiles_notes-4` is what `search.ts` does.
 
 ## Gotchas
 
 - Sync manages only items whose metadata `source` starts with
-  `memory/notes/`; `okf-cognee-sync` manages only `knowledge/` and `docs/`
-  items. Neither touches the other's.
+  `memory/notes/`.
 - Pull before syncing. A stored note whose blob your checkout lacks came from
   a commit you haven't pulled (another host's note); sync leaves it alone and
   says so, and only a later sync from a checkout that has it can change it.
@@ -78,7 +84,7 @@ questions; `--dataset ID` scores another store. A run is `NAME[@NODESET]-K`:
   conflict review holds the dataset's lock, and searches wait for a server
   slot, so recall can time out and other writes queue until it drains. For bulk
   loads send `self_improvement=false` and finish with one improve that has
-  `review_conflicts: false` (as `okf-cognee-sync` does), and check the store's
+  `review_conflicts: false`, and check the store's
   item count, not only its status, before calling a load done.
 - Keyword search (`CHUNKS_LEXICAL`) refuses a node-set filter with a 422, so
   `search.ts` and `eval.ts` over-fetch it and filter by each hit's

@@ -3,10 +3,10 @@
 The source of truth for what agent sessions remember about this repo. Each note
 is one finding in one small file. `memory/notes/` is loaded into the Cognee
 store `dotfiles` (`60eccd45-bd3c-5328-b532-c8c09bdc236a` on mini), and every
-prompt in this checkout recalls from it. The store holds these notes only.
-Committed docs (`knowledge/`, `docs/`) are synced separately as reference
-material. Nothing is captured from sessions: a note exists because a session
-decided it was worth writing.
+prompt in this checkout recalls from it. The store holds these notes and
+nothing else: committed docs (`knowledge/`, `docs/`) stay in the repo, and a
+note points at them through its `source:` line. Nothing is captured from
+sessions: a note exists because a session decided it was worth writing.
 
 The practice follows the nebula coordinator's stores and `kriswill/cognee-notes`:
 one note per item, measured with a fixed question set before and after every
@@ -39,6 +39,8 @@ kind: lesson
 date: 2026-12-02
 source: where it came from (a path, commit, session, or "Kris, 2026-12-02")
 supersedes: n-…            (optional, comma-separated)
+see also: n-…              (optional)
+verified: 2026-12-03 1a2b3c4   (optional: last re-checked, and the commit)
 
 The claim first, with the exact error text, flag, path or command a reader
 would search for. Then the cause or evidence, and its limit.
@@ -51,9 +53,28 @@ would search for. Then the cause or evidence, and its limit.
 - **Kinds and weights:** `preference` 0.9, `decision` 0.9, `lesson` 0.8,
   `how-it-works` 0.7, `reference` 0.6, `idea-tried` 0.4.
 - **id:** added by `notes.ts ids`; stable for the file's life.
-- **Changing a note:** a fix to wording, title or citation edits the file and
-  keeps its id. A changed claim is a new note with `supersedes:`; move the old
-  file to `memory/retired/`.
+- **Pointers:** cite `path#heading`, or a path plus a symbol, never
+  `path:line`; line numbers go stale before the fact does. Docs aren't in the
+  store, so a note that rests on one names it in `source:` instead of
+  restating it.
+
+## Keeping notes true
+
+- **Fact refined** (widened, a new number): edit the note in place. The id
+  stays, `date:` moves to the day of the change, and the history stays inline
+  ("Widened 2026-12-03: …"). Sync forgets the old item and sends the new one.
+- **Fact reversed or replaced:** a new note with `supersedes: n-OLD`, and the
+  old file moves to `memory/retired/`. Sync forgets the retired one.
+- **Both true, one refines the other:** a `see also: n-…` line.
+- **Re-checked, still true:** update its `verified: <date> <commit>` line. The
+  `date:` stays the day the fact last changed.
+- **Edit duty:** a session that changes a file runs
+  `grep -rl '<path>' memory/notes/` and, in the same commit, updates,
+  supersedes or re-verifies every note that cites it.
+- **Backstop:** `notes.ts stale` lists notes whose cited paths changed after
+  the note was last verified (or dated); `notes.ts check` warns about them.
+
+Practice from the nebula coordinator (t290) and mini's Cognee session (t5k).
 
 ## Workflow
 
@@ -63,7 +84,8 @@ The scripts live in the `dotfiles-memory` skill and read the key from
 ```sh
 S=.agents/skills/dotfiles-memory/scripts
 $S/notes.ts ids          # give new notes their id line
-$S/notes.ts check        # format, size, kinds, ids, supersedes
+$S/notes.ts check        # format, size, kinds, ids, supersedes; warns on stale
+$S/notes.ts stale        # notes whose cited files changed since verified
 git add memory && git commit # the store loads committed notes only
 $S/notes.ts sync         # forget changed or removed notes, add new ones in one request
 $S/eval.ts               # score memory/questions.json; results go to memory/results/

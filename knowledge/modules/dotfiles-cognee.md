@@ -4,7 +4,7 @@ title: Dotfiles Cognee
 description: 'Kris''s fork of Cognee''s cognee-memory plugin gives Claude Code sessions in this checkout recall from mini''s `dotfiles` store of curated notes (`memory/notes/`); this module renders the project''s API key from sops on every host that works in the repo.'
 resource: modules/darwin/dotfiles-cognee.nix
 tags: [darwin-module, nixos-module, agent-memory, sops]
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:48:26-08:00 }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T16:45:00-08:00 }
 sources:
   - id: cognee-memory
     resource: https://github.com/topoteretes/cognee-integrations/blob/main/integrations/claude-code/README.md
@@ -91,9 +91,9 @@ modes) is plain text in the project settings.
   account's delete on the store (cognee-admin's ACL listed read, write,
   delete and share on 2026-12-02). Earlier docs here said it had no delete;
   check the live ACL before asking mini's cognee-manager for a grant.
-- `okf-cognee-sync` used to delete every item in the dataset it hadn't
-  uploaded. It now manages only its own (`source: knowledge/…` metadata).
-  Keep it that way, or the sync erases the notes.
+- The store holds notes only. The [OKF mirror](okf-cognee-sync.md) that
+  shared it on 2026-12-02 was retired the same day, and the store was
+  recreated under the same id. Docs stay in the repo; notes cite them by path.
 - Project settings don't isolate the plugin's own state. Its cloud worker,
   spool and logs are per OS user (`~/.cognee-plugin/claude-code/`), so
   another Cognee-enabled Claude project under the same account shares that

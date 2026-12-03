@@ -1,10 +1,9 @@
 #!/usr/bin/env -S bun --use-system-ca
-// search.ts [--docs | --notes | --all] [-k N] [--json] QUERY...
-// On-demand lookup in the `dotfiles` store. Runs CHUNKS (vector) and CHUNKS_LEXICAL (BM25),
-// each top N (default 4), restricted to the docs (node set `okf`, default), the notes
-// (`dotfiles_notes`) or everything, and prints the merged hits without duplicates, best
-// vector hits first. Measured 2026-12-02: vector 4 + lexical 4 found 20/20 doc answers at
-// about 4.8 KB of text, the same size as vector 6 (19/20).
+// search.ts [--all] [-k N] [--json] QUERY...
+// Look up notes in the `dotfiles` store on purpose. Runs CHUNKS (vector) and CHUNKS_LEXICAL (BM25),
+// each top N (default 4), restricted to the notes (node set `dotfiles_notes`; --all drops the filter),
+// and prints the merged hits without duplicates, best vector hits first. Docs aren't in the store:
+// search knowledge/ and docs/ in the checkout.
 import { api, NOTES_STORE, NOTES_NODE_SET } from "./lib.ts";
 
 const args = process.argv.slice(2);
@@ -12,10 +11,11 @@ const take = (f: string) => { const i = args.indexOf(f); return i >= 0 ? (args.s
 const kIdx = args.indexOf("-k");
 const k = kIdx >= 0 ? Number(args.splice(kIdx, 2)[1]) : 4;
 const json = take("--json");
-const nodes = take("--all") ? [] : take("--notes") ? [NOTES_NODE_SET] : (take("--docs"), ["okf"]);
+take("--notes");
+const nodes = take("--all") ? [] : [NOTES_NODE_SET];
 const query = args.join(" ").trim();
 if (!query) {
-  console.error("usage: search.ts [--docs | --notes | --all] [-k N] [--json] QUERY...");
+  console.error("usage: search.ts [--all] [-k N] [--json] QUERY...");
   process.exit(2);
 }
 
