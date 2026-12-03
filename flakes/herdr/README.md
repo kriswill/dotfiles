@@ -402,6 +402,24 @@ installed renderer. The sandbox has no browser, so draw one Mermaid diagram
 by hand afterwards, and run `herdr-app check ~/.config/herdr-app/mods/herdr-md`
 after the switch.
 
+## Apps that detect Ghostty
+
+Herdr's terminals run on libghostty-vt, so they answer XTVERSION
+(`CSI > q`) with `ghostty <version>` (`ghostty 1.3.2-dev` with core 0.1.23)
+and their shells get `TERM_PROGRAM=ghostty`. Herdr's renderer doesn't have
+Ghostty's built-in sprite glyphs, though, so a program that turns on a
+Ghostty-only glyph feature from either signal draws boxes in Herdr.
+
+lazygit 0.66 is one (checked 2026-12-02). Its `gui.commitGraphStyle: auto`
+draws the commit graph with kitty's branch drawing symbols (U+F5D0 to U+F60D)
+for a terminal that reports itself as kitty or Ghostty. In Herdr, zsh adds
+`~/.config/lazygit/herdr.yml` (`commitGraphStyle: classic`, from the
+`home/lazygit` stow package) to `LG_CONFIG_FILE` whenever `HC_TERMINAL_ID` is
+set (`home/zsh/.config/zsh/integrations.zsh`). `TERM_PROGRAM` can't tell
+Herdr from real Ghostty, where the detailed graph works. snacks.nvim keeps
+`LG_CONFIG_FILE` and appends its theme, so nvim's lazygit gets the overlay
+too.
+
 ## Config files and stow
 
 Each file option defaults to `null`, and then the module leaves the file

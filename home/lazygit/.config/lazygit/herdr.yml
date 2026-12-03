@@ -1,0 +1,10 @@
+# Layered over lazygit's own config.yml in herdr terminals only: zsh adds it
+# to LG_CONFIG_FILE when HC_TERMINAL_ID is set (~/.config/zsh/integrations.zsh).
+#
+# herdr's terminals run on libghostty-vt and answer XTVERSION as "ghostty", so
+# lazygit's default commitGraphStyle "auto" draws the commit graph with kitty's
+# branch drawing symbols (Private Use Area, U+F5D0 to U+F60D). Ghostty and
+# kitty draw those themselves; herdr's renderer has no glyphs for them and
+# shows boxes. "classic" draws the graph with box drawing characters instead.
+gui:
+  commitGraphStyle: classic

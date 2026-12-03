@@ -28,3 +28,20 @@ command -v fzf > /dev/null && source <(fzf --zsh)
 
 ## atuin — fuzzy history search (Ctrl-R + Up-arrow), config at ~/.config/atuin/config.toml.
 eval "$(atuin init zsh)"
+
+## lazygit in herdr terminals — herdr answers XTVERSION as "ghostty" but can't
+## draw the branch drawing glyphs lazygit then uses for the commit graph, so
+## layer ~/.config/lazygit/herdr.yml (classic graph) over lazygit's own config
+## (that file explains). LG_CONFIG_FILE replaces lazygit's default list and every
+## file in it must exist, so add config.yml only when it does. snacks.nvim keeps
+## LG_CONFIG_FILE and appends its theme, so <leader>gg gets it too.
+if [[ -n ${HC_TERMINAL_ID-} && -z ${LG_CONFIG_FILE-} && -r $HOME/.config/lazygit/herdr.yml ]]; then
+  if [[ $OSTYPE == darwin* && -z ${XDG_CONFIG_HOME-} ]]; then
+    _lg_config="$HOME/Library/Application Support/lazygit/config.yml"
+  else
+    _lg_config="${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/config.yml"
+  fi
+  [[ -f $_lg_config ]] || _lg_config=
+  export LG_CONFIG_FILE="${_lg_config:+$_lg_config,}$HOME/.config/lazygit/herdr.yml"
+  unset _lg_config
+fi
