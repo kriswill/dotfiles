@@ -101,6 +101,9 @@
     # The UniFi gateway API key for Claude Code sessions in this checkout
     # (modules/darwin/unifi-api.nix).
     programs.unifi-api.enable = true;
+    # The pi coding agent on Gemini 4 Neon through Vertex AI, with its
+    # settings stowed from home/pi (modules/darwin/pi.nix).
+    programs.pi.enable = true;
     # Generation 289 reduced ai-usage's launch handshake from 62s to 0.49s.
     # Keep this scheduling policy local to k.
     launchd.user.agents.ai-usage.serviceConfig.ProcessType = lib.mkForce "Standard";

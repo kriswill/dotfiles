@@ -20,7 +20,8 @@ sources:
     title: 'pi docs: Providers'
 ---
 
-**Where:** [pi sub-flake](../packages/pi.md), [pi (nebula)](../modules/pi.md).
+**Where:** [pi sub-flake](../packages/pi.md), [pi (nebula)](../modules/nebula-pi.md),
+[pi (darwin)](../modules/pi.md).
 
 ## Context
 
@@ -72,6 +73,10 @@ source. If the ADC refresh token is revoked or expires, pi's `google-vertex`
 models vanish from `/model` until `, gcloud auth application-default login`
 runs again. pi rewrites the stowed `settings.json` in place, so model changes
 show up as repo diffs.
+
+On 2026-12-04 Kris had pi enabled on k as well. The wrapper moved to
+`lib/pi-vertex.nix` so both OSes share the project and location, and a Mac
+opts in with `programs.pi.enable`; each machine makes its own ADC.
 
 [^subflake-readme]: flakes/pi/README.md
 [^upstream-nix-v1-8-0]: Upstream nix/ at v1.8.0

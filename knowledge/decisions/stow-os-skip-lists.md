@@ -48,4 +48,7 @@ links). The lists are the single place to consult for "why isn't X deployed
 here". `ssh` was macOS-only until 2026-07-11, when its 1Password
 `IdentityAgent` path got exactly the predicted OS-conditional split
 (`Match exec uname`, relative `Include`) and left the nixos skip list
-([ssh-private-hosts module](../modules/ssh-private-hosts.md)).
+([ssh-private-hosts module](../modules/ssh-private-hosts.md)). `pi` is the
+first entry scoped by host rather than OS (2026-12-04): the darwin list
+appends it only when `programs.pi.enable` is off, so the Mac that installs
+[pi](../modules/pi.md) stows `home/pi` and the others don't.

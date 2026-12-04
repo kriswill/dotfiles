@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-04
+
+- **Update**: [k](k.md) enables [pi](../modules/pi.md), replacing an old global bun install of pi 0.73.0.
+
 ## 2026-12-02
 
 - **Update**: [mini](mini.md) no longer runs the OKF mirror into Cognee; its `dotfiles` dataset holds agent notes only.

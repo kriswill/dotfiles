@@ -1,8 +1,13 @@
 # Log
 
+## 2026-12-04
+
+- **Creation**: [pi](pi.md): a host-selective darwin module (`programs.pi.enable`, on k) installing the Vertex-wrapped pi that nebula runs. The wrapper moved to `lib/pi-vertex.nix` for both OSes, and the nebula doc is now [pi (nebula)](nebula-pi.md) (was `pi.md`).
+- **Update**: [dotfiles-stow](dotfiles-stow.md): the darwin skip list drops `pi` on a Mac with `programs.pi.enable`, so `home/pi` is stowed there.
+
 ## 2026-12-03
 
-- **Creation**: [pi (nebula)](pi.md): nebula installs pi wrapped with Vertex AI project/location defaults (agy's project, `us`) for Gemini 4 Neon with gcloud ADC; the stowed `home/pi` settings pick the default model, and [dotfiles-stow](dotfiles-stow.md) skip-lists it on macOS.
+- **Creation**: [pi (nebula)](nebula-pi.md): nebula installs pi wrapped with Vertex AI project/location defaults (agy's project, `us`) for Gemini 4 Neon with gcloud ADC; the stowed `home/pi` settings pick the default model, and [dotfiles-stow](dotfiles-stow.md) skip-lists it on macOS.
 
 ## 2026-12-02
 

@@ -10,7 +10,12 @@
 # shared with the NixOS twin via lib/stow-restow-script.nix.
 {
   flake.modules.darwin.dotfiles-stow =
-    { lib, pkgs, ... }:
+    {
+      lib,
+      pkgs,
+      config,
+      ...
+    }:
     let
       user = "k";
       home = "/Users/k";
@@ -32,10 +37,13 @@
           "hyprland" # Wayland compositor config
           "local-bin" # ~/.local/bin helpers (gajim-op-launch: op-integration wait, Linux desktop)
           "mimeapps" # freedesktop default-apps registry
-          "pi" # pi coding agent settings; only nebula installs pi (modules/hosts/nebula/pi.nix)
           "pupgui" # ProtonUp-Qt (gaming, Linux)
           "python-keyring" # op-backed keyring backend (op path + prompt flow are NixOS-specific; macOS has Keychain)
-        ];
+        ]
+        # pi coding agent settings: stowed only on a Mac that installs pi
+        # (programs.pi.enable, modules/darwin/pi.nix). Not Linux-only, so the
+        # skip event on the other Macs still says "linux-only".
+        ++ lib.optional (!config.programs.pi.enable) "pi";
         skipReason = "linux-only";
         runAsUser = "/usr/bin/sudo -u ${user} --set-home";
         # Linked as whole directories. Karabiner-Elements writes karabiner.json
