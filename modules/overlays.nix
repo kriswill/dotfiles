@@ -54,6 +54,11 @@
       codebase-memory-mcp =
         inputs.codebase-memory-mcp.packages.${prev.stdenv.hostPlatform.system}.codebase-memory-mcp;
     };
+    # pi (the coding agent) comes from its own flake (./flakes/pi); nixpkgs'
+    # `pi-coding-agent` is a separate, older build and stays untouched.
+    pi = _final: prev: {
+      pi = inputs.pi.packages.${prev.stdenv.hostPlatform.system}.pi;
+    };
     # tomato's source is a flake input (not a flake itself), so close over
     # `inputs` here like ccglass above.
     tomato = _final: prev: {

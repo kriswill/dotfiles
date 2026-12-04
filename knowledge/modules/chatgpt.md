@@ -63,8 +63,7 @@ misbehave.[^openai-linux]
 
 Consumers of the shared `~/.codex` state: [ai-usage](ai-usage.md) (ChatGPT
 plan limits) and [hermes-agent](nebula-hermes-agent.md) (`CODEX_HOME` login
-import). Sibling desktop app installed the same way:
-[jellyfin-desktop](jellyfin-desktop.md).
+import).
 
 Host-specific file for [nebula](../hosts/nebula.md) — merged straight into
 that host's configuration per the
