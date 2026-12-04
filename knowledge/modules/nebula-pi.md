@@ -1,7 +1,7 @@
 ---
 type: NixOS Module
 title: pi (nebula)
-description: 'Installs the pi coding agent on nebula from the pi sub-flake, wrapped with GOOGLE_CLOUD_PROJECT/GOOGLE_CLOUD_LOCATION defaults for the GCP project and "us" multi-region agy already uses, so pi runs Gemini 4 Neon on Vertex AI with Application Default Credentials; its default model lives in the stowed home/pi settings.'
+description: 'Installs the pi coding agent on nebula from the pi sub-flake, wrapped with GOOGLE_CLOUD_PROJECT/GOOGLE_CLOUD_LOCATION defaults for the GCP project and "us" multi-region agy already uses, so pi runs Gemini 4 Neon on Vertex AI with the sops-held key of a Vertex-only service account; its default model lives in the stowed home/pi settings.'
 resource: modules/hosts/nebula/pi.nix
 tags: [nixos-module, host-specific, ai-agent]
 generated: { by: claude-code/opus-5-5, at: 2026-12-04T01:10:00+00:00 }
@@ -28,20 +28,21 @@ Macs get the same setup through the host-selective [pi](pi.md) module.
   module, re-wraps `pkgs.pi` with
   `--set-default` `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION=us`, the
   project and location in agy's `~/.gemini/antigravity-cli/settings.json`.
-  pi's `google-vertex` provider counts as authenticated only when ADC, a
-  project and a location are all present.[^pi-providers] `@google/genai` 3.6
+  pi's `google-vertex` provider counts as authenticated only when
+  credentials, a project and a location are all present.[^pi-providers] `@google/genai` 3.6
   sends the `us` multi-region to `aiplatform.us.rep.googleapis.com`. An
   exported variable still wins, and nothing else on the system sees them.
-- **Credentials: ADC, made once.** `, gcloud auth application-default login`
-  writes a refresh token to
-  `~/.config/gcloud/application_default_credentials.json`, which renews
-  itself.[^gcp-adc] pi can't reuse agy's Google login. gcloud isn't installed:
-  its closure is about 1 GiB of Python for that one login, so comma
-  ([user-packages](user-packages.md)) fetches it on demand. On Google's
-  consent page tick **Select all**: with the Cloud box unticked, the login
-  fails with "cloud-platform scope is required but not consented". No quota
-  project is needed; pi answered on Neon through Vertex without one
-  (2026-12-03).
+- **Credentials: a service-account key from sops.** The wrapper's third
+  default is `GOOGLE_APPLICATION_CREDENTIALS`, the key of the `pi-vertex`
+  service account rendered for k from `modules/hosts/pi-vertex.json`
+  ([decision](../decisions/pi-vertex-service-account.md)). pi can't reuse
+  agy's Google login. Until 2026-12-04 this host used
+  `, gcloud auth application-default login` instead (a refresh token in
+  `~/.config/gcloud/application_default_credentials.json`[^gcp-adc]); pi
+  answered through it without a quota project (2026-12-03). That login is
+  ignored once the host has switched, since Google's client reads the
+  variable first. The key path has not been exercised on nebula yet: it was
+  unreachable when the change was made.
 - **Default model via stow.** The `home/pi` package
   ([stow tree](../patterns/stow-tree.md)) links
   `~/.pi/agent/settings.json`: `google-vertex`, `gemini-4-neon`, thinking
@@ -55,6 +56,7 @@ Macs get the same setup through the host-selective [pi](pi.md) module.
 
 - Module: [`modules/hosts/nebula/pi.nix`](../../modules/hosts/nebula/pi.nix)
 - Wrapper: [`lib/pi-vertex.nix`](../../lib/pi-vertex.nix)
+- Key: `modules/hosts/pi-vertex.json` ([sops](sops.md))
 - Settings: [`home/pi/.pi/agent/settings.json`](../../home/pi/.pi/agent/settings.json)
 
 [^pi-providers]: pi docs: Providers

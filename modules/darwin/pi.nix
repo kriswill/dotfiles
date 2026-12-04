@@ -3,14 +3,14 @@
 # it by setting programs.pi.enable.
 #
 # The package is lib/pi-vertex.nix: pkgs.pi wrapped with the GCP project and
-# multi-region agy already runs Neon on, as defaults an exported
-# GOOGLE_CLOUD_* still overrides.
+# multi-region agy already runs Neon on, and with the key of the pi-vertex
+# service account, all as defaults an exported variable still overrides.
 #
-# Credentials are Application Default Credentials, made once per machine with
-#   , gcloud auth application-default login
-# (a refresh token in ~/.config/gcloud/application_default_credentials.json,
-# which renews itself). gcloud isn't installed; comma
-# (modules/darwin/user-packages.nix) fetches it for the one login.
+# Credentials need no login. The key (Vertex AI User on that project, nothing
+# else) is in modules/hosts/pi-vertex.json, encrypted to the hosts that
+# install pi; sops-nix renders it for the primary user and the wrapper names
+# it in GOOGLE_APPLICATION_CREDENTIALS. A Mac enabling this must be a
+# recipient of that file (.sops.yaml), or pi lists no Vertex model.
 #
 # The default provider, model and thinking level live in the stowed
 # home/pi/.pi/agent/settings.json. modules/darwin/dotfiles-stow.nix skips that
@@ -26,8 +26,17 @@
     {
       options.programs.pi.enable = lib.mkEnableOption "the pi coding agent on Vertex AI";
       config = lib.mkIf config.programs.pi.enable {
+        sops.secrets.pi-vertex-credentials = {
+          sopsFile = ../hosts/pi-vertex.json;
+          format = "json";
+          owner = config.system.primaryUser;
+          mode = "0400";
+        };
         environment.systemPackages = [
-          (import ../../lib/pi-vertex.nix { inherit pkgs; })
+          (import ../../lib/pi-vertex.nix {
+            inherit pkgs;
+            credentialsFile = config.sops.secrets.pi-vertex-credentials.path;
+          })
         ];
       };
     };

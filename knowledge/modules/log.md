@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- **Update**: [pi](pi.md) and [pi (nebula)](nebula-pi.md) render the `pi-vertex` service-account key from sops and the wrapper names it in `GOOGLE_APPLICATION_CREDENTIALS`; no host needs a gcloud login ([decision](../decisions/pi-vertex-service-account.md)).
 - **Creation**: [pi](pi.md): a host-selective darwin module (`programs.pi.enable`, on k) installing the Vertex-wrapped pi that nebula runs. The wrapper moved to `lib/pi-vertex.nix` for both OSes, and the nebula doc is now [pi (nebula)](nebula-pi.md) (was `pi.md`).
 - **Update**: [pi](pi.md): verified on k after the ADC login; Neon answers through the wrapper, and the doc gains the no-terminal `nix shell` form of the login.
 - **Update**: [dotfiles-stow](dotfiles-stow.md): the darwin skip list drops `pi` on a Mac with `programs.pi.enable`, so `home/pi` is stowed there.

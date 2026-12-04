@@ -38,8 +38,9 @@ are opted into below per the
   unchanged.
 
 - [pi](../modules/pi.md): the pi coding agent on Gemini 4 Neon through
-  Vertex AI, with its settings stowed from `home/pi`. It needs a one-time
-  Google ADC login on this Mac.
+  Vertex AI, with its settings stowed from `home/pi` and its credentials a
+  service-account key from sops, so this headless Mac needs no Google login
+  ([decision](../decisions/pi-vertex-service-account.md)).
 
 - [SSH client](../modules/mini-ssh-client.md): a separate Ed25519 machine key,
   encrypted for mini with sops, authenticates outgoing SSH without the

@@ -1,7 +1,7 @@
 ---
 type: Darwin Module
 title: pi
-description: 'Host-selective darwin module (programs.pi.enable, on k and mini) that installs the pi coding agent wrapped with the Vertex AI project and location defaults nebula uses, so pi runs Gemini 4 Neon with Application Default Credentials; enabling it also lifts the home/pi stow skip so the shared settings link in.'
+description: 'Host-selective darwin module (programs.pi.enable, on k and mini) that installs the pi coding agent wrapped with the Vertex AI project and location defaults nebula uses and the sops-held key of a Vertex-only service account, so pi runs Gemini 4 Neon with no login; enabling it also lifts the home/pi stow skip so the shared settings link in.'
 resource: modules/darwin/pi.nix
 tags: [darwin-module, host-selective, ai-agent]
 generated: { by: claude-code/fable-5.2, at: 2026-12-04T12:26:16-08:00 }
@@ -27,19 +27,18 @@ on [k](../hosts/k.md) and [mini](../hosts/mini.md). The packaging and provider r
   module and nebula's host file both import it, so the project lives in one
   place. Moving the wrapper there left nebula's system derivation unchanged
   (same `drvPath` before and after, 2026-12-04).
-- **Credentials are per machine.** pi's `google-vertex` provider needs ADC, a
-  project and a location;[^pi-providers] the wrapper supplies the last two.
-  Each Mac makes its own ADC once with
-  `, gcloud auth application-default login`, through comma from
-  [user-packages](user-packages.md), ticking **Select all** on the consent
-  page.[^gcp-adc] Until then pi starts but lists no `google-vertex` model.
-  From a session with no terminal,
-  `nix shell --inputs-from . nixpkgs#google-cloud-sdk -c gcloud auth application-default login`
-  does the same and opens the browser. Verified on k, 2026-12-04: after the
-  login `pi --list-models neon` lists `google-vertex` `gemini-4-neon`, and
-  `pi -p` answered through it in about 6 s with no quota project set. The
-  unwrapped `pkgs.pi` listed no model with the same credentials, and an
-  exported `GOOGLE_CLOUD_LOCATION` replaced the default.
+- **Credentials come from sops, with no login.** pi's `google-vertex`
+  provider needs credentials, a project and a location.[^pi-providers] The
+  wrapper supplies all three: the third default is
+  `GOOGLE_APPLICATION_CREDENTIALS`, pointing at the key of the `pi-vertex`
+  service account that this module renders from
+  `modules/hosts/pi-vertex.json` for the primary user
+  ([decision](../decisions/pi-vertex-service-account.md)). A Mac that enables
+  the option must be a recipient of that file in `.sops.yaml`, or pi lists
+  no Vertex model. Verified on k, 2026-12-04, with no gcloud login reachable.
+  The first setup that day used a per-machine
+  `gcloud auth application-default login`;[^gcp-adc] that login is no longer
+  read, since Google's client takes the variable first.
 - **The stow skip follows the option.** `home/pi` is no longer on the darwin
   skip list outright: [dotfiles-stow](dotfiles-stow.md) appends it only when
   `programs.pi.enable` is off. On k the restow links
@@ -55,6 +54,7 @@ on [k](../hosts/k.md) and [mini](../hosts/mini.md). The packaging and provider r
 
 - Module: [`modules/darwin/pi.nix`](../../modules/darwin/pi.nix)
 - Wrapper: [`lib/pi-vertex.nix`](../../lib/pi-vertex.nix)
+- Key: `modules/hosts/pi-vertex.json` ([sops](sops.md))
 - Settings: [`home/pi/.pi/agent/settings.json`](../../home/pi/.pi/agent/settings.json)
 
 [^pi-providers]: pi docs: Providers
