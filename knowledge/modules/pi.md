@@ -1,7 +1,7 @@
 ---
 type: Darwin Module
 title: pi
-description: 'Host-selective darwin module (programs.pi.enable, on k) that installs the pi coding agent wrapped with the Vertex AI project and location defaults nebula uses, so pi runs Gemini 4 Neon with Application Default Credentials; enabling it also lifts the home/pi stow skip so the shared settings link in.'
+description: 'Host-selective darwin module (programs.pi.enable, on k and mini) that installs the pi coding agent wrapped with the Vertex AI project and location defaults nebula uses, so pi runs Gemini 4 Neon with Application Default Credentials; enabling it also lifts the home/pi stow skip so the shared settings link in.'
 resource: modules/darwin/pi.nix
 tags: [darwin-module, host-selective, ai-agent]
 generated: { by: claude-code/fable-5.2, at: 2026-12-04T12:26:16-08:00 }
@@ -18,7 +18,7 @@ The Macs' side of [pi (nebula)](nebula-pi.md): the same
 [pi](../packages/pi.md) build, the same Vertex AI setup, gated behind
 `programs.pi.enable` per the
 [host-mounted modules pattern](../patterns/host-mounted-modules.md). Enabled
-on [k](../hosts/k.md). The packaging and provider reasoning is in
+on [k](../hosts/k.md) and [mini](../hosts/mini.md). The packaging and provider reasoning is in
 [pi-upstream-nix-on-vertex](../decisions/pi-upstream-nix-on-vertex.md).
 
 - **One wrapper for both OSes.**
@@ -44,8 +44,8 @@ on [k](../hosts/k.md). The packaging and provider reasoning is in
   skip list outright: [dotfiles-stow](dotfiles-stow.md) appends it only when
   `programs.pi.enable` is off. On k the restow links
   `~/.pi/agent/settings.json` to the repo copy nebula also uses, so a
-  `/model` change on either machine shows up as a repo diff. The other Macs
-  still skip the package and get no `~/.pi`.
+  `/model` change on either machine shows up as a repo diff. A Mac without
+  the option still skips the package and gets no `~/.pi`.
 - **An old global install was in the way on k.** `~/.bun/bin/pi` was
   `@mariozechner/pi-coding-agent` 0.73.0, the package's former name, with a
   plain `~/.pi/agent/settings.json` that would have conflict-skipped the stow

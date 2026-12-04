@@ -1,7 +1,7 @@
 ---
 type: Sub-flake
 title: pi
-description: 'Sub-flake that builds pi, Earendil''s terminal coding agent (earendil-works/pi), from a copy of upstream''s own nix/package.nix against the source at a pinned release tag (v1.8.0), with a patches hook for local changes; follows the root nixpkgs and reaches hosts as pkgs.pi, installed on nebula and k.'
+description: 'Sub-flake that builds pi, Earendil''s terminal coding agent (earendil-works/pi), from a copy of upstream''s own nix/package.nix against the source at a pinned release tag (v1.8.0), with a patches hook for local changes; follows the root nixpkgs and reaches hosts as pkgs.pi, installed on nebula, k and mini.'
 resource: flakes/pi/
 tags: [sub-flake, package, ai-agent]
 generated: { by: claude-code/opus-5-5, at: 2026-12-04T01:10:00+00:00 }
@@ -54,7 +54,7 @@ nixpkgs' `pi-coding-agent`:
   own `pkgs.pi-coding-agent` is untouched. [nebula](../hosts/nebula.md)
   installs it through [pi (nebula)](../modules/nebula-pi.md), and a Mac that
   sets `programs.pi.enable` through [pi](../modules/pi.md)
-  ([k](../hosts/k.md)).
+  ([k](../hosts/k.md) and [mini](../hosts/mini.md)).
 - **Closure.** About 500 MiB with Node 22. The runtime closure also keeps the
   npm tarballs that `node_modules/.package-lock.json` names (about 15 MiB);
   an upstream packaging quirk, harmless.

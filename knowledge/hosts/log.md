@@ -3,6 +3,7 @@
 ## 2026-12-04
 
 - **Update**: [k](k.md) enables [pi](../modules/pi.md), replacing an old global bun install of pi 0.73.0.
+- **Update**: [mini](mini.md) enables [pi](../modules/pi.md) as well; it had no earlier pi install or `~/.pi`.
 
 ## 2026-12-02
 
