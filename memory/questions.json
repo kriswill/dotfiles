@@ -31,5 +31,7 @@
  {"id":"n26","set":"note","src":"real mini 2026-12-02","question":"cognee-admin grant for Kris fails with HTTP 403","expect":["n-2f859bf931"]},
  {"id":"n27","set":"note","src":"real mini 2026-12-02","question":"gh repo create fails on mini with Resource not accessible by personal access token","expect":["n-6de4660ba6"]},
  {"id":"n28","set":"note","src":"real nebula 2026-12-02","question":"the lazygit git markers for git history don't render under herdr, but work fine under ghostty","expect":["n-a50c0f2af0"]},
- {"id":"n29","set":"note","src":"real k 2026-12-03","question":"edited herdr-app settings.json in the dotfiles repo but the Herdr window didn't change","expect":["n-919ca25c6e"]}
+ {"id":"n29","set":"note","src":"real k 2026-12-03","question":"edited herdr-app settings.json in the dotfiles repo but the Herdr window didn't change","expect":["n-919ca25c6e"]},
+ {"id":"n30","set":"note","src":"real nebula 2026-12-03","question":"get pi working with neon 4","expect":["n-9b1bc160b8"]},
+ {"id":"n31","set":"note","src":"real nebula 2026-12-03","question":"pi skill warnings: nested mappings are not allowed in compact mappings in SKILL.md","expect":["n-ddc5767b45"]}
 ]
