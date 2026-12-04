@@ -7,6 +7,8 @@
 // host-specific file; `moduleNames` comes from the modules pass (enable-flag
 // filter + doc-slug collision check).
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ScaffoldContext } from "./scaffold-api";
 import { classTag, docType, type ClassName, type Repo } from "./lib";
 
@@ -86,13 +88,38 @@ export function scaffoldHosts(
   }
 
   console.log("host-specific files:");
+  // A host file that a modules/ doc already names in `resource:` keeps that
+  // doc, whatever it is called. Docs get hand-named (soc-ssh-client.md for
+  // SOC-Kris-Williams/ssh-client.nix) and the first-come slugs below shift
+  // when another host adds a same-named file, so without this the scaffolder
+  // wrote a second, stub doc for a file that had one (k/ssh-client.nix,
+  // documented in ssh-client.md, got k-ssh-client.md on every run). A doc
+  // named for a feature module is the exception: that name belongs to the
+  // module, so the host file is still sent to its host-qualified slug.
+  const claimedSlug = new Map<string, string>();
+  for (const file of readdirSync(join(ctx.bundle, "modules")).sort()) {
+    if (!file.endsWith(".md")) continue;
+    const { fm } = ctx.parseFrontmatter(readFileSync(join(ctx.bundle, "modules", file), "utf8"));
+    const resource = fm?.resource;
+    if (typeof resource !== "string" || !resource.startsWith("modules/hosts/")) continue;
+    const slug = file.replace(/\.md$/, "");
+    if (moduleNames.has(slug))
+      console.log(`  ! modules/${file} describes ${resource} but is named for the module ${slug}`);
+    else claimedSlug.set(resource, slug);
+  }
   // Host-qualify a doc name when its basename collides with a module doc or
   // another host's same-named file — emit() skips existing files, which would
   // otherwise silently drop the second source's doc.
   const hostFileSlug = new Map<string, string>();
   {
-    const taken = new Set(moduleNames);
+    const taken = new Set([...moduleNames, ...claimedSlug.values()]);
     for (const hf of hostFiles) {
+      const claimed = claimedSlug.get(hf.srcRel);
+      if (claimed) {
+        taken.add(hf.name);
+        hostFileSlug.set(hf.srcRel, claimed);
+        continue;
+      }
       const slug = taken.has(hf.name) ? `${hf.host}-${hf.name}` : hf.name;
       if (slug !== hf.name) console.log(`  ! ${hf.srcRel}: basename taken, doc is modules/${slug}.md`);
       taken.add(slug);

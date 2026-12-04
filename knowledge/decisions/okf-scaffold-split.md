@@ -60,3 +60,11 @@ was whether moving it under `knowledge/` would break OKF v0.1 conformance.
   `scripts/` is back to non-okf helpers only.
 - Anything else added under `knowledge/_okf-scaffold/` inherits the
   exclusion — it will never appear in the graph, by design.
+- 2026-12-04: the hosts pass also reads `knowledge/modules/*.md` itself. A
+  host file that a doc there names in `resource:` keeps that doc under any
+  name, so a hand-named doc (`soc-ssh-client.md`) or a shift in the
+  first-come slugs no longer produces a second stub: k's `ssh-client.nix`,
+  documented in [`ssh-client.md`](../modules/ssh-client.md), had been getting
+  a `k-ssh-client.md` on every run since the work Mac gained a same-named
+  file. A doc named for a feature module doesn't count as the host file's;
+  the pass reports it and still writes `<host>-<name>.md`.

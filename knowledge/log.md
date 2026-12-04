@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-04
+
+- **Update**: the scaffolder's hosts pass keeps an existing `modules/` doc that names a host file in `resource:`, so `okf scaffold` no longer writes a stray `k-ssh-client.md` beside [`ssh-client.md`](modules/ssh-client.md) ([scaffold split](decisions/okf-scaffold-split.md)).
+
 ## 2026-11-30
 
 - **Update**: [Cognee on mini](modules/mini-cognee.md) documents the profile-local Hermes memory report and the hourly watch's canonical HTTPS probe. A healthy watch stays silent.
