@@ -3,6 +3,7 @@
 ## 2026-12-04
 
 - **Creation**: [pi](pi.md): a host-selective darwin module (`programs.pi.enable`, on k) installing the Vertex-wrapped pi that nebula runs. The wrapper moved to `lib/pi-vertex.nix` for both OSes, and the nebula doc is now [pi (nebula)](nebula-pi.md) (was `pi.md`).
+- **Update**: [pi](pi.md): verified on k after the ADC login; Neon answers through the wrapper, and the doc gains the no-terminal `nix shell` form of the login.
 - **Update**: [dotfiles-stow](dotfiles-stow.md): the darwin skip list drops `pi` on a Mac with `programs.pi.enable`, so `home/pi` is stowed there.
 
 ## 2026-12-03

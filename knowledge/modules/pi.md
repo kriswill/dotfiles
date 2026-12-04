@@ -33,6 +33,13 @@ on [k](../hosts/k.md). The packaging and provider reasoning is in
   `, gcloud auth application-default login`, through comma from
   [user-packages](user-packages.md), ticking **Select all** on the consent
   page.[^gcp-adc] Until then pi starts but lists no `google-vertex` model.
+  From a session with no terminal,
+  `nix shell --inputs-from . nixpkgs#google-cloud-sdk -c gcloud auth application-default login`
+  does the same and opens the browser. Verified on k, 2026-12-04: after the
+  login `pi --list-models neon` lists `google-vertex` `gemini-4-neon`, and
+  `pi -p` answered through it in about 6 s with no quota project set. The
+  unwrapped `pkgs.pi` listed no model with the same credentials, and an
+  exported `GOOGLE_CLOUD_LOCATION` replaced the default.
 - **The stow skip follows the option.** `home/pi` is no longer on the darwin
   skip list outright: [dotfiles-stow](dotfiles-stow.md) appends it only when
   `programs.pi.enable` is off. On k the restow links
