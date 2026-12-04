@@ -550,6 +550,29 @@ installed binary body matches the committed `helium-config.sh` (verified 2026-06
 
 ## Learned behaviours & workarounds
 
+- **macOS: "Helium couldn't access the macOS Keychain … the browser will close"
+  from headless runs in port-2122 terminals (2026-12-03).** Verified on k,
+  Helium 0.22.1.1 / Chromium 158.0.8127.36. A Claude session's headless
+  screenshot loop (`--headless=new`, throwaway `--user-data-dir`) popped this
+  native alert on every launch (about 14 in five minutes), and each instance
+  quit. Every launch logged `[com.apple.securityd:SecCritical] Failed to talk
+  to secd after 4 attempts`; read the log with `/usr/bin/log show`, because
+  bare `log` in zsh is a builtin and prints nothing. Cause: the session's
+  terminal lived in a herdr holder started through `org.nixos.agent-remote`,
+  the nixpkgs sshd on port 2122 (no PAM, so no pam_launchd). Its processes
+  run in launchd's `System` context, where the per-user `com.apple.secd`
+  can't be reached, so Helium couldn't read its login-keychain item (service
+  `Helium Storage Key`, account `Helium`, not Chromium's usual `<Product> Safe
+  Storage`). The item and its ACL were fine: it trusts
+  `/Applications/Helium.app`, partition `teamid:S4Q33XPHB4`. To check a
+  terminal, run `launchctl managername` (`Aqua` is fine, `System` isn't), or
+  `launchctl print pid/<holder pid>` and look for the resource coalition
+  `org.nixos.agent-remote`. Fix for headless work with a scratch profile: add
+  `--use-mock-keychain`. Verified from an `ssh -p 2122 k@localhost` session:
+  it renders and exits 0 with no dialog (one harmless secd failure from the
+  Security framework still logs). Without the flag, the same command works
+  from an `Aqua` shell. Don't point the mock keychain at the real profile:
+  its cookies and saved passwords are encrypted with the real key.
 - **Full-page screenshots: `helium-shot` (2026-08-02).**
   `~/.local/bin/helium-shot <url> [out.png] [width]` (bun + raw CDP, zero
   deps, `home/local-bin/`) captures at exact `cssContentSize` via
