@@ -7,6 +7,7 @@ export const KEY_FILE = process.env.COGNEE_ENV_FILE ?? "/run/secrets/rendered/co
 export const NOTES_STORE = "60eccd45-bd3c-5328-b532-c8c09bdc236a"; // `dotfiles` on mini
 export const NOTES_NODE_SET = "dotfiles_notes";
 export const NOTES_DIR = "memory/notes";
+export const RETIRED_DIR = "memory/retired";
 export const WEIGHT: Record<string, number> = {
   preference: 0.9, decision: 0.9, lesson: 0.8, "how-it-works": 0.7, reference: 0.6, "idea-tried": 0.4,
 };
@@ -75,10 +76,10 @@ export async function waitDone(ds: string, ready: () => Promise<boolean> = async
 export type Note = { file: string; title: string; id?: string; kind?: string; date?: string; source?: string; supersedes: string[]; text: string };
 
 export function parseNote(file: string, text: string): Note {
-  const field = (k: string) => text.match(new RegExp(`^${k}:\\s*(.+)$`, "m"))?.[1].trim();
+  const field = (k: string) => text.match(new RegExp(`^${k}:[ \\t]*(.+)$`, "m"))?.[1].trim();
   return {
     file, text,
-    title: text.match(/^# (.+)$/m)?.[1] ?? "",
+    title: text.match(/^# ([^\r\n]+)/)?.[1] ?? "",
     id: field("id"), kind: field("kind"), date: field("date"), source: field("source"),
     supersedes: (field("supersedes") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   };
@@ -86,15 +87,21 @@ export function parseNote(file: string, text: string): Note {
 
 export const repoRoot = (): string => Bun.spawnSync(["git", "rev-parse", "--show-toplevel"]).stdout.toString().trim();
 
-// Committed notes at HEAD: file name -> { blob sha, text }.
-export function headNotes(root: string): Map<string, { sha: string; text: string }> {
+export function git(root: string, ...args: string[]): string {
+  const result = Bun.spawnSync(["git", "-C", root, ...args]);
+  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr.toString().trim()}`);
+  return result.stdout.toString();
+}
+
+// Committed notes in one snapshot: file name -> { blob sha, text }.
+export function committedNotes(root: string, revision: string, directory: string): Map<string, { sha: string; text: string }> {
   const out = new Map<string, { sha: string; text: string }>();
-  const ls = Bun.spawnSync(["git", "-C", root, "ls-tree", "HEAD", `${NOTES_DIR}/`]).stdout.toString();
+  const ls = git(root, "ls-tree", revision, `${directory}/`);
   for (const line of ls.split("\n")) {
     const m = line.match(/^\d+ blob ([0-9a-f]+)\t(.+\.md)$/);
     if (!m) continue;
-    const text = Bun.spawnSync(["git", "-C", root, "cat-file", "blob", m[1]]).stdout.toString();
-    out.set(m[2].slice(NOTES_DIR.length + 1), { sha: m[1], text });
+    const text = git(root, "cat-file", "blob", m[1]);
+    out.set(m[2].slice(directory.length + 1), { sha: m[1], text });
   }
   return out;
 }

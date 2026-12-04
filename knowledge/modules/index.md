@@ -36,7 +36,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [Direnv](direnv.md) - direnv + nix-direnv on both OSes; links nix-direnv's stdlib into ~/.config/direnv/lib so `use flake` works, with a filename that deliberately sorts before direnv-nom's wrapper.
 * [Disko](disko.md) - Declarative disko layout for the NixOS NVMe — GPT with a 1M bios-boot partition, a 512M vfat ESP at /boot, and an unencrypted ext4 root filling the rest.
 * [Dnsmasq](dnsmasq.md) - dnsmasq — lightweight DNS forwarder/cache, configured here as a loopback-bound local resolver for custom hostnames like `p4c`.
-* [Dotfiles Cognee](dotfiles-cognee.md) - Kris's fork of Cognee's cognee-memory plugin gives Claude Code sessions in this checkout recall from mini's `dotfiles` store of curated notes (`memory/notes/`); this module renders the project's API key from sops on every host that works in the repo.
+* [Dotfiles Cognee](dotfiles-cognee.md) - Renders the project's Cognee API key from sops so Claude Code and Codex sessions in this checkout can recall curated notes from mini's `dotfiles` store.
 * [Dotfiles Stow](dotfiles-stow.md) - Restows every home/ package into $HOME on each rebuild via the shared lib/stow-restow-script.nix builder — live-repo symlinks, self-healing, per-OS skip lists.
 * [Fastfetch](fastfetch.md) - fastfetch — fast neofetch-style system-info fetcher; the twins re-export the fastfetch sub-flake's module, so each host picks its logo image declaratively via programs.fastfetch.logo instead of config.jsonc, and install the wrapped build it produces.
 * [Flake Parts](flake-parts.md) - Top-level flake-parts wiring for the Dendritic pattern.

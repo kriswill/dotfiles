@@ -2,8 +2,9 @@
 
 The source of truth for what agent sessions remember about this repo. Each note
 is one finding in one small file. `memory/notes/` is loaded into the Cognee
-store `dotfiles` (`60eccd45-bd3c-5328-b532-c8c09bdc236a` on mini), and every
-prompt in this checkout recalls from it. The store holds these notes and
+store `dotfiles` (`60eccd45-bd3c-5328-b532-c8c09bdc236a` on mini), and
+the [configured Claude Code and Codex sessions](../knowledge/modules/dotfiles-cognee.md)
+recall from it. The store holds these notes and
 nothing else: committed docs (`knowledge/`, `docs/`) stay in the repo, and a
 note points at them through its `source:` line. Nothing is captured from
 sessions: a note exists because a session decided it was worth writing.
@@ -64,7 +65,8 @@ would search for. Then the cause or evidence, and its limit.
   stays, `date:` moves to the day of the change, and the history stays inline
   ("Widened 2026-12-03: …"). Sync forgets the old item and sends the new one.
 - **Fact reversed or replaced:** a new note with `supersedes: n-OLD`, and the
-  old file moves to `memory/retired/`. Sync forgets the retired one.
+  old file moves to `memory/retired/`. Give the successor a new filename
+  so `notes.ts ids` assigns a distinct id. Sync forgets the retired one.
 - **Both true, one refines the other:** a `see also: n-…` line.
 - **Re-checked, still true:** update its `verified: <date> <commit>` line. The
   `date:` stays the day the fact last changed.
@@ -87,6 +89,7 @@ $S/notes.ts ids          # give new notes their id line
 $S/notes.ts check        # format, size, kinds, ids, supersedes; warns on stale
 $S/notes.ts stale        # notes whose cited files changed since verified
 git add memory && git commit # the store loads committed notes only
+$S/notes.ts sync --dry-run # review the plan against the committed notes
 $S/notes.ts sync         # forget changed or removed notes, add new ones in one request
 $S/eval.ts               # score memory/questions.json; results go to memory/results/
 ```
@@ -94,3 +97,15 @@ $S/eval.ts               # score memory/questions.json; results go to memory/res
 Add a question to `memory/questions.json` with each note worth finding again.
 Run the eval before and after a change to notes, recall settings or the server,
 and commit the result file.
+
+Pull updates before preparing a sync, coordinate one writer at a time across
+hosts and sessions, and keep the commits used for syncing in Git history.
+Review the preview for the intended additions and removals and `0 other`
+items. Resolve unexpected changes or `keep` warnings before running a live
+sync. Sync preserves a stored version when its blob is outside the checked-out
+note history, even after a fetch.
+
+`eval.ts` tests retrieval. After changing recall settings or upgrading a
+plugin, also check that a fresh session receives relevant notes within the
+hook's injection budget. At the end of a Codex session, apply the note
+criteria above before closing the work. Keep repo facts in this workflow.

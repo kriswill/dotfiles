@@ -19,7 +19,7 @@ writing your first note in a session.
 2. Look for an existing note first:
    `grep -ril '<term>' memory/notes/`. A refined fact is edited in place (id
    kept, `date:` moved, history inline); a reversed one is superseded (new note
-   with `supersedes:`, old file moved to `memory/retired/`); a related one gets
+   under a new filename with `supersedes:`, old file moved to `memory/retired/`); a related one gets
    `see also:`. Details: "Keeping notes true" in `memory/README.md`.
 3. Create `memory/notes/<kebab-name>.md`: a title naming the symptom or term
    someone would search for, then `kind`, `date` and `source` lines, then a
@@ -35,7 +35,9 @@ $S/notes.ts check      # must pass
 ```
 
 5. Commit the note with the work it came from (no `[skip ci]` needed:
-   `memory/` is outside CI's paths), then load it:
+   `memory/` is outside CI's paths). Pull updates and coordinate a single
+   writer across sessions and hosts. Preview with `$S/notes.ts sync --dry-run`.
+   Check for `0 other` items and the intended changes before running
    `$S/notes.ts sync`. Sync reads HEAD, so uncommitted notes aren't sent.
    It waits until the store has processed the load; `--no-wait` skips that.
 
@@ -67,19 +69,24 @@ $S/search.ts -k 6 --json sops key rotation
 
 `$S/eval.ts` scores `memory/questions.json` against the store and writes
 `memory/results/<date>-<store>.json`. Run it before and after changing notes
-in bulk, recall settings (`.claude/settings.json` `COGNEE_RECALL_*`) or the
+in bulk, recall settings (`COGNEE_RECALL_*` in `.claude/settings.json` or
+`.codex/config.toml`) or the
 server, and commit the result. `--sets note,two` limits it to note
 questions; `--dataset ID` scores another store. A run is `NAME[@NODESET]-K`:
 `chunks@dotfiles_notes-6` is what per-prompt recall does, and
 `merged@dotfiles_notes-4` is what `search.ts` does.
 
+The score covers retrieval. For recall settings or plugin changes, check
+the context delivered to a fresh session as well. At the end of a Codex
+session, apply the note criteria here as part of wrapping up the work.
+
 ## Gotchas
 
 - Sync manages only items whose metadata `source` starts with
   `memory/notes/`.
-- Pull before syncing. A stored note whose blob your checkout lacks came from
-  a commit you haven't pulled (another host's note); sync leaves it alone and
-  says so, and only a later sync from a checkout that has it can change it.
+- Keep the commits used for syncing in Git history. A stored version whose
+  blob is outside HEAD's note history is preserved even after a fetch. Pull
+  the commits, then preview again when sync reports a `keep` warning.
 - A big load blocks the store. Every `remember` ends with an improve whose
   conflict review holds the dataset's lock, and searches wait for a server
   slot, so recall can time out and other writes queue until it drains. For bulk

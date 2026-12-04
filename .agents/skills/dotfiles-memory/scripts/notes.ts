@@ -11,8 +11,8 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  NOTES_DIR, NOTES_NODE_SET, NOTES_STORE, WEIGHT, SOFT_MAX, HARD_MAX,
-  parseNote, repoRoot, headNotes, listItems, forget, api, waitDone, type Note,
+  NOTES_DIR, RETIRED_DIR, NOTES_NODE_SET, NOTES_STORE, WEIGHT, SOFT_MAX, HARD_MAX,
+  parseNote, repoRoot, committedNotes, git as readGit, listItems, forget, api, waitDone, type Note,
 } from "./lib.ts";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -40,7 +40,7 @@ function problems(n: Note, retired: Set<string>): string[] {
   const p: string[] = [], size = Buffer.byteLength(n.text);
   if (!n.title) p.push("no `# title` first line");
   if (!/^n-[0-9a-f]{10}$/.test(n.id ?? "")) p.push("no `id:` line (run notes.ts ids)");
-  if (!(n.kind && n.kind in WEIGHT)) p.push(`kind must be one of ${Object.keys(WEIGHT).join(", ")}`);
+  if (!(n.kind && Object.hasOwn(WEIGHT, n.kind))) p.push(`kind must be one of ${Object.keys(WEIGHT).join(", ")}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date ?? "")) p.push("date must be YYYY-MM-DD");
   if (!n.source) p.push("no `source:` line");
   if (size > HARD_MAX) p.push(`${size} bytes, over the ${HARD_MAX} hard limit: split it`);
@@ -50,7 +50,7 @@ function problems(n: Note, retired: Set<string>): string[] {
 }
 
 const git = (...a: string[]) => Bun.spawnSync(["git", "-C", root, ...a]).stdout.toString().trim();
-const PATH = /(?:^|[\s`('"])((?:knowledge|docs|modules|home|flakes|pkgs|overlays|lib|memory|scripts|config|bin|\.agents|\.claude)\/[\w./@+-]*[\w/]|AGENTS\.md|flake\.nix|flake\.lock|\.sops\.yaml)(?:#[\w-]+)?/g;
+const PATH = /(?:^|[\s`('"])((?:knowledge|docs|modules|home|flakes|pkgs|overlays|lib|memory|scripts|config|bin|\.agents|\.claude|\.codex)\/[\w./@+-]*[\w/]|AGENTS\.md|flake\.nix|flake\.lock|\.sops\.yaml)(?:#[\w-]+)?/g;
 
 /** Repo-path-shaped strings a note cites (source line and body). */
 export function citedPaths(text: string): string[] {
@@ -98,56 +98,73 @@ function stale(): boolean {
   return s.length === 0;
 }
 
-function check(): boolean {
-  const retiredDir = `${root}/memory/retired`;
-  const retired = new Set(existsSync(retiredDir)
-    ? readdirSync(retiredDir).filter((f) => f.endsWith(".md")).map((f) => parseNote(f, readFileSync(`${retiredDir}/${f}`, "utf8")).id ?? "")
-    : []);
+function validate(notes: Note[], retired: Note[], warn = false): number {
   const seen = new Map<string, string>();
-  let bad = 0, warn = 0;
-  for (const f of files()) {
-    const n = parseNote(f, readFileSync(`${dir}/${f}`, "utf8"));
-    const p = problems(n, retired);
-    if (n.id && seen.has(n.id)) p.push(`id ${n.id} also in ${seen.get(n.id)}`);
-    if (n.id) seen.set(n.id, f);
-    if (p.length) { bad++; console.log(`✗ ${f}\n  - ${p.join("\n  - ")}`); }
-    else if (Buffer.byteLength(n.text) > SOFT_MAX) { warn++; console.log(`! ${f}: ${Buffer.byteLength(n.text)} bytes, over ${SOFT_MAX}`); }
+  const retiredIds = new Set(retired.flatMap((n) => n.id ? [n.id] : []));
+  let bad = 0;
+  for (const [directory, entries] of [[RETIRED_DIR, retired], [NOTES_DIR, notes]] as const) {
+    for (const n of entries) {
+      const path = `${directory}/${n.file}`;
+      const p = problems(n, retiredIds);
+      if (n.id && seen.has(n.id)) p.push(`id ${n.id} also in ${seen.get(n.id)}`);
+      if (n.id) seen.set(n.id, path);
+      if (n.id && n.supersedes.includes(n.id)) p.push("a note cannot supersede itself");
+      if (p.length) { bad++; console.log(`✗ ${path}\n  - ${p.join("\n  - ")}`); }
+      else if (warn && Buffer.byteLength(n.text) > SOFT_MAX) {
+        console.log(`! ${path}: ${Buffer.byteLength(n.text)} bytes, over ${SOFT_MAX}`);
+      }
+    }
   }
+  return bad;
+}
+
+function check(): boolean {
+  const notes = files().map((f) => parseNote(f, readFileSync(`${dir}/${f}`, "utf8")));
+  const retiredDir = `${root}/${RETIRED_DIR}`;
+  const retired = existsSync(retiredDir)
+    ? readdirSync(retiredDir).filter((f) => f.endsWith(".md")).map((f) => parseNote(f, readFileSync(`${retiredDir}/${f}`, "utf8")))
+    : [];
+  const bad = validate(notes, retired, true);
   const st = staleNotes().length;
-  console.log(`${files().length} notes, ${bad} with problems, ${warn} over ${SOFT_MAX} bytes, ${st} stale (notes.ts stale)`);
+  console.log(`${notes.length} active notes, ${retired.length} retired, ${bad} with problems, ${st} stale (notes.ts stale)`);
   return bad === 0;
 }
 
 async function sync() {
   const ds = opt("--dataset") ?? NOTES_STORE;
   const dry = flag("--dry-run");
-  const want = headNotes(root);
+  const revision = readGit(root, "rev-parse", "HEAD").trim();
+  const want = committedNotes(root, revision, NOTES_DIR);
   const notes = [...want].map(([f, { sha, text }]) => ({ ...parseNote(f, text), sha }));
-  const broken = notes.filter((n) => problems(n, new Set(n.supersedes)).length);
-  if (broken.length) { console.error(`committed notes fail check: ${broken.map((n) => n.file).join(", ")}`); process.exit(1); }
+  const retired = [...committedNotes(root, revision, RETIRED_DIR)].map(([f, { text }]) => parseNote(f, text));
+  if (validate(notes, retired)) { console.error("committed notes fail check"); process.exit(1); }
   if (!notes.length) { console.error(`no notes committed under ${NOTES_DIR}/ at HEAD`); process.exit(1); }
 
+  // A fetch can make a newer blob locally available before its commit reaches HEAD.
+  const known = new Set(readGit(root, "rev-list", "--objects", "--no-object-names",
+    "--full-history", revision, "--", `${NOTES_DIR}/`).trim().split("\n").filter(Boolean));
   const items = await listItems(ds);
   const mine = items.filter((x) => String(x.externalMetadata?.source ?? "").startsWith(`${NOTES_DIR}/`));
+  const filename = (item: (typeof mine)[number]) => String(item.externalMetadata.source).slice(NOTES_DIR.length + 1);
+  const foreign = mine.filter((x) => {
+    const sha = String(x.externalMetadata.git_blob_sha ?? "");
+    return want.get(filename(x))?.sha !== sha && !known.has(sha);
+  });
+  const protectedFiles = new Set(foreign.map(filename));
   const have = new Map<string, any>();
   const drop: any[] = [];
-  // A stored note whose blob this checkout has never seen came from a commit it hasn't pulled
-  // (another host's unpushed or newer note): leave it, and don't send an older version over it.
-  const known = (sha: string) => !!sha && Bun.spawnSync(["git", "-C", root, "cat-file", "-e", sha]).exitCode === 0;
-  const foreignCommit: any[] = [];
   for (const x of mine) {
-    const f = String(x.externalMetadata.source).slice(NOTES_DIR.length + 1);
+    const f = filename(x);
+    if (protectedFiles.has(f)) continue;
     const w = want.get(f);
-    const sha = String(x.externalMetadata.git_blob_sha ?? "");
-    if ((!w || w.sha !== sha) && !known(sha)) { foreignCommit.push(x); if (w) have.set(f, x); continue; }
-    if (!w || w.sha !== sha || have.has(f)) drop.push(x);
+    if (!w || w.sha !== x.externalMetadata.git_blob_sha || have.has(f)) drop.push(x);
     else have.set(f, x);
   }
-  if (foreignCommit.length) {
-    console.log(`warning: ${foreignCommit.length} stored note(s) come from commits this checkout doesn't have; left alone (pull, then sync again):`);
-    for (const x of foreignCommit) console.log(`  keep   ${x.externalMetadata.source} (${String(x.externalMetadata.git_blob_sha).slice(0, 8)})`);
+  if (foreign.length) {
+    console.log(`warning: ${foreign.length} stored item(s) have no matching note blob in HEAD history; left alone (pull and check the preview):`);
+    for (const x of foreign) console.log(`  keep   ${x.externalMetadata.source} (${String(x.externalMetadata.git_blob_sha ?? "").slice(0, 8)})`);
   }
-  const add = notes.filter((n) => !have.has(n.file));
+  const add = notes.filter((n) => !have.has(n.file) && !protectedFiles.has(n.file));
   console.log(`store ${ds.slice(0, 8)}: ${items.length} items, ${mine.length} from notes, ${items.length - mine.length} other; ` +
     `HEAD has ${notes.length} notes; forget ${drop.length}, add ${add.length}`);
   for (const x of drop) console.log(`  forget ${x.externalMetadata.source} (${x.id.slice(0, 8)})`);
@@ -170,7 +187,8 @@ async function sync() {
   }
   const listed = async () => {
     const now = (await listItems(ds)).filter((x) => String(x.externalMetadata?.source ?? "").startsWith(`${NOTES_DIR}/`));
-    return add.every((n) => now.some((x) => x.externalMetadata.source === `${NOTES_DIR}/${n.file}` && x.externalMetadata.git_blob_sha === n.sha));
+    return drop.every((item) => !now.some((x) => x.id === item.id)) &&
+      add.every((n) => now.some((x) => x.externalMetadata.source === `${NOTES_DIR}/${n.file}` && x.externalMetadata.git_blob_sha === n.sha));
   };
   if (!flag("--no-wait")) process.exitCode = (await waitDone(ds, listed)) ? 0 : 1;
 }

@@ -2,8 +2,9 @@
 inherit = "core"
 
 [shell_environment_policy.set]
+# scripts/codex-cognee reads these values for the hook process too.
 COGNEE_ENV_FILE = "/run/secrets/rendered/cognee-dotfiles.env"
-COGNEE_CLAUDE_BACKEND = "cloud"
+COGNEE_CODEX_BACKEND = "cloud"
 COGNEE_BASE_URL = "https://cognee.mini.home.lan"
 COGNEE_MANAGED_ENDPOINT = "true"
 COGNEE_PLUGIN_IDENTITY = "false"
@@ -16,4 +17,26 @@ COGNEE_DISABLE_AUTO_MEMORY = "false"
 COGNEE_STATUSLINE = "false"
 COGNEE_PREFER_MEMORY = "false"
 COGNEE_AUTO_IMPROVE_EVERY = "0"
+COGNEE_CAPTURE = "off"
 COGNEE_CAPTURE_DENY_TOOLS = "*"
+COGNEE_RECALL_SEARCH_TYPE = "CHUNKS"
+COGNEE_RECALL_TOP_K = "6"
+COGNEE_RECALL_PROJECT_NODE_SET = "dotfiles_notes"
+COGNEE_RECALL_SHARED_NODE_SETS = ""
+COGNEE_RECALL_MIN_PROMPT_CHARS = "16"
+COGNEE_INJECT_MAX_CHARS = "6000"
+COGNEE_IMPROVE_SUBMIT_TIMEOUT = "1200"
+
+[features]
+hooks = true
+memories = false
+
+[marketplaces.cognee]
+source_type = "git"
+source = "git@github.com:kriswill/cognee-integrations.git"
+ref = "v1.8.14+custom.10"
+sparse_paths = [".agents/plugins", "integrations/codex/plugins/cognee"]
+
+# The launcher supplies the project profile to the Codex process itself.
+[plugins."cognee@cognee"]
+enabled = false

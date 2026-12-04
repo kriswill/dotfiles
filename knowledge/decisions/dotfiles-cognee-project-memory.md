@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: Project-Scoped Cognee Memory for the Dotfiles Checkout
-description: 'Claude Code sessions in this repo use the stock cognee-memory plugin, enabled at project scope, writing into the shared `dotfiles` dataset as their own principal; the key comes from sops on each host, so nothing is configured machine-wide and no plaintext sits on disk.'
-tags: [cognee, agent-memory, claude-code, sops]
+description: 'Claude Code and Codex use project-scoped Cognee recall against the shared dotfiles dataset with a key rendered from sops on each host.'
+tags: [cognee, agent-memory, claude-code, codex, sops]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-11-29T15:30:00-08:00 }
 sources:
@@ -39,7 +39,7 @@ shared with the Codex plugin. In cloud mode, session start also sets
 `autoMemoryEnabled: false` in `~/.claude/settings.json`.[^cognee-memory]
 It would also leave a plaintext key on nebula's unencrypted disk.
 
-## Decision
+## Original decision
 
 - **Project scope.** `.claude/settings.json` (now tracked) declares the
   marketplace and enables `cognee-memory@cognee` (`claude plugin
@@ -80,20 +80,24 @@ It would also leave a plaintext key on nebula's unencrypted disk.
   cognee-manager encrypted the key on mini and delivered only ciphertext.
   SOC-Kris-Williams was added afterwards with `sops updatekeys` on nebula.
 
-## Consequences
+## Current operation
 
-Memory follows the checkout. A clone on a host that isn't a recipient, or
-hasn't run `nrs`, shows a "missing key" status instead of starting a local
-Cognee. Session memory now sits beside the curated docs in a dataset that
-Hermes and Codex on k also recall from, so they see it too.
-This record assumed the principal had no `delete`, so removals went
-through cognee-manager. On 2026-12-02 cognee-admin's live ACL listed read,
-write, delete and share, which the [notes sync](dotfiles-agent-memory-notes.md)
-now relies on. The plugin keeps its buffers and logs under
-`~/.cognee-plugin/claude-code/` and tracks the marketplace's `main`, so
-updates arrive whenever Claude Code refreshes the marketplace. Mini and the
-work laptop now trust mini's Caddy root CA, as k and nebula already did,
-because the hooks verify TLS against the system bundle.
+Claude Code enables the fork in [project settings](../../.claude/settings.json).
+On 2026-12-03 the Codex setup added the fork to its
+[project config](../../.codex/config.toml) with the plugin disabled by
+default. [`scripts/codex-cognee`](../../scripts/codex-cognee.ts) enables
+it for a local process and passes the same project profile to hooks that
+Codex applies to tool shells. This lets ordinary Codex launches run
+without the plugin and preserves per-host hook approvals for the installed
+build. The [module's Codex section](../modules/dotfiles-cognee.md#codex)
+records the marketplace pin and verification procedure.
+
+Both harnesses recall curated notes and have capture off. The store is
+updated by the [Git-backed notes sync](dotfiles-agent-memory-notes.md).
+On 2026-12-02 cognee-admin's live ACL listed read, write, delete and share
+for the session account, which sync relies on to replace notes.
+A host without the rendered key shows a "missing key" status. The hooks
+verify TLS against the system's trust for mini's Caddy root CA.
 
 [^cognee-memory]: cognee-memory for Claude Code (README).
 [^cognee-readme]: flakes/cognee/README.md (API keys, users, dataset permissions).

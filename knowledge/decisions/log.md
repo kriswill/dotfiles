@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **Update**: [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md): Claude Code and opt-in Codex sessions use the same notes dataset, with per-harness release pins.
 - **Creation**: [Build pi from Upstream's nix/ and Run Gemini 4 Neon on Vertex with ADC](pi-upstream-nix-on-vertex.md): upstream's `importNpmLock` packaging over nixpkgs' `buildNpmPackage` (no deps hash per bump, room for patches); Vertex on agy's project; ADC chosen by Kris over an op-read API key; gcloud by comma, not installed (about 1 GiB).
 
 ## 2026-12-02

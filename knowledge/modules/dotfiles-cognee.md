@@ -1,7 +1,7 @@
 ---
 type: Dual Module
 title: Dotfiles Cognee
-description: 'Kris''s fork of Cognee''s cognee-memory plugin gives Claude Code sessions in this checkout recall from mini''s `dotfiles` store of curated notes (`memory/notes/`); this module renders the project''s API key from sops on every host that works in the repo.'
+description: 'Renders the project''s Cognee API key from sops so Claude Code and Codex sessions in this checkout can recall curated notes from mini''s `dotfiles` store.'
 resource: modules/darwin/dotfiles-cognee.nix
 tags: [darwin-module, nixos-module, agent-memory, sops]
 generated: { by: claude-code/opus-5.5, at: 2026-12-02T16:45:00-08:00 }
@@ -14,13 +14,13 @@ sources:
     title: sops-nix templates
 ---
 
-Claude Code sessions in this repo, and only this repo, load the
+Claude Code sessions in this repo load the
 `cognee-memory` plugin. [`.claude/settings.json`](../../.claude/settings.json)
 declares the `cognee-local` marketplace (Kris's fork,
 `kriswill/cognee-integrations`, at a release tag), enables the plugin at
-project scope, and sets its environment. The plugin captures nothing. On
-every prompt it recalls the notes in `dotfiles` on
-[mini's Cognee](mini-cognee.md) by chunk search.[^cognee-memory] The notes
+project scope, and sets its environment. Codex sessions opt in through the
+launcher below. Both use chunk search over `dotfiles` on
+[mini's Cognee](mini-cognee.md).[^cognee-memory] The notes
 are written on purpose, committed under `memory/notes/` and loaded by the
 `dotfiles-memory` skill. Why it is set up this way: [Project-Scoped Cognee
 Memory for the Dotfiles Checkout](../decisions/dotfiles-cognee-project-memory.md)
@@ -56,17 +56,18 @@ modes) is plain text in the project settings.
   (`COGNEE_PLUGIN_READ_DATASET_IDS`) name the dataset by UUID. A name
   resolves only among datasets the principal owns, and this one belongs to
   `dotfiles-sync`, so a name would create a second dataset.
-- **No capture.** `COGNEE_CAPTURE=off` stores no prompts, answers or tool
-  traces and starts no improve. Captured transcripts and tool output had
+- **No capture.** `COGNEE_CAPTURE=off` keeps automatic prompt, answer and tool
+  captures out of the dataset and skips automatic improve. Captured transcripts and tool output had
   outranked real knowledge in recall, in a store other agents read too.
-  Findings worth keeping become notes (`memory/README.md`), not plugin
-  `remember` calls.
+  Findings worth keeping become notes through [the Git workflow](../../memory/README.md).
+  Explicit plugin writes still have access to the shared dataset.
 - **Recall.** `COGNEE_RECALL_SEARCH_TYPE=CHUNKS`, `COGNEE_RECALL_TOP_K=6`,
   filtered to node set `dotfiles_notes` (`COGNEE_RECALL_PROJECT_NODE_SET`),
-  at most 6,000 characters (`COGNEE_INJECT_MAX_CHARS`), and none for prompts
+  at most 6,000 characters of injected context
+  (`COGNEE_INJECT_MAX_CHARS`), and none for prompts
   under 16 characters (`COGNEE_RECALL_MIN_PROMPT_CHARS`). Measured: the hybrid
   search's entity and fact lanes added bytes and no hits on note stores.
-- **Nudge.** A project `Stop` hook runs the `dotfiles-memory` skill's
+- **Nudge.** A Claude Code project `Stop` hook runs the `dotfiles-memory` skill's
   `nudge.ts`: once a session, when it has committed work and written no note
   since, it asks whether anything learned deserves a note. Silent otherwise.
 - **Nothing machine-wide.** `COGNEE_DISABLE_AUTO_MEMORY=false` stops the
@@ -75,11 +76,39 @@ modes) is plain text in the project settings.
   `COGNEE_ENV_FILE` keeps it away from `~/.cognee/.env`, which the
   Codex plugin would also read. `COGNEE_PREFER_MEMORY=false` leaves this
   repo's `MEMORY.md` in charge.
-- **Cloud mode, pinned.** `COGNEE_CLAUDE_BACKEND=cloud` with
+- **Cloud mode, pinned.** `COGNEE_CLAUDE_BACKEND=cloud` or
+  `COGNEE_CODEX_BACKEND=cloud` with
   `COGNEE_MANAGED_ENDPOINT=true` means a missing key or a down server
   shows up in the status row. The plugin never falls back to installing a
   local Cognee or running `claude -p` on the subscription. Code-graph
   indexing is off. `COGNEE_IMPROVE_SUBMIT_TIMEOUT=1200` matches mini.
+
+## Codex
+
+Start a local session with [`scripts/codex-cognee`](../../scripts/codex-cognee.ts),
+or pass it `exec` for a one-off prompt. Run plain `codex` for a session with
+the plugin disabled. The launcher reads the `COGNEE_*` values from
+[`.codex/config.toml`](../../.codex/config.toml), replaces inherited Cognee
+values, and starts Codex without the daemon so its hooks inherit the profile.
+Codex uses the same TOML table for tool shells. The launcher requires Bun
+and keeps the session cwd in this checkout.
+
+The project Codex marketplace pins the private fork over GitHub SSH.
+The `cognee@cognee` identity preserves existing hook approvals on nebula.
+Keep the upstream marketplace under a different name if both are needed.
+The private repository must be readable by the host's Git client. Claude
+uses its own HTTPS marketplace and release pin. The fork releases all
+integrations together under `v1.8.14+custom.N`. Each harness's pin is updated
+when that build has been verified there.
+
+After updating the Codex pin and installed plugin, check the hook approvals
+on each host. On nebula, the move from `custom.9` to `custom.10` marked
+all nine hooks modified. Get approval for the changed entries before testing.
+The 6,000-character cap includes the injected context's wrapper and any
+credit instructions, so six ranked chunks may yield fewer injected notes.
+Run the retrieval benchmark and confirm an eligible prompt in a fresh
+launcher session gets relevant context. At session end, use
+[`memory/README.md`](../../memory/README.md) to decide whether to write a note.
 
 ## Gotchas
 
@@ -98,9 +127,8 @@ modes) is plain text in the project settings.
   spool and logs are per OS user (`~/.cognee-plugin/claude-code/`), so
   another Cognee-enabled Claude project under the same account shares that
   directory, though each launch keeps its own dataset.
-- The plugin reads `COGNEE_ENV_FILE` from Claude Code's environment, which
-  takes the project settings' `env` at launch. A key rotated by `nrs`
-  takes effect in the next session.
+- Each plugin reads `COGNEE_ENV_FILE` from the session environment. A key
+  rotated by `nrs` takes effect in the next session.
 - **First launch on a host skips session-start.** Claude Code installs the
   plugin while the first session in this checkout is starting, and that
   session never runs the plugin's SessionStart hook (seen on k, 2026-11-29,
@@ -109,14 +137,11 @@ modes) is plain text in the project settings.
   on mini. Until the first prompt, `hook.log` shows `switch_failed` ("no
   launch record found") from the status row; after it,
   `runtime_state_connection_lookup_failed` (HTTP 404) one to three times a
-  turn. Recall and capture work anyway, and a clean exit still queues the
-  final `improve`. The gap is an unclean exit: the cloud worker's fallback
-  needs `sessions/<id>/worker.json` and the record's `host_pid`, which only
-  session-start writes. Restart the session, or run the hook by hand from
+  turn. Recall worked in that test. Restart the session, or run the hook by hand from
   inside it (`source: resume` keeps the session and connection ids):
 
   ```sh
-  R=$(echo ~/.claude*/plugins/cache/cognee/cognee-memory/*/ | awk '{print $NF}')
+  R="$HOME/.claude/plugins/cache/cognee-local/cognee-memory/1.8.14-custom.8"
   printf '{"session_id":"%s","cwd":"%s","hook_event_name":"SessionStart","source":"resume"}' \
     "<session id>" "$PWD" |
     CLAUDE_PLUGIN_ROOT=$R python3 "$R/scripts/hook_runner.py" "$R/scripts/session-start.py"
@@ -124,15 +149,13 @@ modes) is plain text in the project settings.
 
   `agent_register_result` with `registered: true` in `hook.log` confirms
   it, and the 404s stop.
-- Wrap anything that must not be captured in `<private>…</private>`.
-  `.env`, credential and key files are never captured, and common secret
-  patterns are redacted.[^cognee-memory]
 
 ## Source
 
 - darwin module: [`modules/darwin/dotfiles-cognee.nix`](../../modules/darwin/dotfiles-cognee.nix)
 - NixOS module: [`modules/nixos/dotfiles-cognee.nix`](../../modules/nixos/dotfiles-cognee.nix)
-- Project settings: [`.claude/settings.json`](../../.claude/settings.json)
+- Project settings: [`.claude/settings.json`](../../.claude/settings.json),
+  [`.codex/config.toml`](../../.codex/config.toml)
 - Options under: `programs.dotfiles-cognee` (darwin)
 
 [^cognee-memory]: cognee-memory for Claude Code (README).
