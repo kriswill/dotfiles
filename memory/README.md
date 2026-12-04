@@ -83,14 +83,18 @@ The scripts live in the `dotfiles-memory` skill and read the key from
 
 ```sh
 S=.agents/skills/dotfiles-memory/scripts
-$S/notes.ts ids          # give new notes their id line
-$S/notes.ts check        # format, size, kinds, ids, supersedes; warns on stale
+$S/notes.ts ids          # give new notes their id line, new questions their "id"
+$S/notes.ts check        # format, size, kinds, ids, supersedes, questions; warns on stale
 $S/notes.ts stale        # notes whose cited files changed since verified
 git add memory && git commit # the store loads committed notes only
 $S/notes.ts sync         # forget changed or removed notes, add new ones in one request
-$S/eval.ts               # score memory/questions.json; results go to memory/results/
+$S/eval.ts               # score memory/questions.jsonl; results go to memory/results/
 ```
 
-Add a question to `memory/questions.json` with each note worth finding again.
+Add a question to `memory/questions.jsonl` with each note worth finding again:
+one JSON object per line, appended at the end without an `id` (`notes.ts ids`
+gives it `q-<hash of the question>`). The file merges with git's union driver,
+so questions two hosts append both survive a merge; `notes.ts check` catches a
+duplicate id.
 Run the eval before and after a change to notes, recall settings or the server,
 and commit the result file.

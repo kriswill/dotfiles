@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-04
+
+- **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): the eval questions moved to `memory/questions.jsonl` with `merge=union`, after two hosts each appended `n30`/`n31` and the merge conflicted. New questions take `q-<hash>` ids from `notes.ts ids`; `notes.ts check` flags the duplicate id a union of two same-line edits leaves.
+
 ## 2026-12-03
 
 - **Creation**: [Build pi from Upstream's nix/ and Run Gemini 4 Neon on Vertex with ADC](pi-upstream-nix-on-vertex.md): upstream's `importNpmLock` packaging over nixpkgs' `buildNpmPackage` (no deps hash per bump, room for patches); Vertex on agy's project; ADC chosen by Kris over an op-read API key; gcloud by comma, not installed (about 1 GiB).

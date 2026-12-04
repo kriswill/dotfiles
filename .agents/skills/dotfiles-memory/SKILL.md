@@ -25,8 +25,9 @@ writing your first note in a session.
    someone would search for, then `kind`, `date` and `source` lines, then a
    body of one finding under about 1,100 bytes. Cite repo files as
    `path#heading`, never `path:line`, and don't restate a doc: point at it.
-4. Add a question to `memory/questions.json` that a later session might ask,
-   with the note's id in `expect` (`set`: `note`).
+4. Append a question to `memory/questions.jsonl` that a later session might
+   ask, as one JSON line with the note's id in `expect` (`set`: `note`) and no
+   `id`: `notes.ts ids` adds one.
 
 ```sh
 S=.agents/skills/dotfiles-memory/scripts
@@ -65,7 +66,7 @@ $S/search.ts -k 6 --json sops key rotation
 
 ## Measure
 
-`$S/eval.ts` scores `memory/questions.json` against the store and writes
+`$S/eval.ts` scores `memory/questions.jsonl` against the store and writes
 `memory/results/<date>-<store>.json`. Run it before and after changing notes
 in bulk, recall settings (`.claude/settings.json` `COGNEE_RECALL_*`) or the
 server, and commit the result. `--sets note,two` limits it to note

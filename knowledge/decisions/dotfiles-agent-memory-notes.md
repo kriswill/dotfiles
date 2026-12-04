@@ -66,7 +66,9 @@ chunk search with 6 results matches 8 results.
 - **Recall.** Plain chunk search (`COGNEE_RECALL_SEARCH_TYPE=CHUNKS`), 6
   results, filtered to `dotfiles_notes` (`COGNEE_RECALL_PROJECT_NODE_SET`),
   at most 6,000 characters injected.
-- **Measured.** `memory/questions.json` is the fixed question set. `eval.ts`
+- **Measured.** `memory/questions.jsonl` is the fixed question set, one
+  question per line, merged with git's union driver so appends from two hosts
+  never conflict (new questions take hash ids, `q-…`, that can't collide). `eval.ts`
   scores it and commits the results under `memory/results/`.
 - **The session account replaces notes itself.** `dotfiles-claude` already
   had read, write, delete and share on the store (the earlier record said no

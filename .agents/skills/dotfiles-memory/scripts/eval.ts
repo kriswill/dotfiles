@@ -1,5 +1,5 @@
 #!/usr/bin/env -S bun --use-system-ca
-// eval.ts [--dataset ID] [--questions FILE] [--sets note,two] [--out FILE] [RUN ...]
+// eval.ts [--dataset ID] [--questions FILE.jsonl] [--sets note,two] [--out FILE] [RUN ...]
 // Score the fixed question set against a store, read only (bun port of the coordinator's store-eval.py).
 // A question passes when every expected entry appears in the response: a note id (n- and 10 hex digits)
 // matched as its own `id:` line, else a literal phrase. RUN is NAME[@SET+SET]-K with NAME one of
@@ -8,14 +8,14 @@
 //   duplicates, what search.ts does); @SET restricts to those node sets (OR),
 //   as the plugin's COGNEE_RECALL_PROJECT_NODE_SET does.
 // Writes memory/results/<date>-<store>.json unless --out is given.
-import { readFileSync, writeFileSync } from "node:fs";
-import { api, NOTES_STORE, NOTES_NODE_SET, repoRoot } from "./lib.ts";
+import { writeFileSync } from "node:fs";
+import { api, NOTES_STORE, NOTES_NODE_SET, QUESTIONS_FILE, readQuestions, repoRoot } from "./lib.ts";
 
 const args = process.argv.slice(2);
 const opt = (f: string) => { const i = args.indexOf(f); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
 const ds = opt("--dataset") ?? NOTES_STORE;
 const root = repoRoot();
-const qfile = opt("--questions") ?? `${root}/memory/questions.json`;
+const qfile = opt("--questions") ?? `${root}/${QUESTIONS_FILE}`;
 const sets = opt("--sets")?.split(",");
 const out = opt("--out") ?? `${root}/memory/results/${new Date().toISOString().slice(0, 10)}-${ds.slice(0, 8)}.json`;
 const runs = args.length ? args : [`chunks@${NOTES_NODE_SET}-6`, "chunks-6", "lexical-4", "hybrid-5", "deep-4"];
@@ -33,8 +33,9 @@ async function recall(body: Record<string, unknown>, sets: string[]): Promise<an
   if (!sets.length || !lexical || !Array.isArray(r)) return r;
   return r.filter((h: any) => (h.raw?.belongs_to_set ?? []).some((s: string) => sets.includes(s))).slice(0, Number(body.top_k));
 }
-type Q = { id: string; set: string; question: string; expect: string[] };
-const questions: Q[] = JSON.parse(readFileSync(qfile, "utf8")).filter((q: Q) => !sets || sets.includes(q.set));
+const parsed = readQuestions(qfile);
+if (parsed.problems.length) { console.error(`${qfile}:\n  ${parsed.problems.join("\n  ")}`); process.exit(2); }
+const questions = parsed.questions.filter((q) => !sets || sets.includes(q.set));
 
 const strings = (v: unknown): string[] =>
   typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
@@ -67,7 +68,7 @@ for (const run of runs) {
     const ok = q.expect.every((x) => found(x, txt));
     const [h, c] = totals[q.set] ?? [0, 0];
     totals[q.set] = [h + Number(ok), c + 1];
-    if (!ok) misses.push(q.id);
+    if (!ok) misses.push(q.id!); // readQuestions reported any missing id
   }
   results[run] = {
     totals: Object.fromEntries(Object.entries(totals).map(([s, [h, c]]) => [s, `${h}/${c}`])),

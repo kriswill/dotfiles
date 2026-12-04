@@ -3,3 +3,8 @@ home/podman-desktop/.local/share/containers/podman-desktop/configuration/setting
 # Shell scripts can contain literal ANSI/control bytes (\033, \x1f, etc.)
 # that trip git's binary heuristic — force textual diff handling.
 scripts/*.sh text diff
+
+# Eval questions: one JSON object per line, so hosts that each append questions
+# merge by keeping both sides' lines. notes.ts check flags a duplicate id that
+# a union of two edits to the same line would leave behind.
+memory/questions.jsonl merge=union
