@@ -123,11 +123,12 @@
 
       environment.systemPackages = [
         # git + gh/delta/diffnav/difftastic/git-lfs come from modules/nixos/git.nix
-        pkgs.nvtopPackages.nvidia # GPU monitor; `, nvtop` picks a non-NVIDIA build that sees no GPU
+        pkgs.nvtop # GPU monitor (one build for every GPU family, NVIDIA included)
         pkgs.cliphist # clipboard history (used with fuzzel --dmenu)
         pkgs.dnsutils # dig/nslookup/host (kept from the dropped hacker-mode profile)
         pkgs.fd # fast file finder
         pkgs.gimp # raster image editor
+        pkgs.jellyfin-desktop # official Jellyfin client; mpv playback reuses the system ffmpeg 9 (no extra nixploit findings)
         pkgs.kdePackages.breeze-icons
         pkgs.kitten # fastfetch's kitty-icat logo renderer (standalone binary, not the kitty terminal)
         pkgs.opensnitch-ui # prompt/tray UI for the opensnitch daemon (services.opensnitch)
