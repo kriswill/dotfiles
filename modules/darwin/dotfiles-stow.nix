@@ -32,6 +32,7 @@
           "hyprland" # Wayland compositor config
           "local-bin" # ~/.local/bin helpers (gajim-op-launch: op-integration wait, Linux desktop)
           "mimeapps" # freedesktop default-apps registry
+          "pi" # pi coding agent settings; only nebula installs pi (modules/hosts/nebula/pi.nix)
           "pupgui" # ProtonUp-Qt (gaming, Linux)
           "python-keyring" # op-backed keyring backend (op path + prompt flow are NixOS-specific; macOS has Keychain)
         ];

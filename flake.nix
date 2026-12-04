@@ -154,6 +154,15 @@
       inputs.flake-parts.follows = "flake-parts";
     };
 
+    # pi coding agent (earendil-works/pi), built from upstream's own
+    # nix/package.nix at a pinned release tag (./flakes/pi), where local
+    # patches go. Follows our nixpkgs: no pi cache exists to lose.
+    pi = {
+      url = "./flakes/pi";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
+
     # One Caddy per Mac in front of its LAN web apps (Cognee, Hermes, the Nix
     # cache), each on its own hostname on 443, signed by the shared LAN CA.
     caddy = {

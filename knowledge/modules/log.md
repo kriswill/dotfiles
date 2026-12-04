@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-03
+
+- **Creation**: [pi (nebula)](pi.md): nebula installs pi wrapped with Vertex AI project/location defaults (agy's project, `us`) for Gemini 4 Neon with gcloud ADC; the stowed `home/pi` settings pick the default model, and [dotfiles-stow](dotfiles-stow.md) skip-lists it on macOS.
+
 ## 2026-12-02
 
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md): the store is notes only again; the gotcha about the OKF mirror sharing it is replaced.

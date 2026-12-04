@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-03
+
+- **Creation**: [pi](pi.md): the pi coding agent (earendil-works/pi 1.8.0) as a sub-flake built from a copy of upstream's `nix/package.nix` against the tagged source, with a `patches` hook, following the root nixpkgs; `pkgs.pi` through an inline overlay ([decision](../decisions/pi-upstream-nix-on-vertex.md)).
+
 ## 2026-12-02
 
 - **Update**: [Cognee](cognee.md): the dashboard's `permission-errors` feature stops a 403 from signing the browser out. Upstream sent every 401 and 403 from the local backend to `/local-login`, so a superuser deleting a dataset it had no grant on was logged out. Now only a 401 does; a refused write shows **Not allowed** with the server's reason, and the datasets list reloads after a refused delete it had already hidden.

@@ -68,6 +68,8 @@
         fastfetch = inputs.fastfetch.packages.${system}.fastfetch;
         # ccglass is built by its own flake (./flakes/ccglass); re-export it here.
         ccglass = inputs.ccglass.packages.${system}.ccglass;
+        # pi (./flakes/pi) — the pi coding agent from upstream's nix/package.nix.
+        pi = inputs.pi.packages.${system}.pi;
         # okf (the knowledge-bundle CLI) is built from its own repo
         # (github:kriswill/okflight — private; nix consumers need a GitHub
         # token in access-tokens). The dev shell puts it on PATH (modules/dev.nix).
@@ -130,5 +132,6 @@
     herdr-askpass = inputs.herdr.packages.aarch64-linux.herdr-askpass;
     herdr-md = inputs.herdr.packages.aarch64-linux.herdr-md;
     fastfetch = inputs.fastfetch.packages.aarch64-linux.fastfetch;
+    pi = inputs.pi.packages.aarch64-linux.pi;
   };
 }

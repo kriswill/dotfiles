@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-03
+
+- **Creation**: [Build pi from Upstream's nix/ and Run Gemini 4 Neon on Vertex with ADC](pi-upstream-nix-on-vertex.md): upstream's `importNpmLock` packaging over nixpkgs' `buildNpmPackage` (no deps hash per bump, room for patches); Vertex on agy's project; ADC chosen by Kris over an op-read API key; gcloud by comma, not installed (about 1 GiB).
+
 ## 2026-12-02
 
 - **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): notes only. The docs sections left the store (recreated under the same id) and okf-cognee-sync was retired, after its load held the dataset lock for over an hour; notes cite docs by path and follow a refine/supersede/verify practice with `notes.ts stale` as backstop.

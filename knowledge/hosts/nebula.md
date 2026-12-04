@@ -81,6 +81,7 @@ Non-declarative BIOS facts, invisible to the flake:
 - [nebula-git-signing-agent](../modules/nebula-git-signing-agent.md) (enable-gate for prompt-free commit signing with the key mini uses, loaded from the shared sops file)
 - [nebula-herdr](../modules/nebula-herdr.md) (enable-gate for the Herdr desktop app + hc, linger, the herdr-md viewer mod and the daily herdr-update-check; config via stow)
 - [nebula-hermes-agent](../modules/nebula-hermes-agent.md) (enable-gate for the Hermes Agent gateway, run as k, + shared CLI state)
+- [pi](../modules/pi.md) (the pi coding agent, wrapped with Vertex AI defaults for Gemini 4 Neon)
 - [nebula-nixploit](../modules/nebula-nixploit.md) (enable-gate for the daily vulnerability scan)
 - [astro-mixamp](../modules/astro-mixamp.md) (host-specific file)
 - [configuration](../modules/configuration.md) (host-specific file)

@@ -1347,6 +1347,43 @@
       },
       "parent": []
     },
+    "pi": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "pi-src": "pi-src"
+      },
+      "locked": {
+        "path": "./flakes/pi",
+        "type": "path"
+      },
+      "original": {
+        "path": "./flakes/pi",
+        "type": "path"
+      },
+      "parent": []
+    },
+    "pi-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796299966,
+        "narHash": "sha256-2ED0qTKjbaIRfHq5Y8Rj72gGQHsTWwtDz3/cT5MwHc0=",
+        "owner": "earendil-works",
+        "repo": "pi",
+        "rev": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+        "type": "github"
+      },
+      "original": {
+        "owner": "earendil-works",
+        "ref": "v1.8.0",
+        "repo": "pi",
+        "type": "github"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_3",
@@ -1513,6 +1550,7 @@
         "noctalia": "noctalia",
         "okf": "okf",
         "pam-tid-gate": "pam-tid-gate",
+        "pi": "pi",
         "replace-dependencies": "replace-dependencies",
         "snowglobe-factory": "snowglobe-factory",
         "sops-nix": "sops-nix",
