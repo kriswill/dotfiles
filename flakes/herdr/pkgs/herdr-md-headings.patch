@@ -1,0 +1,38 @@
+herdr-md: a smaller heading scale, and the heading colour back
+
+Upstream sizes headings 34/26/21/18/16/15 px over 15 px body text. The
+titles of this repo's notes and decision records are whole sentences, and
+at 34 px one took three lines of a side pane. This sets 24/20/17/16/15/15.
+
+Since 0feca76 upstream draws a heading through TextView.markdown, so that
+inline code and math in it render. That view takes its size and font from
+the element around it but not its colour, so every heading came out in the
+body's foreground. The colour is now set on the view itself, which works.
+This half is a fix upstream would want; the sizes are a matter of taste.
+
+Applies after herdr-md-views.patch (all three patches touch main.js).
+
+diff --git a/mods/herdr-md/main.js b/mods/herdr-md/main.js
+index 72dd678..936874d 100644
+--- a/mods/herdr-md/main.js
++++ b/mods/herdr-md/main.js
+@@ -35,7 +35,9 @@ const isMath = tok => tok.type === "math" || (tok.type === "code" && /^(math|lat
+ 
+ // Body text in the person's terminal font (BerkeleyMono), falling back to Geist.
+ const BODY = () => settings().font_family || "Geist";
+-const SIZE = { body: 15, h1: 34, h2: 26, h3: 21, h4: 18, h5: 16, h6: 15 };
++// Ours: a tighter heading scale than upstream's 34/26/21/18/16/15. Our titles are
++// whole sentences, and at 34 one took three lines of a side pane.
++const SIZE = { body: 15, h1: 24, h2: 20, h3: 17, h4: 16, h5: 15, h6: 15 };
+ // MathJax lays math out in ex, at half an em: this sets display math to the body text size.
+ const MATH_EX = SIZE.body / 2;
+ const MAX_W = 960, PAD = 64, TOP = 28;
+@@ -1126,7 +1128,7 @@ export default class Md extends View {
+           // The heading's text is selectable, so only its arrow folds on a click (za still folds anywhere).
+           .when(!pv, el => el.child(div().id(`fold-arrow-${i}`).cursor_pointer().w(14).ml(-24).flex_none().text_size(13).text_color(folded ? color : t.border)
+             .on_click((_e, cx) => { this.toggleFold(i); cx.notify(); }).child(folded ? "▸" : "▾")))
+-          .child(div().flex_1().min_w(0).child(this.inline(`${id}-h`, tok.text.replace(/\s*\n\s*/g, " ").replace(/^(\d+)([.)])(?=\s|$)/, "$1\\$2").replace(/^([-+*>#])/, "\\$1"), MATH_EX * SIZE[`h${tok.depth}`] / SIZE.body)))
++          .child(div().flex_1().min_w(0).child(this.inline(`${id}-h`, tok.text.replace(/\s*\n\s*/g, " ").replace(/^(\d+)([.)])(?=\s|$)/, "$1\\$2").replace(/^([-+*>#])/, "\\$1"), MATH_EX * SIZE[`h${tok.depth}`] / SIZE.body).text_color(color)))
+           .when(folded, el => el.child(div().flex_none().text_size(13).font_weight(400).text_color(t.dim).child(`${n} block${n === 1 ? "" : "s"} folded`)));
+       }
+       case "paragraph": {

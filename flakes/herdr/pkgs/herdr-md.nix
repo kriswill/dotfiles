@@ -7,9 +7,10 @@
 #
 # A mod can only be JavaScript that Herdr's own engine loads, but what it runs
 # can be anything. So, besides ./herdr-md-linux.patch (Linux support, and a key
-# help that reads keys.json) and ./herdr-md-frontmatter.patch (YAML front
-# matter drawn as a key/value table) and ./herdr-md-heading-sizes.patch (a
-# smaller heading scale), bun builds two files:
+# help that reads keys.json) and ./herdr-md-views.patch (hooks for view types
+# kept as source files in ./herdr-md-views; the first is YAML front matter as a
+# key/value panel) and ./herdr-md-headings.patch (a smaller
+# heading scale, and the heading colour), bun builds two files:
 #
 # - main.js: the mod's eight modules as one. ~/.config/herdr-app/mods/herdr-md
 #   has to be a real, writable folder (Herdr writes its typings into every mod
@@ -85,15 +86,21 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   patches = [
     ./herdr-md-linux.patch
-    # YAML front matter as a key/value table, not a rule and a heading.
-    ./herdr-md-frontmatter.patch
-    # Headings at 24/20/17/16/15/15 px instead of 34/26/21/18/16/15.
-    ./herdr-md-heading-sizes.patch
+    # Hooks for view types defined in ./herdr-md-views (copied in below).
+    ./herdr-md-views.patch
+    # Headings at 24/20/17/16/15/15 px instead of 34/26/21/18/16/15, and in
+    # their colour again (lost upstream when headings became text views).
+    ./herdr-md-headings.patch
   ];
 
   # The renderer is always there, so skip the probe that would run `npm
   # install`, and run the bundle.
   postPatch = ''
+    # Our view types (views.js is the registry the views patch consults; one
+    # view-<name>.js each) and their tests, as plain source files.
+    cp ${./herdr-md-views}/views.js ${./herdr-md-views}/view-*.js mods/herdr-md/
+    cp ${./herdr-md-views}/views.test.mjs test/
+
     substituteInPlace mods/herdr-md/main.js \
       --replace-fail 'const has = await exec("test", ["-d", `''${dir}/node_modules/mathjax-full`]);' \
         'const has = { code: 0 };' \
