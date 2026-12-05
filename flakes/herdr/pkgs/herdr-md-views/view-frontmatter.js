@@ -9,6 +9,10 @@
 // row with the first indented line below it, so an array's name sits beside
 // its first item. Values are inline Markdown, so `code` and links draw.
 //
+// A `title:` that is the first key is the document's title: it is drawn as
+// the level-1 heading above the box (the viewer's own heading, so it folds,
+// is found by heading motions and names the section), and has no row.
+//
 // Each row is its own cursor stop and carries the source lines it came from,
 // so line numbers and highlights land on the right line.
 const FRONT = /^---[^\S\n]*\n([\s\S]*?\n)?(?:---|\.\.\.)[^\S\n]*(?:\n|$)/;
@@ -52,7 +56,11 @@ export default {
       // Only the document's first block: not a later chunk, not inside a quote or a list.
       if (!ctx.first || tokens !== this.lexer.tokens || tokens.length) return;
       const m = match(src);
-      if (m) return { type: "frontmatter", raw: m[0], rows: rows(m[1] || "") };
+      if (!m) return;
+      const found = rows(m[1] || ""), t = found[0];
+      // A title on the first key, with its text on that line (not a block scalar).
+      const titled = Boolean(t && t.key === "title" && t.value && t.from === t.to && !/^[>|][+-]?\d*$/.test(t.value));
+      return { type: "frontmatter", raw: m[0], rows: found, titled };
     },
   }),
 
@@ -61,8 +69,13 @@ export default {
 
   blocks(tok) {
     const lines = tok.raw.replace(/\n+$/, "").split("\n");
-    const out = tok.rows.map((row, r) => ({ type: "frontmatter", fm: tok, r, raw: lines.slice(row.from, row.to + 1).join("\n") }));
+    const raw = row => lines.slice(row.from, row.to + 1).join("\n");
+    // Blocks get their line numbers in source order, so only a title that
+    // comes first can go above the box.
+    const t = tok.rows[0];
+    const out = tok.rows.slice(tok.titled ? 1 : 0).map((row, k) => ({ type: "frontmatter", fm: tok, r: k + (tok.titled ? 1 : 0), raw: raw(row) }));
     out.forEach((b, k) => { b.first = k === 0; b.last = k === out.length - 1; });
+    if (tok.titled) out.unshift({ type: "heading", depth: 1, text: t.value, tokens: [{ type: "text", text: t.value.replace(/[*_`]/g, "") }], raw: raw(t) });
     return out.length ? out : [tok];
   },
 
@@ -78,7 +91,7 @@ export default {
 
   render(md, b, id, t, { div, h_flex, v_flex }) {
     const fm = b.fm ?? b;
-    const keyW = PAD_X * 2 + Math.ceil(CH * Math.max(1, ...fm.rows.map(r => r.key.length)));
+    const keyW = PAD_X * 2 + Math.ceil(CH * Math.max(1, ...fm.rows.slice(fm.titled ? 1 : 0).map(r => r.key.length)));
     // The label stays on its value's first line when the value wraps.
     const one = (row, k) => h_flex().items_start()
       .child(div().w(keyW).flex_none().px(PAD_X).py(PAD_Y).font_semibold().text_color(t.ansi4).child(row.key))

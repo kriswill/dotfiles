@@ -371,7 +371,10 @@ On top of that:
   setext heading, so the viewer drew an empty first line and the metadata in
   heading type. The view makes it one grey box, a row per YAML line: keys as
   labels in the heading colour, values as inline Markdown, each array item
-  in its own row with the first beside the array's name.
+  in its own row with the first beside the array's name. A `title:` that is
+  the first key is the document's title: it is drawn as the level-1 heading
+  above the box, by the viewer's own heading code (so it folds and names the
+  section), and has no row. Our memory notes carry their title that way.
 
   The second is theme-aware SVG (`view-svg.js`), for the two ways GitHub
   offers: one file whose `<style>` has `@media (prefers-color-scheme: dark)`

@@ -51,7 +51,21 @@ t("front matter: its rows are blocks on their own source lines", () => {
   ]);
   assert.ok(bs[0].first && bs[5].last && !bs[1].first && !bs[1].last, "the box's ends");
   assert.equal(bs[2].fm.rows[bs[2].r].key, "source");
-  assert.equal(lexAll("---\ntitle: x\n...\n\ntext\n").blocks[0].type, "frontmatter", "closed by ...");
+  assert.equal(lexAll("---\nname: x\n...\n\ntext\n").blocks[0].type, "frontmatter", "closed by ...");
+});
+
+t("front matter: a title that is the first key is the document's heading, above the box", () => {
+  const bs = lexAll("---\ntitle: 'It''s `a: b`'\nid: n-1\nkind: note\n---\n\nBody.\n").blocks;
+  assert.deepEqual(bs.map(b => [b.type, b.from, b.to]), [["heading", 2, 2], ["frontmatter", 3, 3], ["frontmatter", 4, 4], ["paragraph", 7, 7]]);
+  assert.deepEqual([bs[0].depth, bs[0].text, bs[0].tokens[0].text], [1, "It's `a: b`", "It's a: b"]);
+  assert.ok(bs[1].first && bs[2].last, "the box holds the other rows");
+  assert.equal(bs[1].fm.rows[bs[1].r].key, "id");
+  assert.equal(viewOf(bs[0]), undefined, "drawn by the viewer as any heading");
+  // only when it comes first, and only when it has its text on that line
+  assert.deepEqual(lexAll("---\ntype: Decision\ntitle: Later\n---\n").blocks.map(b => b.type), ["frontmatter", "frontmatter"]);
+  assert.deepEqual(lexAll("---\ntitle: >-\n  folded\nid: n-1\n---\n").blocks.map(b => b.type), ["frontmatter", "frontmatter", "frontmatter"], "a block scalar stays a row");
+  assert.deepEqual(lexAll("---\ntitle: Alone\n---\n\nBody.\n").blocks.map(b => b.type), ["heading", "paragraph"]);
+  sameAsWhole("---\ntitle: A title\nid: n-1\n\nkind: note\n---\n" + Array.from({ length: 12 }, (_, i) => `\nParagraph ${i} of some filler text.\n`).join(""), 1);
 });
 
 t("front matter: only a document's first block", () => {
