@@ -3,5 +3,22 @@
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "medium",
-  "lastChangelogVersion": "1.8.0"
+  "lastChangelogVersion": "1.8.0",
+  "packages": [
+    "npm:pi-open-tui"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.9"
+  },
+  "modelThinkingLevels": {
+    "basalt/qwen4-35b-openuncensored": "low"
+  },
+  "compaction": {
+    "modelOverrides": {
+      "basalt/qwen4-35b-openuncensored": {
+        "reserveTokens": 73728,
+        "keepRecentTokens": 40000
+      }
+    }
+  }
 }
