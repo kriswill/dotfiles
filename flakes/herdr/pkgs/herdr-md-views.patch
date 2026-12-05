@@ -8,9 +8,10 @@ new kind of block is a file of its own rather than more edits here:
 - lex.js: the registry's marked extensions are installed; a view's guard()
   keeps chunk boundaries out of its block; lexChunk tells the registry whether
   the chunk starts the document; blocks() lets a view split its token into
-  cursor stops.
+  cursor stops, or stand in for a token the lexer already made.
 - main.js: block() hands a view's block to its render(); row() takes its
-  padding, margins and frame from the view in place of the defaults.
+  padding, margins and frame from the view in place of the defaults; load()
+  lets views prepare what their blocks draw once the document is on screen.
 
 views.js and the view-*.js files are not in this patch: they are source
 files in flakes/herdr/pkgs/herdr-md-views, which ./herdr-md.nix copies into
@@ -21,7 +22,7 @@ that disguised itself as a table.
 Ours. Applies after herdr-md-linux.patch (both touch main.js).
 
 diff --git a/mods/herdr-md/lex.js b/mods/herdr-md/lex.js
-index c0f26a9..a63d5bc 100644
+index c0f26a9..8c7eee6 100644
 --- a/mods/herdr-md/lex.js
 +++ b/mods/herdr-md/lex.js
 @@ -8,6 +8,7 @@
@@ -65,15 +66,21 @@ index c0f26a9..a63d5bc 100644
  }
  
  const isComment = tok => tok.type === "html" && /^\s*(<!--[\s\S]*?-->\s*)+$/.test(tok.raw);
-@@ -162,6 +167,7 @@ export function blocks(src, tokens, base = 0) {
-     if (tok.type === "list") tok.items.forEach((item, j) => out.push({ type: "listitem", item, list: tok, n: (tok.start || 1) + j, raw: item.raw }));
+@@ -159,9 +164,12 @@ const isComment = tok => tok.type === "html" && /^\s*(<!--[\s\S]*?-->\s*)+$/.tes
+ export function blocks(src, tokens, base = 0) {
+   const out = [];
+   for (const tok of tokens) {
+-    if (tok.type === "list") tok.items.forEach((item, j) => out.push({ type: "listitem", item, list: tok, n: (tok.start || 1) + j, raw: item.raw }));
++    const claimed = views.claim(tok);   // Ours: a view type may stand in for this token
++    if (claimed) out.push(...claimed);
++    else if (tok.type === "list") tok.items.forEach((item, j) => out.push({ type: "listitem", item, list: tok, n: (tok.start || 1) + j, raw: item.raw }));
      else if (tok.type === "table") out.push(...tableRows(tok));
      else if (tok.type === "paragraph") out.push(...paraLines(tok));
 +    else if (views.viewOf(tok)?.blocks) out.push(...views.viewOf(tok).blocks(tok));
      // Space and comment-only HTML render nothing, so they aren't blocks (no cursor stop).
      // Safe: each block's lines come from finding its raw text, not from counting.
      else if (tok.type !== "space" && !isComment(tok)) out.push(tok);
-@@ -247,7 +253,7 @@ export function lexAll(text, size = CHUNK) {
+@@ -247,7 +255,7 @@ export function lexAll(text, size = CHUNK) {
    const chunks = splitChunks(text, size), links = chunks.length > 1 ? refDefs(text) : null;
    const tokens = [], list = [];
    for (const c of chunks) {
@@ -83,14 +90,14 @@ index c0f26a9..a63d5bc 100644
      for (const b of blocks(c.text, toks, c.line - 1)) list.push(b);
    }
 diff --git a/mods/herdr-md/main.js b/mods/herdr-md/main.js
-index 52d6cb3..72dd678 100644
+index 52d6cb3..ca242be 100644
 --- a/mods/herdr-md/main.js
 +++ b/mods/herdr-md/main.js
 @@ -17,6 +17,7 @@ import { View, div, image } from "gpui-kit";
  import { v_flex, h_flex, Editor, EditorState, TextView, InputState, Input } from "gpui-base";
  import { props, readTextFile, watchFolder, exec, theme, settings, home, appHome, nextCommand, panes, spaces, focused, run, shared, window as appWindow, keys } from "herdr";
  import { marked, splitChunks, capSource, refDefs, lexChunk, blocks, LEX_MAX } from "./lex.js";
-+import { viewOf } from "./views.js";
++import { viewOf, prepare as prepareViews } from "./views.js";
  import { inlineMath, splitInline, texToUnicode } from "./tex.js";
  import { hash as bhash, diffBlocks, slug, labelOf, inlineRoles, footnoteBackId, alertOf, ALERTS, nextNumberMode, ordinals, gutterLabel, nextLook, nextMotion, parseCursorPref, cursorParts, LOOK_NAMES } from "./doc.js";
  import { cacheFlow } from "./flow-cache.js";
@@ -103,7 +110,18 @@ index 52d6cb3..72dd678 100644
            this.prepare(toks, codes);
            for (const x of toks) tokens.push(x);
            for (const b of blocks(c.text, toks, c.line - 1)) list.push(b);
-@@ -1112,6 +1113,9 @@ export default class Md extends View {
+@@ -357,6 +358,10 @@ export default class Md extends View {
+         cx.notify();
+         await this.loadImages(tokens);
+         cx.notify();
++        // Ours: view types (views.js) get what their blocks draw ready.
++        await prepareViews(this, this.blocks, { exec, readTextFile, appHome, theme, dirname });
++        if (stale()) return;
++        cx.notify();
+         await this.loadVideos(tokens, cx);
+         cx.notify();
+         this.figTokens = tokens; this.figSig = this.figTheme();
+@@ -1112,6 +1117,9 @@ export default class Md extends View {
  
    block(tok, i, t) {
      const id = `b${i}`;
@@ -113,7 +131,7 @@ index 52d6cb3..72dd678 100644
      switch (tok.type) {
        case "heading": {
          const color = [t.ansi4, t.ansi5, t.ansi6, t.ansi2, t.ansi3, t.muted][tok.depth - 1];
-@@ -1256,11 +1260,13 @@ export default class Md extends View {
+@@ -1256,11 +1264,13 @@ export default class Md extends View {
      const size = this.curSize?.i === i ? this.curSize : null, grows = Boolean(cp?.rowAnim?.startsWith("grow") && size);
      // Line number lined up with the block's first line of text.
      const fs = tok.type === "heading" ? SIZE[`h${tok.depth}`] : SIZE.body, tr = tok.type === "trow" ? tok : null, pl = tok.type === "pline" ? tok : null;
@@ -128,7 +146,7 @@ index 52d6cb3..72dd678 100644
        .on_mouse_down("left", (_e, cx) => { if (this.zoom) return; this.cursor = i; this.rest(cx); this.handle.focus(); cx.notify(); })
        .when(Boolean(gone), el => el.child(this.removedMark(gone, t)))
        .when(Boolean(picked) && i === this.picked[0] && (!tr || tr.first), el => el.child(h_flex().mb(2).gap(6).items_center().text_size(11).text_color(t.ansi4)
-@@ -1278,7 +1284,8 @@ export default class Md extends View {
+@@ -1278,7 +1288,8 @@ export default class Md extends View {
          this.heights[i] = h; this.reaim(); cx.notify();
        })
        .child(div().id(`blk-${i}`).relative()
@@ -138,7 +156,7 @@ index 52d6cb3..72dd678 100644
          // A table row draws its piece of the table's frame, and its stripe under
          // any tint, so the cursor layer still shows on it.
          .when(Boolean(tr), el => el.overflow_hidden().border_x(1).border_t(1).border_color(t.border)
-@@ -1294,7 +1301,7 @@ export default class Md extends View {
+@@ -1294,7 +1305,7 @@ export default class Md extends View {
          .when(!m && hit, el => el.bg(t.accent + (current ? "2e" : "12")))
          // The cursor: a layer behind the block, so it can pulse or blink without
          // fading the text.

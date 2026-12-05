@@ -11,6 +11,14 @@
 //               also be given tokens some other way)
 //   guard       text => the index before which no chunk may start, or -1
 //               (optional; for a block that can hold blank lines)
+//   claim       tok => a block of this view's type (or several) to stand in
+//               for a token the lexer already made, a paragraph or an HTML
+//               block say, or null to leave it alone (optional)
+//   prepare     async (md, blocks, io) => whatever its blocks need before
+//               they can be drawn in full, such as a figure in the cache.
+//               It runs once the document is on screen and leaves its
+//               results on the blocks; `io` is { exec, readTextFile, appHome,
+//               theme, dirname } (optional)
 //   blocks      tok => the cursor stops it splits into, each with `type: name`
 //               and the `raw` text of its own source lines (optional: without
 //               it the token is one block)
@@ -29,11 +37,32 @@
 // `ctx.first` is true while the chunk being lexed starts the document
 // (lexChunk sets it), for a view that only exists on the first line.
 import frontmatter from "./view-frontmatter.js";
+import svg from "./view-svg.js";
 
-export const VIEWS = [frontmatter];
+export const VIEWS = [frontmatter, svg];
 
 const byName = new Map(VIEWS.map(v => [v.name, v]));
 export const viewOf = tok => byName.get(tok?.type);
 export const ctx = { first: true };
 export const extensions = VIEWS.flatMap(v => (v.extension ? [v.extension(ctx)] : []));
 export const guard = text => Math.max(-1, ...VIEWS.map(v => v.guard?.(text) ?? -1));
+
+// The blocks a view puts in a token's place, or null when none claims it.
+export function claim(tok) {
+  for (const v of VIEWS) {
+    const b = v.claim?.(tok);
+    if (b) return Array.isArray(b) ? b : [b];
+  }
+  return null;
+}
+
+// Every view prepares its own blocks. One view failing leaves the others, and
+// the document, alone: its blocks just stay as they were.
+export async function prepare(md, blocks, io) {
+  for (const v of VIEWS) {
+    if (!v.prepare) continue;
+    const mine = blocks.filter(b => b.type === v.name);
+    if (!mine.length) continue;
+    try { await v.prepare(md, mine, io); } catch (e) { for (const b of mine) b.viewError ??= String(e); }
+  }
+}

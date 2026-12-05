@@ -13,7 +13,7 @@ This half is a fix upstream would want; the sizes are a matter of taste.
 Applies after herdr-md-views.patch (all three patches touch main.js).
 
 diff --git a/mods/herdr-md/main.js b/mods/herdr-md/main.js
-index 72dd678..936874d 100644
+index ca242be..c3fe0a0 100644
 --- a/mods/herdr-md/main.js
 +++ b/mods/herdr-md/main.js
 @@ -35,7 +35,9 @@ const isMath = tok => tok.type === "math" || (tok.type === "code" && /^(math|lat
@@ -27,7 +27,7 @@ index 72dd678..936874d 100644
  // MathJax lays math out in ex, at half an em: this sets display math to the body text size.
  const MATH_EX = SIZE.body / 2;
  const MAX_W = 960, PAD = 64, TOP = 28;
-@@ -1126,7 +1128,7 @@ export default class Md extends View {
+@@ -1130,7 +1132,7 @@ export default class Md extends View {
            // The heading's text is selectable, so only its arrow folds on a click (za still folds anywhere).
            .when(!pv, el => el.child(div().id(`fold-arrow-${i}`).cursor_pointer().w(14).ml(-24).flex_none().text_size(13).text_color(folded ? color : t.border)
              .on_click((_e, cx) => { this.toggleFold(i); cx.notify(); }).child(folded ? "▸" : "▾")))

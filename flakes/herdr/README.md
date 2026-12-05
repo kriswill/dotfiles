@@ -350,11 +350,12 @@ On top of that:
 - **View types: `herdr-md-views.patch` and `herdr-md-views/`.** herdr-md
   hard-wires its block types: `lex.js` makes the tokens, and `main.js` draws
   each in one `switch` and wraps it in `row()`. The patch adds a few generic
-  hooks (about 30 changed lines) that consult a registry, so a new kind of
+  hooks (about 40 changed lines) that consult a registry, so a new kind of
   block is a source file here rather than more patch hunks:
   - `herdr-md-views/views.js` is the registry and documents what a view is:
-    a name, an optional marked extension that recognises it, an optional
-    split into cursor stops, how its rows are framed, and a `render`.
+    a name, an optional marked extension that recognises it (or a `claim`
+    on a token the lexer already made), an optional split into cursor stops,
+    an optional async `prepare`, how its rows are framed, and a `render`.
   - `herdr-md-views/view-<name>.js` is one view. It imports nothing from the
     app (the element builders are handed to `render`), so it loads under bun
     for `herdr-md-views/views.test.mjs`.
@@ -370,6 +371,18 @@ On top of that:
   heading type. The view makes it one grey box, a row per YAML line: keys as
   labels in the heading colour, values as inline Markdown, each array item
   in its own row with the first beside the array's name.
+
+  The second is theme-aware SVG (`view-svg.js`), for the two ways GitHub
+  offers: one file whose `<style>` has `@media (prefers-color-scheme: dark)`
+  rules, embedded as an image, and `<picture>` with a `<source>` per scheme.
+  A paragraph or HTML block that is only such an image becomes one `svg`
+  block. `prepare` reads the file, keeps the matching scheme's rules in
+  place, drops the other's, and writes the result to
+  `mods/herdr-md/.cache/svg/`; the app draws that copy as a vector at the
+  size shown (its own size, or an `<img width>`, capped at the column and
+  560 px tall). The scheme is fixed at dark for now (`SCHEME`): the viewer
+  has theme colours but no dark/light flag. Not handled yet: CSS variables
+  inside an SVG, remote URLs, and an SVG beside text in one paragraph.
 - **`herdr-md-headings.patch`.** Headings at 24/20/17/16/15/15 px instead
   of upstream's 34/26/21/18/16/15, because our titles are whole sentences
   (taste; one line to edit). It also puts the heading colour back: since
@@ -584,7 +597,7 @@ Only `settings.json` is per-OS (`home/herdr-app-darwin`, nebula's
   - `herdr-askpass.{nix,sh}` (its Herdr half: `home/herdr-app/.config/herdr-app/mods/herdr-askpass`)
   - `herdr-md.nix`, `herdr-md-linux.patch`, `herdr-md-views.patch`,
     `herdr-md-headings.patch` (the markdown viewer mod and `mdh`)
-  - `herdr-md-views/`: `views.js`, `view-frontmatter.js`, `views.test.mjs` (our
-    view types for the viewer, as source files)
+  - `herdr-md-views/`: `views.js`, `view-frontmatter.js`, `view-svg.js`,
+    `views.test.mjs` (our view types for the viewer, as source files)
 - `modules/`: `common.nix`, `nixos.nix`, `darwin.nix`
 - `tests/herdr-open-mod.test.ts`: the herdr-open mod against simulated windows

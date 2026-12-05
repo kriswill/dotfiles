@@ -42,10 +42,11 @@ an eye to trying more views (a theme-aware inline SVG renderer next).
   `views.test.mjs`. They are source files in
   `flakes/herdr/pkgs/herdr-md-views/`, copied into the mod by `herdr-md.nix`
   after patching.[^subflake-readme]
-- **`herdr-md-views.patch` only adds hooks**, about 30 changed lines: install
+- **`herdr-md-views.patch` only adds hooks**, about 40 changed lines: install
   the registry's extensions, honour `guard`, tell the registry whether a
-  chunk starts the document, let a view split its token, hand its blocks to
-  its `render`, and take its row wrapping from it.
+  chunk starts the document, let a view split its token or `claim` one the
+  lexer already made, hand its blocks to its `render`, take its row wrapping
+  from it, and run its async `prepare` once the document is on screen.
 - **Views import nothing from the app.** `render` is handed the element
   builders (`div`, `h_flex`, `v_flex`, `image`, `TextView`, `Editor`) and the
   viewer instance, so a view file loads under bun and its drawing can be
@@ -64,9 +65,16 @@ A view's rows are their own block type, so the viewer's table-only behaviour
 doesn't apply to them: copying a selection takes the rows' source text, and
 the picker's preview counts each row as a block.
 
-A view that needs something the hooks don't offer (another wrapper option,
-an async preparation step such as rendering a figure) means widening the
-patch once, for every view after it.
+A view that needs something the hooks don't offer means widening the patch
+once, for every view after it. The second view did exactly that the same
+day: theme-aware SVG (`view-svg.js`) added `claim` and `prepare`, ten more
+changed lines. It takes GitHub's two forms, a single SVG with
+`@media (prefers-color-scheme: …)` rules and `<picture>` with a source per
+scheme, resolves them for one scheme and has the app draw the resolved copy
+from the mod's cache. Kris fixed the scheme at dark for now ("if the viewer
+is not theme aware, maybe we patch that in later"). Checked on k: both forms
+draw in their dark variants, and a figure asked for at 1.75 times its size
+stays sharp, so the app rasterises at the size shown.
 
 [^subflake-readme]: flakes/herdr/README.md
 [^views-js]: herdr-md-views/views.js
