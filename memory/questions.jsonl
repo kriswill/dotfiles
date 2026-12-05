@@ -44,3 +44,5 @@
 {"id":"q-0116a293","set":"note","src":"written 2026-12-05","question":"herdr: command not found, how do I split a pane or start an agent with the herdr CLI now?","expect":["n-7aaab9416e"]}
 {"id":"q-e1342343","set":"note","src":"real k 2026-12-05","question":"open that markdown note in a pane so I can read it","expect":["n-a0f66ff595"]}
 {"id":"q-fb6ea196","set":"note","question":"A note that Cognee recalled has no kind line and no closing --- fence. Is the note damaged?","expect":["n-f049c0c424"]}
+{"id":"q-73c064f0","set":"note","src":"real k 2026-12-05","question":"How much of a pi bash tool output reaches the model's context when the output is truncated?","expect":["n-pending-bash"]}
+{"id":"q-28727fb3","set":"note","src":"real k 2026-12-05","question":"A pi agent says compaction never fired but the session log shows compaction entries. Which do I trust?","expect":["n-pending-selfreport"]}
