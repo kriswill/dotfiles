@@ -22,10 +22,20 @@ tab-bar records [herdr-ansi-tab-bar-entries](herdr-ansi-tab-bar-entries.md),
 
 The flake carried two herdrs. The TUI, `herdr`, was built from source from
 our fork on every host, rebased onto each upstream release for two patch
-sets (ANSI tab-bar entries, nested-shell agent detection). Herdr's desktop
-app and `hc` came later and took over the daily work; on k the TUI's server
-log was last written on 2026-11-13. On 2026-12-05 Kris said: "herdr cli is
-no longer maintained upstream, so we are dropping it."
+sets (ANSI tab-bar entries, nested-shell agent detection). It had already
+been replaced, piece by piece (Kris, 2026-12-05):
+
+- **The TUI itself** by herdr-core (`hc`) plus the Herdr app.
+- **Its cost tracker**, the tab-bar usage bars, by a custom mod for the
+  app: the `ai-usage` sidebar panel in `home/herdr-app`, fed by the
+  [ai-usage](../packages/ai-usage.md) daemon
+  ([decision](ai-usage-collector-daemon.md)).
+- **herdr-nav and the rotate script** by the app's `vim-nav` and
+  `pane-rotate` mods ([decision](herdr-app-keys-via-hosted-mods.md)).
+
+On k the TUI's server log was last written on 2026-11-13. On 2026-12-05
+Kris said: "herdr cli is no longer maintained upstream, so we are dropping
+it."
 
 ## Decision
 

@@ -99,7 +99,8 @@ whose path resolves outside `~/.config/herdr-app`, which every stow link
 does. And an edit in the repo doesn't hot-reload the mod until you
 `touch -h` its link. The `ai-usage` sidebar panel works around the first
 ([decision](../decisions/ai-usage-collector-daemon.md)); its data comes from
-the [ai-usage](ai-usage.md) daemon.
+the [ai-usage](ai-usage.md) daemon. That panel is the custom mod that
+replaced the TUI's cost tracker, the tab-bar usage bars.
 
 Darwin began as a plain nixpkgs entry in [user-packages](user-packages.md).
 It became a twin when the flake pin extended to darwin, and the twins now
