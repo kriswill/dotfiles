@@ -1,7 +1,7 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "defaultProvider": "google-vertex",
-  "defaultModel": "gemini-4-neon",
-  "defaultThinkingLevel": "high",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.2-sol",
+  "defaultThinkingLevel": "medium",
   "lastChangelogVersion": "1.8.0"
 }

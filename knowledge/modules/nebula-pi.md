@@ -45,12 +45,27 @@ Macs get the same setup through the host-selective [pi](pi.md) module.
   unreachable when the change was made.
 - **Default model via stow.** The `home/pi` package
   ([stow tree](../patterns/stow-tree.md)) links
-  `~/.pi/agent/settings.json`: `google-vertex`, `gemini-4-neon`, thinking
-  `high`.[^pi-settings] pi rewrites that file in place (`writeFileSync` under a
+  `~/.pi/agent/settings.json`: `openai-codex`, `gpt-6.2-sol`, thinking
+  `medium`.[^pi-settings] The default was Neon on Vertex until 2026-12-04, when
+  Kris switched it: Neon often waited tens of seconds (up to minutes) before its
+  first token in Vertex's shared pay-as-you-go pool, while Codex answers in
+  about a second. Neon stays a `/model` choice. The Codex login is per host
+  (`pi auth login openai-codex`, kept in the local `auth.json`); a host without
+  one has no credentials for this default. pi rewrites that file in place (`writeFileSync` under a
   sibling lock), so `/model` and `/settings` changes write through to the repo
   copy; `auth.json` and sessions stay local. A Mac stows the package only
   when it enables [pi](pi.md) ([dotfiles-stow](dotfiles-stow.md)); k does,
   so its `/model` changes land in the same file.
+- **Measuring model speed.** [`scripts/pi-bench.ts`](../../scripts/pi-bench.ts)
+  times the same prompt through pi (`--mode json`, per event), straight to
+  Vertex with no harness (same key, project and location as the wrapper), and
+  through the Codex CLI and agy, interleaved so a slow minute hits every
+  target. Its columns split pi's own time (`start`, `other`) from the wait for
+  the model's first byte. On 2026-12-04 pi's own time was 0.2 s per run.
+  Neon's waits were the same through pi and direct: 3–200 s, with agy seeing
+  `RESOURCE_EXHAUSTED` 429s. Hydrogen on the same route answered in about 2 s.
+  Usage tiers only prioritize traffic on the `global` endpoint, not on the `us`
+  multi-region the wrapper uses; a target takes `@global` to compare.
 
 ## Source
 

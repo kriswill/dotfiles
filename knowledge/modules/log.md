@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- **Update**: [pi (nebula)](nebula-pi.md): the stowed default is now `openai-codex/gpt-6.2-sol` at `medium` (was Neon on Vertex, whose first token often took tens of seconds in the shared pool); `scripts/pi-bench.ts` measures model speed through pi, around it, and through Codex and agy.
 - **Update**: [pi](pi.md) and [pi (nebula)](nebula-pi.md) render the `pi-vertex` service-account key from sops and the wrapper names it in `GOOGLE_APPLICATION_CREDENTIALS`; no host needs a gcloud login ([decision](../decisions/pi-vertex-service-account.md)).
 - **Creation**: [pi](pi.md): a host-selective darwin module (`programs.pi.enable`, on k) installing the Vertex-wrapped pi that nebula runs. The wrapper moved to `lib/pi-vertex.nix` for both OSes, and the nebula doc is now [pi (nebula)](nebula-pi.md) (was `pi.md`).
 - **Update**: [pi](pi.md): verified on k after the ADC login; Neon answers through the wrapper, and the doc gains the no-terminal `nix shell` form of the login.

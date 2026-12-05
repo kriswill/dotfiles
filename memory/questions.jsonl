@@ -39,3 +39,5 @@
 {"id":"q-4e58b2ec","set":"note","src":"written from the nebula setup 2026-12-03","question":"I'm in dotfiles with plain Codex and Cognee isn't recalling any memories. How should I start it?","expect":["n-b0f7227d40"]}
 {"id":"q-77df0c0c","set":"note","src":"written from the nebula upgrade 2026-12-03","question":"Cognee was working in Codex before the plugin upgrade. Why are the hooks now marked modified?","expect":["n-2cfd1aa8fa"]}
 {"id":"q-ed6f9b37","set":"note","src":"real k 2026-12-04","question":"pi -p with tools prints nothing and sits there for over a minute on k, is the service account or the bun build broken?","expect":["n-938953f55d"]}
+{"id":"q-9c0b40d4","set":"note","src":"real nebula 2026-12-04","question":"the neon model seems really slow in pi; is it the harness?","expect":["n-938953f55d"]}
+{"id":"q-e89a3a96","set":"note","src":"real nebula 2026-12-04","question":"agy says Gemini 4 Neon is no longer available and is using Gemini 4 Hydrogen instead","expect":["n-fb88badd29"]}
