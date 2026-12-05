@@ -34,6 +34,7 @@ record, and only if a session must know it without looking.
 
 ```markdown
 ---
+title: 'Title stating the finding: with the symptom or term a reader would search'
 id: n-0123456789
 kind: lesson
 date: 2026-12-02
@@ -45,14 +46,15 @@ see-also: n-…                  # optional: one id, or a list
 verified: 2026-12-03 1a2b3c4   # optional: last re-checked, and the commit
 ---
 
-# Title stating the finding, with the symptom or term a reader would search
-
 The claim first, with the exact error text, flag, path or command a reader
 would search for. Then the cause or evidence, and its limit.
 ```
 
 - **Front matter:** YAML between `---` lines, first in the file, then a blank
-  line and the `# title`. A single source goes on the key's own line
+  line and the body. `title` is the first key and the body has no `# heading`
+  of its own: the store's embedder ranks a note by how its text opens, and
+  with the title below the other keys two eval questions fell out of the top
+  6. A single source goes on the key's own line
   (`source: Kris, 2026-12-02`); several are a list. Single-quote a value that
   contains `: ` or ` #`, or that starts with a quote, a backtick or a bracket,
   and double any `'` inside it. `notes.ts check` parses the YAML and says
@@ -65,8 +67,8 @@ would search for. Then the cause or evidence, and its limit.
   submits a person's unsent draft"), not only the mechanism.
 - **Kinds and weights:** `preference` 0.9, `decision` 0.9, `lesson` 0.8,
   `how-it-works` 0.7, `reference` 0.6, `idea-tried` 0.4.
-- **id:** added to the front matter by `notes.ts ids`; stable for the file's
-  life.
+- **id:** added to the front matter, under the title, by `notes.ts ids`;
+  stable for the file's life.
 - **Pointers:** cite `path#heading`, or a path plus a symbol, never
   `path:line`; line numbers go stale before the fact does. Docs aren't in the
   store, so a note that rests on one names it in `source:` instead of

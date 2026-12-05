@@ -31,7 +31,7 @@ function ids() {
     const p = `${dir}/${f}`, t = readFileSync(p, "utf8");
     if (/^id: n-[0-9a-f]{10}$/m.test(t)) continue;
     const id = "n-" + createHash("sha256").update(`dotfiles/${f}`).digest("hex").slice(0, 10);
-    const next = t.replace(/^---[ \t]*\n/, `---\nid: ${id}\n`);
+    const next = t.replace(/^---[ \t]*\n(title:[^\n]*\n)?/, (_all, title = "") => `---\n${title}id: ${id}\n`);
     if (next === t) { console.error(`${f}: no front matter (the file starts with "---")`); process.exitCode = 1; continue; }
     writeFileSync(p, next); added++; console.log(`${id} ${f}`);
   }
@@ -59,7 +59,9 @@ function questionIds() {
 function problems(n: Note, retired: Set<string>): string[] {
   const p: string[] = [], size = Buffer.byteLength(n.text);
   if (n.front) p.push(n.front);
-  if (!n.title) p.push("no `# title` line after the front matter");
+  if (!n.title) p.push("no `title:` in the front matter");
+  else if (!/^---[ \t]*\ntitle:/.test(n.text)) p.push("`title:` must be the first key of the front matter");
+  if (/^---[ \t]*\n[\s\S]*?\n---[ \t]*\n\s*# /.test(n.text)) p.push("a `# heading` opens the body: the title is the front matter's `title:`");
   if (!/^n-[0-9a-f]{10}$/.test(n.id ?? "")) p.push("no `id:` in the front matter (run notes.ts ids)");
   if (!(n.kind && Object.hasOwn(WEIGHT, n.kind))) p.push(`kind must be one of ${Object.keys(WEIGHT).join(", ")}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date ?? "")) p.push("date must be YYYY-MM-DD");

@@ -22,10 +22,11 @@ writing your first note in a session.
    under a new filename with `supersedes:`, old file moved to `memory/retired/`); a related one gets
    `see-also:`. Details: "Keeping notes true" in `memory/README.md`.
 3. Create `memory/notes/<kebab-name>.md`: YAML front matter (`---`, then
-   `kind`, `date` and `source`, then `---`), a `# title` naming the symptom
-   or term someone would search for, then a body of one finding. Keep the
-   file under about 1,100 bytes. Quote a front-matter value that contains
-   `: ` (the format is in `memory/README.md`). Cite repo files as
+   `title` naming the symptom or term someone would search for, `kind`,
+   `date` and `source`, then `---`), then a body of one finding, with no
+   `# heading` of its own. Keep the file under about 1,100 bytes.
+   Single-quote a front-matter value that contains `: `, as most titles do
+   (the format is in `memory/README.md`). Cite repo files as
    `path#heading`, never `path:line`, and don't restate a doc: point at it.
 4. Append a question to `memory/questions.jsonl` that a later session might
    ask, as one JSON line with the note's id in `expect` (`set`: `note`) and no

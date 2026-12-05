@@ -74,8 +74,9 @@ export async function waitDone(ds: string, ready: () => Promise<boolean> = async
   return false;
 }
 
-// A note is YAML front matter (id, kind, date, source, and optionally supersedes, see-also, verified),
-// a blank line, a `# title` and the body. `source`, `supersedes` and `see-also` are one value or a list.
+// A note is YAML front matter (title first, then id, kind, date, source, and optionally supersedes,
+// see-also, verified), a blank line and the body. `source`, `supersedes` and `see-also` are one value or
+// a list. The title leads because the store's embedder ranks a note by how its text opens.
 // `front` says what is wrong with the front matter, "" when it parsed.
 export type Note = { file: string; title: string; id?: string; kind?: string; date?: string; source?: string; supersedes: string[]; text: string; front: string };
 
@@ -100,7 +101,7 @@ export function parseNote(file: string, text: string): Note {
   const one = (k: string) => list(k).join("; ") || undefined;
   return {
     file, text, front,
-    title: (m ? text.slice(m[0].length) : text).match(/^\s*# ([^\r\n]+)/)?.[1] ?? "",
+    title: one("title") ?? "",
     id: one("id"), kind: one("kind"), date: one("date"), source: one("source"),
     supersedes: list("supersedes").flatMap((s) => s.split(",")).map((s) => s.trim()).filter(Boolean),
   };
