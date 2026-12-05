@@ -15,6 +15,9 @@ sources:
   - id: after
     resource: ../../memory/results/2026-12-05-60eccd45-after-frontmatter.json
     title: Question-set scores with the title below the front matter
+  - id: title-first
+    resource: ../../memory/results/2026-12-05-60eccd45-title-first.json
+    title: Question-set scores with the title as the first key
 ---
 
 **Where:** [dotfiles agent memory](dotfiles-agent-memory-notes.md),
@@ -73,7 +76,8 @@ are a worse opening than the title. So the title is the first key, the body
 has no heading of its own, and `notes.ts check` enforces both. Kris chose
 this over accepting the loss or uploading a title-first copy that would no
 longer match the files. The herdr-md front-matter view draws a leading
-`title:` as the document's heading, so a note still reads as it did.
+`title:` as the document's heading, so a note still reads as it did. Synced
+that way the store scored 43/43, as the local run had predicted.[^title-first]
 
 `parseNote` in the skill's `lib.ts` reads the YAML with bun's parser, and
 `notes.ts check` reports a file without front matter or with YAML it can't
@@ -98,3 +102,4 @@ rather than silently cleared.
 [^memory-readme]: memory/README.md ("A note": the format)
 [^before]: Question-set scores before the conversion
 [^after]: Question-set scores with the title below the front matter
+[^title-first]: Question-set scores with the title as the first key

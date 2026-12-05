@@ -1,0 +1,63 @@
+{
+ "dataset": "60eccd45-bd3c-5328-b532-c8c09bdc236a",
+ "questions": "memory/questions.jsonl",
+ "at": "2026-12-05T21:33:19.568Z",
+ "runs": {
+  "chunks@dotfiles_notes-6": {
+   "totals": {
+    "note": "43/43",
+    "two": "2/3"
+   },
+   "kb": 17.1,
+   "s": 0.13,
+   "misses": [
+    "t05"
+   ]
+  },
+  "chunks-6": {
+   "totals": {
+    "note": "43/43",
+    "two": "2/3"
+   },
+   "kb": 17.1,
+   "s": 0.13,
+   "misses": [
+    "t05"
+   ]
+  },
+  "lexical-4": {
+   "totals": {
+    "note": "42/43",
+    "two": "2/3"
+   },
+   "kb": 12.7,
+   "s": 0.13,
+   "misses": [
+    "t03",
+    "n16"
+   ]
+  },
+  "hybrid-5": {
+   "totals": {
+    "note": "43/43",
+    "two": "2/3"
+   },
+   "kb": 9.2,
+   "s": 0.15,
+   "misses": [
+    "t05"
+   ]
+  },
+  "deep-4": {
+   "totals": {
+    "note": "43/43",
+    "two": "2/3"
+   },
+   "kb": 10.5,
+   "s": 2.61,
+   "misses": [
+    "t05"
+   ]
+  }
+ }
+}
