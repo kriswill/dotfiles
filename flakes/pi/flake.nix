@@ -33,13 +33,19 @@
         { pkgs, config, ... }:
         {
           packages = {
-            pi = pkgs.callPackage ./nix/package.nix {
+            # Upstream's own packaging: the npm bundle run by Node 22. Kept
+            # buildable as the fallback, and as the workspace build that
+            # `pi` compiles from.
+            pi-node = pkgs.callPackage ./nix/package.nix {
               source = inputs.pi-src;
               # Local changes to pi's TypeScript go here as patch files
               # (`git format-patch --no-signature v<tag>..HEAD` from a pi
               # checkout); they apply to the workspace build, see README.md.
               patches = [ ];
             };
+            # What hosts install: the standalone executable upstream ships
+            # in its releases, compiled with bun (nix/binary.nix).
+            pi = pkgs.callPackage ./nix/binary.nix { inherit (config.packages) pi-node; };
             default = config.packages.pi;
           };
         };

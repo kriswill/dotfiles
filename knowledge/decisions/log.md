@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- **Creation**: [Install pi as a Bun-Compiled Executable, Not the npm Bundle on Node](pi-bun-compiled-binary.md): Kris chose the compiled executable over Node 22 and over bun running the JavaScript (0.2 s startup against 0.5 s); `flakes/pi/nix/binary.nix` builds it from upstream's workspace build, and Node leaves the systems that install pi.
 - **Creation**: [Give pi a Vertex-Only Service Account Key in sops](pi-vertex-service-account.md): the `pi-vertex` account (Vertex AI User only) with its key in `modules/hosts/pi-vertex.json` for k, mini and nebula replaces the per-machine gcloud login, whose lifetime the Google Cloud organization controls; [pi-upstream-nix-on-vertex](pi-upstream-nix-on-vertex.md) points at it.
 - **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): the eval questions moved to `memory/questions.jsonl` with `merge=union`, after two hosts each appended `n30`/`n31` and the merge conflicted. New questions take `q-<hash>` ids from `notes.ts ids`; `notes.ts check` flags the duplicate id a union of two same-line edits leaves.
 

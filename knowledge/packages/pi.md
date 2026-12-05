@@ -1,7 +1,7 @@
 ---
 type: Sub-flake
 title: pi
-description: 'Sub-flake that builds pi, Earendil''s terminal coding agent (earendil-works/pi), from a copy of upstream''s own nix/package.nix against the source at a pinned release tag (v1.8.0), with a patches hook for local changes; follows the root nixpkgs and reaches hosts as pkgs.pi, installed on nebula, k and mini.'
+description: 'Sub-flake that builds pi, Earendil''s terminal coding agent (earendil-works/pi), from a copy of upstream''s own nix/package.nix against the source at a pinned release tag (v1.8.0), with a patches hook for local changes, and installs it as a bun-compiled executable with no Node; follows the root nixpkgs and reaches hosts as pkgs.pi, installed on nebula, k and mini.'
 resource: flakes/pi/
 tags: [sub-flake, package, ai-agent]
 generated: { by: claude-code/opus-5-5, at: 2026-12-04T01:10:00+00:00 }
@@ -32,13 +32,19 @@ nixpkgs' `pi-coding-agent`:
   pin are read from it, so a bump is a tag change plus a re-lock, with no deps
   hash: upstream's `importNpmLock` reads `package-lock.json` and the
   coding agent's `install-lock` directly.[^subflake-readme]
-- **Two-stage build (upstream's).** A workspace derivation compiles the
-  TypeScript monorepo with the catalog hydrated from `pi.dev` by content hash,
-  then packs each internal package; the final derivation installs the
-  `install-lock` tree with those tarballs substituted, autopatchelfs the
-  native TUI helpers (libxcb) and wraps Node 22 with `fd`, `ripgrep`,
-  `wl-clipboard` and `xclip` on PATH. Its install check loads the native
-  modules, so a missing library fails the build.
+- **Two-stage build (upstream's), kept as `pi-node`.** A workspace
+  derivation compiles the TypeScript monorepo with the catalog hydrated from
+  `pi.dev` by content hash, then packs each internal package; the final
+  derivation installs the `install-lock` tree with those tarballs
+  substituted, autopatchelfs the native TUI helpers (libxcb) and wraps Node
+  22 with `fd`, `ripgrep`, `wl-clipboard` and `xclip` on PATH. Its install
+  check loads the native modules, so a missing library fails the build.
+- **What hosts install: a bun-compiled executable.** `nix/binary.nix`
+  reuses that workspace build and replaces its install phase with
+  `bun build --compile`, as upstream's release script does, then puts the
+  files the executable reads beside it and wraps it with the same PATH
+  tools. Node builds it and is kept out of the result
+  ([decision](../decisions/pi-bun-compiled-binary.md)).
 - **Ours:** a `patches` argument applied to the workspace build (metadata
   still reads the unpatched source, so patches mustn't touch a
   `package.json` or a lock); the catalog pin read from the source input; and
@@ -55,9 +61,10 @@ nixpkgs' `pi-coding-agent`:
   installs it through [pi (nebula)](../modules/nebula-pi.md), and a Mac that
   sets `programs.pi.enable` through [pi](../modules/pi.md)
   ([k](../hosts/k.md) and [mini](../hosts/mini.md)).
-- **Closure.** About 500 MiB with Node 22. The runtime closure also keeps the
-  npm tarballs that `node_modules/.package-lock.json` names (about 15 MiB);
-  an upstream packaging quirk, harmless.
+- **Closure.** About 200 MiB on darwin: the executable is about 100 MiB
+  (its own copy of bun), the rest `fd`, `ripgrep` and their libraries.
+  `pi-node` was about 500 MiB with Node 22 and the npm tarballs that
+  `node_modules/.package-lock.json` names.
 
 ## Source
 

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-04
+
+- **Update**: [pi](pi.md) is installed as a bun-compiled executable (`nix/binary.nix`); upstream's Node packaging stays as `pi-node` ([decision](../decisions/pi-bun-compiled-binary.md)).
+
 ## 2026-12-03
 
 - **Creation**: [pi](pi.md): the pi coding agent (earendil-works/pi 1.8.0) as a sub-flake built from a copy of upstream's `nix/package.nix` against the tagged source, with a `patches` hook, following the root nixpkgs; `pkgs.pi` through an inline overlay ([decision](../decisions/pi-upstream-nix-on-vertex.md)).

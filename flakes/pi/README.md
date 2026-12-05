@@ -14,11 +14,18 @@ no patches, and it locks its own months-old nixpkgs. So this flake copies
 upstream's `nix/package.nix`, builds it against the source at a release tag,
 and leaves room for local patches.
 
+What hosts install is not that npm bundle on Node but the standalone
+executable upstream ships in its releases, compiled with
+`bun build --compile` from the same workspace build
+([`nix/binary.nix`](nix/binary.nix)). Node is used to build and is not in
+the result.
+
 ## Layout
 
 | File | Purpose |
 | --- | --- |
 | [`flake.nix`](flake.nix) | flake-parts flake for `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. The `pi-src` input is upstream's source at a release tag (`flake = false`). Local patches are listed here. |
+| [`nix/binary.nix`](nix/binary.nix) | Ours. The bun-compiled executable, following upstream's `scripts/build-binaries.sh` for one platform: it overrides the install phase of `package.nix`'s workspace build. |
 | [`nix/package.nix`](nix/package.nix) | Upstream's `nix/package.nix`, run through nixfmt. `nixfmt - < <pi-src>/nix/package.nix \| diff - nix/package.nix` shows only our changes, each marked `Ours:`. |
 
 ## Changes against upstream
@@ -30,6 +37,9 @@ and leaves room for local patches.
 - **The model-catalog pin is read from the source input**
   (`source + "/nix/model-catalog.json"`), not from a copy beside the file, so a
   tag bump brings its own pin.
+- **`passthru.workspacePackages`** exposes the workspace build to
+  `nix/binary.nix`. It doesn't change the derivation: `pi-node` has the same
+  store path with and without it.
 - **`PI_SKIP_VERSION_CHECK=1`** is a wrapper default, as in nixpkgs. A store
   path can't take `pi update`, so pi needn't ask `pi.dev` for the latest
   version on every start. Model-catalog refreshes still run, so new models
@@ -37,7 +47,18 @@ and leaves room for local patches.
 
 ## Flake outputs
 
-- `packages.<system>.pi` (and `default`): the `pi` CLI.
+- `packages.<system>.pi` (and `default`): the `pi` CLI as a bun-compiled
+  executable, with `fd` and `ripgrep` (and the clipboard tools on Linux) on
+  its PATH. About 100 MiB, most of it the embedded bun; it starts in about
+  0.2 s, like the Node build.
+- `packages.<system>.pi-node`: upstream's packaging unchanged, the npm bundle
+  run by Node 22. The fallback if a release breaks under bun; switch a host
+  by pointing the overlay in `modules/overlays.nix` at it.
+
+The compiled executable reads its version, themes, docs and native TUI
+helper from its own directory (`$out/lib/pi`), so they are installed beside
+it. It puts no Node on PATH: `pi install npm:…` uses the npm on your own
+PATH, or the command named by `npmCommand` in `settings.json`.
 
 The root flake consumes this through a relative-path input with
 `inputs.nixpkgs.follows` and `inputs.flake-parts.follows`, re-exports it in
@@ -73,6 +94,9 @@ change.
    src=$(nix flake prefetch --json github:earendil-works/pi/v<tag> | jq -r .storePath)
    nixfmt - < "$src/nix/package.nix" | diff - flakes/pi/nix/package.nix
    ```
-3. Rebase or drop each patch, then `nix build ./flakes/pi#pi` and
+3. Check upstream's `scripts/build-binaries.sh` at the new tag against
+   `nix/binary.nix`: the `bun build --compile` flags and entry points, and
+   the files it copies beside the executable.
+4. Rebase or drop each patch, then `nix build ./flakes/pi#pi` and
    `./result/bin/pi --version`. The install check already asserts the version
    and loads the native TUI and photon modules.

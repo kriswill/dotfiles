@@ -83,6 +83,10 @@ Vertex-only service-account key from sops on every host, with no gcloud
 login ([pi-vertex-service-account](pi-vertex-service-account.md)). The
 packaging and provider decisions stand.
 
+Also on 2026-12-04, what hosts install changed from upstream's npm bundle on
+Node 22 to a bun-compiled executable built from the same workspace build
+([pi-bun-compiled-binary](pi-bun-compiled-binary.md)).
+
 [^subflake-readme]: flakes/pi/README.md
 [^upstream-nix-v1-8-0]: Upstream nix/ at v1.8.0
 [^nixpkgs-pi-coding-agent]: nixpkgs pi-coding-agent

@@ -177,6 +177,10 @@ stdenv.mkDerivation {
     runHook postInstallCheck
   '';
 
+  # Ours: ./binary.nix builds the bun-compiled executable from this same
+  # workspace build.
+  passthru = { inherit workspacePackages; };
+
   meta = {
     description = packageJson.description;
     homepage = "https://pi.dev";
