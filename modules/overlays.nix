@@ -13,6 +13,7 @@
     ld64-lld = import ../overlays/ld64-lld.nix; # TEMPORARY, see file header
 
     btop = import ../overlays/btop.nix;
+    bun = import ../overlays/bun.nix; # TEMPORARY, see file header
     direnv = import ../overlays/direnv.nix;
     dux-shell = import ../overlays/dux-shell.nix; # TEMPORARY, see file header
     dots-adopt = import ../overlays/dots-adopt.nix;
@@ -34,8 +35,13 @@
     # ccglass comes from its own flake (./flakes/ccglass), not an in-tree package.
     # Overlays are pure final/prev functions, so we close over `inputs` here rather
     # than importing a separate file. The system is read off prev at eval time.
-    ccglass = _final: prev: {
-      ccglass = inputs.ccglass.packages.${prev.stdenv.hostPlatform.system}.ccglass;
+    # It is compiled with the hosts' bun (overlays/bun.nix) rather than the one
+    # in the sub-flake's own nixpkgs, so the flake's standalone build differs
+    # from this one while that overlay moves bun.
+    ccglass = final: prev: {
+      ccglass = inputs.ccglass.packages.${prev.stdenv.hostPlatform.system}.ccglass.override {
+        inherit (final) bun;
+      };
     };
     # devenv from the kriswill/devenv fork's `custom` branch (upstream tag +
     # our patch commits, see flake.nix); close over `inputs` like ccglass
@@ -55,9 +61,12 @@
         inputs.codebase-memory-mcp.packages.${prev.stdenv.hostPlatform.system}.codebase-memory-mcp;
     };
     # pi (the coding agent) comes from its own flake (./flakes/pi); nixpkgs'
-    # `pi-coding-agent` is a separate, older build and stays untouched.
-    pi = _final: prev: {
-      pi = inputs.pi.packages.${prev.stdenv.hostPlatform.system}.pi;
+    # `pi-coding-agent` is a separate, older build and stays untouched. Like
+    # ccglass above it is compiled with the hosts' bun.
+    pi = final: prev: {
+      pi = inputs.pi.packages.${prev.stdenv.hostPlatform.system}.pi.override {
+        inherit (final) bun;
+      };
     };
     # tomato's source is a flake input (not a flake itself), so close over
     # `inputs` here like ccglass above.

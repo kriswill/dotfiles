@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-05
+
+- **Creation**: [Bun](bun.md): a TEMPORARY overlay takes the hosts' bun from 1.4.4 to 1.4.5 with the hashes of the open NixOS/nixpkgs#592725, each checked against the release assets. The hosts' [pi](pi.md) and ccglass are compiled with it through `.override` in `modules/overlays.nix`; herdr-md and hermes-agent's CLI get it from the host's `pkgs`. Once nixpkgs has 1.4.5 it prints an evaluation warning.
+
 ## 2026-12-04
 
 - **Update**: [Herdr](herdr.md) pins the desktop app at 0.1.20 from upstream's release manifest; herdr-core remains at 0.1.23.
