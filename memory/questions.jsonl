@@ -43,3 +43,4 @@
 {"id":"q-e89a3a96","set":"note","src":"real nebula 2026-12-04","question":"agy says Gemini 4 Neon is no longer available and is using Gemini 4 Hydrogen instead","expect":["n-fb88badd29"]}
 {"id":"q-0116a293","set":"note","src":"written 2026-12-05","question":"herdr: command not found, how do I split a pane or start an agent with the herdr CLI now?","expect":["n-7aaab9416e"]}
 {"id":"q-e1342343","set":"note","src":"real k 2026-12-05","question":"open that markdown note in a pane so I can read it","expect":["n-a0f66ff595"]}
+{"id":"q-fb6ea196","set":"note","question":"A note that Cognee recalled has no kind line and no closing --- fence. Is the note damaged?","expect":["n-f049c0c424"]}

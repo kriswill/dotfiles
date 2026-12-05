@@ -51,7 +51,8 @@ chunk search with 6 results matches 8 results.
 
 - **Notes, not capture.** A note is one finding in one file under
   `memory/notes/`, under about 1,100 bytes, with `id`, `kind` (sets
-  `importance_weight`), `date` and `source` lines.[^memory-readme] A
+  `importance_weight`), `date` and `source` in YAML front matter
+  ([since 2026-12-05](memory-notes-front-matter.md)).[^memory-readme] A
   session writes one when a later session would act differently for having
   it, commits it, and runs `notes.ts sync`. The sync forgets an item whose
   note changed or went away, then adds new and changed notes as parts of one
@@ -93,7 +94,7 @@ chunk search with 6 results matches 8 results.
   with the notes only, and `okf-cognee-sync` was retired. A note that rests on
   a doc names it in `source:`; docs are read in the checkout.
 - **Notes stay true.** Refine in place with dated history, supersede a
-  reversed claim, link related ones with `see also:`, and re-check with
+  reversed claim, link related ones with `see-also:`, and re-check with
   `verified: <date> <commit>`. A session that changes a file updates every
   note citing it in the same commit, and `notes.ts stale` lists the ones that
   slipped. (Practice from the nebula coordinator and mini's Cognee session.)

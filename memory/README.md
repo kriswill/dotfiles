@@ -33,19 +33,31 @@ record, and only if a session must know it without looking.
 ## A note
 
 ```markdown
-# Title stating the finding, with the symptom or term a reader would search
-
+---
 id: n-0123456789
 kind: lesson
 date: 2026-12-02
-source: where it came from (a path, commit, session, or "Kris, 2026-12-02")
-supersedes: n-…            (optional, comma-separated)
-see also: n-…              (optional)
-verified: 2026-12-03 1a2b3c4   (optional: last re-checked, and the commit)
+source:
+  - where it came from (a path, commit, session, or "Kris, 2026-12-02")
+  - a second source, when there is one
+supersedes: n-…                # optional: one id, or a list
+see-also: n-…                  # optional: one id, or a list
+verified: 2026-12-03 1a2b3c4   # optional: last re-checked, and the commit
+---
+
+# Title stating the finding, with the symptom or term a reader would search
 
 The claim first, with the exact error text, flag, path or command a reader
 would search for. Then the cause or evidence, and its limit.
 ```
+
+- **Front matter:** YAML between `---` lines, first in the file, then a blank
+  line and the `# title`. A single source goes on the key's own line
+  (`source: Kris, 2026-12-02`); several are a list. Single-quote a value that
+  contains `: ` or ` #`, or that starts with a quote, a backtick or a bracket,
+  and double any `'` inside it. `notes.ts check` parses the YAML and says
+  when it can't. Notes were a title followed by `key: value` lines until
+  2026-12-05 ([why they changed](../knowledge/decisions/memory-notes-front-matter.md)).
 
 - **Size:** one finding, under about 1,100 bytes; 1,350 is the hard limit
   (mini's embedder reads 510 tokens). A note that doesn't fit is two notes.
@@ -53,7 +65,8 @@ would search for. Then the cause or evidence, and its limit.
   submits a person's unsent draft"), not only the mechanism.
 - **Kinds and weights:** `preference` 0.9, `decision` 0.9, `lesson` 0.8,
   `how-it-works` 0.7, `reference` 0.6, `idea-tried` 0.4.
-- **id:** added by `notes.ts ids`; stable for the file's life.
+- **id:** added to the front matter by `notes.ts ids`; stable for the file's
+  life.
 - **Pointers:** cite `path#heading`, or a path plus a symbol, never
   `path:line`; line numbers go stale before the fact does. Docs aren't in the
   store, so a note that rests on one names it in `source:` instead of
@@ -67,7 +80,7 @@ would search for. Then the cause or evidence, and its limit.
 - **Fact reversed or replaced:** a new note with `supersedes: n-OLD`, and the
   old file moves to `memory/retired/`. Give the successor a new filename
   so `notes.ts ids` assigns a distinct id. Sync forgets the retired one.
-- **Both true, one refines the other:** a `see also: n-…` line.
+- **Both true, one refines the other:** a `see-also: n-…` line.
 - **Re-checked, still true:** update its `verified: <date> <commit>` line. The
   `date:` stays the day the fact last changed.
 - **Edit duty:** a session that changes a file runs

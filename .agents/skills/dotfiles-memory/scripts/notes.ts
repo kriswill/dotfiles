@@ -1,6 +1,6 @@
 #!/usr/bin/env -S bun --use-system-ca
 // notes.ts ids | check | stale | sync [--dry-run] [--no-wait] [--dataset ID]
-//   ids    add `id: n-<sha256("dotfiles/FILE")[:10]>` under the title of notes that lack one, and
+//   ids    add `id: n-<sha256("dotfiles/FILE")[:10]>` to the front matter of notes that lack one, and
 //          `"id":"q-<sha256(question)[:8]>"` to questions in memory/questions.jsonl that lack one
 //   check  validate every note in memory/notes (format, size, kind, date, unique ids, supersedes)
 //          and memory/questions.jsonl (one JSON object per line, unique ids); warns about stale notes
@@ -31,8 +31,8 @@ function ids() {
     const p = `${dir}/${f}`, t = readFileSync(p, "utf8");
     if (/^id: n-[0-9a-f]{10}$/m.test(t)) continue;
     const id = "n-" + createHash("sha256").update(`dotfiles/${f}`).digest("hex").slice(0, 10);
-    const next = t.replace(/^(# .+\n)\n?/, `$1\nid: ${id}\n`);
-    if (next === t) { console.error(`${f}: no "# title" line`); process.exitCode = 1; continue; }
+    const next = t.replace(/^---[ \t]*\n/, `---\nid: ${id}\n`);
+    if (next === t) { console.error(`${f}: no front matter (the file starts with "---")`); process.exitCode = 1; continue; }
     writeFileSync(p, next); added++; console.log(`${id} ${f}`);
   }
   console.log(`${added} ids added`);
@@ -58,11 +58,12 @@ function questionIds() {
 
 function problems(n: Note, retired: Set<string>): string[] {
   const p: string[] = [], size = Buffer.byteLength(n.text);
-  if (!n.title) p.push("no `# title` first line");
-  if (!/^n-[0-9a-f]{10}$/.test(n.id ?? "")) p.push("no `id:` line (run notes.ts ids)");
+  if (n.front) p.push(n.front);
+  if (!n.title) p.push("no `# title` line after the front matter");
+  if (!/^n-[0-9a-f]{10}$/.test(n.id ?? "")) p.push("no `id:` in the front matter (run notes.ts ids)");
   if (!(n.kind && Object.hasOwn(WEIGHT, n.kind))) p.push(`kind must be one of ${Object.keys(WEIGHT).join(", ")}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date ?? "")) p.push("date must be YYYY-MM-DD");
-  if (!n.source) p.push("no `source:` line");
+  if (!n.source) p.push("no `source:` in the front matter");
   if (size > HARD_MAX) p.push(`${size} bytes, over the ${HARD_MAX} hard limit: split it`);
   for (const s of n.supersedes) if (!retired.has(s)) p.push(`supersedes ${s}, which is not in memory/retired/`);
   for (const re of SECRET) if (re.test(n.text)) p.push(`looks like a secret (${re})`);

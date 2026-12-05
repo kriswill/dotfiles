@@ -20,10 +20,12 @@ writing your first note in a session.
    `grep -ril '<term>' memory/notes/`. A refined fact is edited in place (id
    kept, `date:` moved, history inline); a reversed one is superseded (new note
    under a new filename with `supersedes:`, old file moved to `memory/retired/`); a related one gets
-   `see also:`. Details: "Keeping notes true" in `memory/README.md`.
-3. Create `memory/notes/<kebab-name>.md`: a title naming the symptom or term
-   someone would search for, then `kind`, `date` and `source` lines, then a
-   body of one finding under about 1,100 bytes. Cite repo files as
+   `see-also:`. Details: "Keeping notes true" in `memory/README.md`.
+3. Create `memory/notes/<kebab-name>.md`: YAML front matter (`---`, then
+   `kind`, `date` and `source`, then `---`), a `# title` naming the symptom
+   or term someone would search for, then a body of one finding. Keep the
+   file under about 1,100 bytes. Quote a front-matter value that contains
+   `: ` (the format is in `memory/README.md`). Cite repo files as
    `path#heading`, never `path:line`, and don't restate a doc: point at it.
 4. Append a question to `memory/questions.jsonl` that a later session might
    ask, as one JSON line with the note's id in `expect` (`set`: `note`) and no
@@ -31,7 +33,7 @@ writing your first note in a session.
 
 ```sh
 S=.agents/skills/dotfiles-memory/scripts
-$S/notes.ts ids        # assigns the id line
+$S/notes.ts ids        # adds the id to the front matter
 $S/notes.ts check      # must pass
 ```
 

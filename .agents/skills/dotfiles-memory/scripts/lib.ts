@@ -74,15 +74,35 @@ export async function waitDone(ds: string, ready: () => Promise<boolean> = async
   return false;
 }
 
-export type Note = { file: string; title: string; id?: string; kind?: string; date?: string; source?: string; supersedes: string[]; text: string };
+// A note is YAML front matter (id, kind, date, source, and optionally supersedes, see-also, verified),
+// a blank line, a `# title` and the body. `source`, `supersedes` and `see-also` are one value or a list.
+// `front` says what is wrong with the front matter, "" when it parsed.
+export type Note = { file: string; title: string; id?: string; kind?: string; date?: string; source?: string; supersedes: string[]; text: string; front: string };
+
+export const FRONT_MATTER = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*\n/;
 
 export function parseNote(file: string, text: string): Note {
-  const field = (k: string) => text.match(new RegExp(`^${k}:[ \\t]*(.+)$`, "m"))?.[1].trim();
+  const m = FRONT_MATTER.exec(text);
+  let meta: Record<string, unknown> = {}, front = "";
+  if (!m) front = "no front matter: the file starts with `---`, the YAML keys, `---`";
+  else {
+    try {
+      const y = Bun.YAML.parse(m[1]);
+      if (y && typeof y === "object" && !Array.isArray(y)) meta = y as Record<string, unknown>;
+      else front = "front matter is not a YAML mapping";
+    } catch (e) { front = `front matter is not valid YAML (${String((e as Error).message ?? e).split("\n")[0]})`; }
+  }
+  const text1 = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v)).trim();
+  const list = (k: string): string[] => {
+    const v = meta[k];
+    return v === undefined || v === null ? [] : (Array.isArray(v) ? v : [v]).map(text1).filter(Boolean);
+  };
+  const one = (k: string) => list(k).join("; ") || undefined;
   return {
-    file, text,
-    title: text.match(/^# ([^\r\n]+)/)?.[1] ?? "",
-    id: field("id"), kind: field("kind"), date: field("date"), source: field("source"),
-    supersedes: (field("supersedes") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    file, text, front,
+    title: (m ? text.slice(m[0].length) : text).match(/^\s*# ([^\r\n]+)/)?.[1] ?? "",
+    id: one("id"), kind: one("kind"), date: one("date"), source: one("source"),
+    supersedes: list("supersedes").flatMap((s) => s.split(",")).map((s) => s.trim()).filter(Boolean),
   };
 }
 
