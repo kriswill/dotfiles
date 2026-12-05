@@ -2,7 +2,6 @@
 # options and config (./common.nix), plus what only NixOS does here — linger
 # for hc's users, config files and the herdr-md mod as systemd-tmpfiles links,
 # the GPU stack for the app, and the update check as a systemd user timer.
-self:
 {
   config,
   lib,
@@ -33,7 +32,7 @@ let
     ) core.users;
 in
 {
-  imports = [ (import ./common.nix self) ];
+  imports = [ ./common.nix ];
 
   options.programs.herdr-core.linger = lib.mkOption {
     type = lib.types.bool;

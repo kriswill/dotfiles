@@ -69,9 +69,10 @@ the config). `C-\` = last pane, `C-Space` = cycle.
 The nvim half is `home/nvim/.config/nvim/lua/config/multiplexer.lua` (local
 module, no plugin): it walks nvim's own windows and only calls `tmux
 select-pane` once the motion runs off the edge. The same module drives the
-identical keys under **herdr**, whose config.toml binds `ctrl+h/j/k/l` to
-`herdr-nav` — the herdr equivalent of `is_vim` + `if-shell`, since herdr has no
-conditional bindings of its own. See `flakes/herdr/pkgs/herdr-nav.sh`.
+identical keys in the **Herdr app**, where the `vim-nav` mod
+(`home/herdr-app/.config/herdr-app/mods/vim-nav`) plays the part of `is_vim` +
+`if-shell`. (The herdr TUI and its `herdr-nav` did this too, until the TUI was
+dropped on 2026-12-05.)
 
 **Plugin:** tmux-which-key (XDG-enabled) — discoverable keybind menu, loaded via
 the Nix-generated `plugins.conf`.

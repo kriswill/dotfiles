@@ -3,6 +3,7 @@ type: Decision
 title: Patch Herdr to Render Metadata Tokens as Color Bars
 description: 'The pinned herdr input carries a source patch adding a `{ type = "token", bar = true }` ui.tab_bar_right entry that renders a focused-workspace metadata token as a full-color braille bar — because the tab bar sanitizes away ANSI and hard-codes segment styles, leaving no smuggling route.'
 tags: [herdr, patch, claude]
+status: deprecated
 generated: { by: okflight/0.4.0, at: 2026-08-30T14:30:00-07:00 }
 sources:
   - id: herdr-repository
@@ -10,6 +11,7 @@ sources:
     title: herdr repository
 ---
 
+> **Deprecated 2026-12-05.** The herdr TUI this describes is no longer installed: see [drop-herdr-tui](drop-herdr-tui.md). Kept as history.
 **Status:** superseded — the bespoke `{ type = "token", bar = true }`
 renderer was replaced the same day (2026-08-30) by the fork's generalized
 [ANSI tab-bar command entries](herdr-ansi-tab-bar-entries.md), which move

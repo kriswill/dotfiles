@@ -18,7 +18,6 @@ import { exec, props, theme, window } from "herdr";
 const PRODUCTS = {
   "herdr-app": { name: "Herdr", what: "the desktop app", repo: "herdr-app" },
   "herdr-core": { name: "herdr-core", what: "hc, the terminal daemon", repo: "herdr-core" },
-  "herdr-cli": { name: "herdr", what: "the TUI, from our fork", repo: "herdr" },
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

@@ -3,10 +3,11 @@ type: Decision
 title: Keep One Set of Pane-Navigation Keys Across tmux and herdr
 description: 'Drop the nvim-tmux-navigation plugin for a local module with tmux and herdr backends, and give herdr the conditional binding it lacks via a herdr-nav shim rather than surrendering ctrl+h/j/k/l.'
 tags: [nvim, tmux, herdr, keymaps]
+status: deprecated
 generated: { by: okflight/0.4.0, at: 2026-07-28T12:30:00-07:00 }
 sources:
   - id: pkgs-herdr-nav-sh
-    resource: ../../flakes/herdr/pkgs/herdr-nav.sh
+    resource: https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/flakes/herdr/pkgs/herdr-nav.sh
     title: '`flakes/herdr/pkgs/herdr-nav.sh` (was `pkgs/herdr-nav.sh` until 2026-11-01)'
   - id: vim-tmux-navigator
     resource: https://github.com/christoomey/vim-tmux-navigator
@@ -16,6 +17,7 @@ sources:
     title: alexghergh/nvim-tmux-navigation
 ---
 
+> **Deprecated 2026-12-05.** The herdr half of this (herdr-nav) is gone with the TUI; the tmux half and the app's `vim-nav` mod still work this way: see [drop-herdr-tui](drop-herdr-tui.md). Kept as history.
 **Status:** active. **Where:** [multiplexer navigation](../nvim/multiplexer.md),
 [herdr-nav](../packages/herdr-nav.md), [herdr](../modules/herdr.md),
 [tmux](../modules/tmux.md).

@@ -2,8 +2,9 @@
 type: Nix Package
 title: Herdr Nav
 description: herdr-nav — a keybinding shim that gives herdr the vim-aware pane switching tmux gets from is_vim + if-shell — forwarding ctrl+h/j/k/l to a pane running vim instead of moving pane focus.
-resource: flakes/herdr/pkgs/herdr-nav.nix
+resource: https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/flakes/herdr/pkgs/herdr-nav.nix
 tags: [package, herdr, nvim]
+status: deprecated
 generated: { by: okflight/0.4.0, at: 2026-07-28T12:30:00-07:00 }
 sources:
   - id: herdr-project-site
@@ -14,6 +15,7 @@ sources:
     title: vim-tmux-navigator
 ---
 
+> **Deprecated 2026-12-05.** herdr-nav was removed with the herdr TUI it served: see [drop-herdr-tui](../decisions/drop-herdr-tui.md). The app's `vim-nav` mod does this job now. Kept as history; its source files no longer exist.
 [herdr](../modules/herdr.md) has no conditional keybindings — a key bound to
 `focus_pane_left` always moves pane focus, so nvim in a herdr pane would never
 see `<C-h>`. herdr-nav is bound to `ctrl+h/j/k/l` instead, as a
@@ -78,6 +80,6 @@ Added per the [add-package playbook](../playbooks/add-package.md).
 
 ## Source
 
-- Package: [`flakes/herdr/pkgs/herdr-nav.nix`](../../flakes/herdr/pkgs/herdr-nav.nix), the [herdr sub-flake](herdr.md)'s `herdr-nav` output (moved from `pkgs/` on 2026-11-01; the `pkgs.herdr-nav` overlay went with it)
-- Script: [`flakes/herdr/pkgs/herdr-nav.sh`](../../flakes/herdr/pkgs/herdr-nav.sh)
+- Package: [`flakes/herdr/pkgs/herdr-nav.nix`](https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/flakes/herdr/pkgs/herdr-nav.nix), the [herdr sub-flake](herdr.md)'s `herdr-nav` output (moved from `pkgs/` on 2026-11-01; the `pkgs.herdr-nav` overlay went with it)
+- Script: [`flakes/herdr/pkgs/herdr-nav.sh`](https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/flakes/herdr/pkgs/herdr-nav.sh)
 - Installed on both OSes by `programs.herdr-cli.nav.enable` (default on), with the configured herdr pinned in; mounted by the [herdr module twins](../modules/herdr.md): [`modules/nixos/herdr.nix`](../../modules/nixos/herdr.nix), [`modules/darwin/herdr.nix`](../../modules/darwin/herdr.nix)

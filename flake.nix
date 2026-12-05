@@ -113,14 +113,13 @@
       inputs.flake-parts.follows = "flake-parts";
     };
 
-    # Everything herdr (./flakes/herdr): the herdr TUI from our fork (its
-    # `herdr-cli` input, rebased per upstream release; builds from source),
-    # herdr-nav, and Herdr's desktop app + herdr-core (`hc`) repackaged from
-    # upstream's release builds (nothing compiles, so no binary cache is
-    # needed; `bun flakes/herdr/update.ts` bumps them). herdr-update-check
-    # flags releases past ours. Its NixOS and nix-darwin modules
-    # (programs.herdr-cli / programs.herdr-core / programs.herdr-app,
-    # services.herdr-update-check) are re-exported by
+    # Everything herdr (./flakes/herdr): Herdr's desktop app + herdr-core
+    # (`hc`) repackaged from upstream's release builds (nothing compiles, so
+    # no binary cache is needed; `bun flakes/herdr/update.ts` bumps them), and
+    # the herdr-md viewer mod. herdr-update-check flags releases past ours.
+    # Its NixOS and nix-darwin modules (programs.herdr-core /
+    # programs.herdr-app / programs.herdr-md, services.herdr-update-check)
+    # are re-exported by
     # modules/{nixos,darwin}/herdr.nix; no overlay puts herdr on pkgs.
     herdr = {
       url = "./flakes/herdr";

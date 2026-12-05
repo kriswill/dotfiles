@@ -1,7 +1,7 @@
 ---
 type: Neovim Config
 title: Multiplexer Navigation
-description: 'One set of keys (<C-h/j/k/l>) walking nvim splits and then the surrounding terminal multiplexer''s panes — a local module with tmux, herdr and herdr-app backends, chosen from the environment at startup.'
+description: 'One set of keys (<C-h/j/k/l>) walking nvim splits and then the surrounding terminal multiplexer''s panes — a local module with tmux and herdr-app backends, chosen from the environment at startup.'
 resource: home/nvim/.config/nvim/lua/config/multiplexer.lua
 tags: [nvim, keymaps, tmux, herdr]
 generated: { by: okflight/0.4.0, at: 2026-07-28T12:30:00-07:00 }
@@ -12,9 +12,6 @@ sources:
   - id: home-tmux-config-tmux-tmux-conf
     resource: ../../home/tmux/.config/tmux/tmux.conf
     title: '`home/tmux/.config/tmux/tmux.conf`'
-  - id: home-herdr-config-herdr-config-toml
-    resource: ../../home/herdr/.config/herdr/config.toml
-    title: '`home/herdr/.config/herdr/config.toml`'
   - id: vim-tmux-navigator
     resource: https://github.com/christoomey/vim-tmux-navigator
     title: vim-tmux-navigator
@@ -40,21 +37,22 @@ counts them and `:wincmd w` walks *into* them, so window cycling walks the split
 layout explicitly instead.
 
 The backend is picked once at startup from the environment — `$TMUX` →
-[tmux](../modules/tmux.md), else `$HERDR_PANE_ID` → [herdr](../modules/herdr.md),
-else `$HC_TERMINAL_ID` → `herdr-app` ([Herdr on nebula](../modules/nebula-herdr.md)),
-else none and the keys are plain window motions. The order is innermost first:
-nvim inside tmux inside a herdr pane inherits `$HERDR_PANE_ID` too, the herdr
-TUI inside a Herdr terminal inherits `$HC_TERMINAL_ID`, and the innermost
-multiplexer is the one that owns the splits around us.
+[tmux](../modules/tmux.md), else `$HC_TERMINAL_ID` → `herdr-app`
+([herdr](../modules/herdr.md)), else none and the keys are plain window
+motions. The order is innermost first: nvim inside tmux inside a Herdr
+terminal inherits `$HC_TERMINAL_ID` too, and the innermost multiplexer is the
+one that owns the splits around us. A third backend, the herdr TUI
+(`$HERDR_PANE_ID`), was removed with the TUI on 2026-12-05
+([decision](../decisions/drop-herdr-tui.md)).
 `vim.g.multiplexer` overrides the guess; an unrecognised value warns once and
 falls back to detection, so `:MultiplexerStatus` can never name a backend that
 isn't wired.
 
 Backends differ in reach: tmux gets `select-pane -L/-D/-U/-R/-l/-t:.+`, so all
-six motions cross panes. herdr's CLI only does directional focus (0.7.4), so
-under herdr `<C-\>` and `<C-Space>` stay inside nvim. **`<C-Space>` in practice
+six motions cross panes. The Herdr app has only directional focus, so
+there `<C-\>` and `<C-Space>` stay inside nvim. **`<C-Space>` in practice
 only reaches nvim in a bare terminal**: both multiplexers are configured with
-`ctrl+space` as their prefix (`tmux.conf`, herdr's `config.toml`). Under tmux
+`ctrl+space` as their prefix (`tmux.conf`, the app's `keys.json`). Under tmux
 that shadowing also makes tmux's own `bind-key -n 'C-Space' … send-keys
 C-Space` unreachable — `set -g prefix C-space` claims the chord as the prefix
 before any root-table binding is consulted, so the forwarding half never runs
@@ -71,12 +69,6 @@ are not invisible; `tmux.conf` sets `focus-events on` for this. Its one blind
 spot: `FocusGained` also fires when the terminal application itself regains
 focus, which is indistinguishable from a pane switch.
 
-The herdr backend resolves its pane through the server (`--current`) rather than
-`$HERDR_PANE_ID`, which is read for detection only: herdr pane ids are
-workspace-scoped, so moving the pane re-ids it while nvim keeps the id it
-inherited at startup. (`pane focus`, `pane layout` and `pane process-info`
-resolve `--current` server-side; `pane current` does not.)
-
 The herdr-app backend runs `herdr-app do pane.go`. That answers `ok` at an
 edge too, so whether focus left is a before/after comparison of `herdr-app
 status`'s `focused_pane`. Every herdr-core terminal has `$HC_TERMINAL_ID`,
@@ -84,7 +76,7 @@ including `hc run` in a plain terminal, so a hand-off first checks
 (`hc get`) that the terminal carries the app's `herdr.space` label. Only a
 yes is cached. `status` has no pane-zoom field, so the zoom gate reads the
 tab's `zoomed` from the app's `view.json`. There's no last/next-pane
-command, so `<C-\>` and `<C-Space>` stay inside nvim, as under herdr.
+command, so `<C-\>` and `<C-Space>` stay inside nvim.
 
 nvim is only half the handshake — the multiplexer has to forward the chord to
 a vim-running pane rather than acting on it. See the [vim-aware pane

@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- **Update**: [herdr](herdr.md) sub-flake loses the `herdr-cli` input and the `herdr-cli` and `herdr-nav` packages; its modules no longer take `self`, and `default` is the app. **Deprecation**: [herdr-nav](herdr-nav.md). [dotbar](dotbar.md) is installed by its own module.
 - **Creation**: [Bun](bun.md): a TEMPORARY overlay takes the hosts' bun from 1.4.4 to 1.4.5 with the hashes of the open NixOS/nixpkgs#592725, each checked against the release assets. The hosts' [pi](pi.md) and ccglass are compiled with it through `.override` in `modules/overlays.nix`; herdr-md and hermes-agent's CLI get it from the host's `pkgs`. Once nixpkgs has 1.4.5 it prints an evaluation warning.
 
 ## 2026-12-04

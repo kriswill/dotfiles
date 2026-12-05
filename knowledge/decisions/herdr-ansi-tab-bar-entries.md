@@ -3,6 +3,7 @@ type: Decision
 title: Replace the Token-Bar Patch with ANSI Tab-Bar Command Entries
 description: 'The fork''s bespoke `{ type = "token", bar = true }` renderer is replaced by generalized command entries (`argv` + `ansi` fields) — herdr injects workspace metadata tokens as HERDR_TOKEN_* env and re-runs the command reactively, so bar rendering moves out of the patched binary into the userland dotbar-usage script.'
 tags: [herdr, claude, statusline]
+status: deprecated
 generated: { by: okflight/0.4.0, at: 2026-08-30T17:45:00-07:00 }
 sources:
   - id: kriswill-herdr-staging-fork
@@ -13,12 +14,13 @@ sources:
     title: herdr repository
 ---
 
+> **Deprecated 2026-12-05.** The herdr TUI this describes is no longer installed: see [drop-herdr-tui](drop-herdr-tui.md). Kept as history.
 **Status:** active — since 2026-08-30 (commit `40a9543`; fork rev `b1b9e98`,
 stamped into the binary as `0.8.2-kriswill-custom.b1b9e98` by the
 build-identity overlay, commit `c4b2ced`). Supersedes the render half of the
 [token-bar patch](herdr-token-bar-patch.md). **Where:**
-[`home/herdr/.config/herdr/config.toml`](../../home/herdr/.config/herdr/config.toml),
-[`home/herdr/.local/bin/dotbar-usage`](../../home/herdr/.local/bin/dotbar-usage),
+[`home/herdr/.config/herdr/config.toml`](https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/home/herdr/.config/herdr/config.toml),
+[`home/herdr/.local/bin/dotbar-usage`](https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/home/herdr/.local/bin/dotbar-usage),
 [`modules/overlays.nix`](../../modules/overlays.nix),
 [`flake.nix`](../../flake.nix) herdr input
 ([herdr](../modules/herdr.md), [dotbar](../packages/dotbar.md)).
@@ -48,7 +50,7 @@ Rework the fork (`custom` branch, rev `b1b9e98`) to generalize
   refresh, not the update path.
 
 Rendering moves to userland:
-[`dotbar-usage`](../../home/herdr/.local/bin/dotbar-usage) (in the `herdr`
+[`dotbar-usage`](https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/home/herdr/.local/bin/dotbar-usage) (in the `herdr`
 stow package, deployed on both OSes) renders `HERDR_TOKEN_USAGE` /
 `HERDR_TOKEN_USAGE_FABLE` as dim `wk`/`F5` labels plus
 [dotbar](../packages/dotbar.md) `--dense` braille bars; empty output hides

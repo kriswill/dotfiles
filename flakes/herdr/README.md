@@ -1,42 +1,33 @@
 # herdr
 
-Everything herdr in one flake: our fork of the herdr TUI, Herdr's desktop app
+Everything herdr in one flake: Herdr's desktop app
 and herdr-core (`hc`), the helper tools around them, a markdown viewer mod,
 an update check, and the NixOS and nix-darwin modules that configure them. The root flake consumes it
 as `inputs.herdr` (`./flakes/herdr`).
 
 | Output | Systems | What |
 |---|---|---|
-| `packages.herdr-cli` (`default`) | all | the herdr TUI, from our fork (the `herdr-cli` input), with a build identity |
-| `packages.herdr-nav` | all | vim-aware ctrl+h/j/k/l pane navigation for herdr |
 | `packages.herdr-core` | all | `hc` / `herdr-core`: upstream's release build, untouched |
 | `packages.herdr-app-unwrapped` | all | Herdr (GPUI + wgpu): upstream's release build, patchelf'd on Linux, the signed `Herdr.app` untouched on macOS |
-| `packages.herdr-app` | all | the app with telemetry off and this core at the end of PATH, for `nix run` (a shell launch; Finder bypasses it) |
-| `packages.herdr-update-check` | all | is any of these behind upstream, or running a stale build? |
+| `packages.herdr-app` (`default`) | all | the app with telemetry off and this core at the end of PATH, for `nix run` (a shell launch; Finder bypasses it) |
+| `packages.herdr-update-check` | all | is the core or the app behind upstream, or running a stale build? |
 | `packages.herdr-open` | all | `$BROWSER` that opens a link where you're looking at the terminal from (see "Links open where you are") |
 | `packages.herdr-askpass` | all | an agent's `SUDO_ASKPASS` that asks for sudo's password in a dialog of the Herdr window you're looking from (see "sudo asks where you are") |
 | `packages.herdr-md` | all | a markdown viewer mod for Herdr and `mdh`, its CLI: upstream at a pinned commit, patched for Linux (see "The markdown viewer") |
-| `nixosModules.herdr` (`default`) | | `programs.herdr-{cli,core,app,md}`, `services.herdr-update-check` |
+| `nixosModules.herdr` (`default`) | | `programs.herdr-{core,app,md}`, `services.herdr-update-check` |
 | `darwinModules.herdr` (`default`) | | the same options, with the app's choices written to settings.json |
 
 Systems: `x86_64-linux`, `aarch64-linux`, `aarch64-darwin`.
 
-## The herdr TUI (`herdr-cli`)
+## The herdr TUI is gone
 
-Built by our fork's own flake: `github:kriswill/herdr/vX.Y.Z-custom`, the
-`custom` branch rebased onto each upstream release (its patch commits are
-listed on the input in `flake.nix`). `pkgs/herdr-cli.nix` stamps it with
-`HERDR_BUILD_CHANNEL=kriswill-custom` and `HERDR_BUILD_ID=<fork shortRev>`, so
-`herdr --version` says which fork commit it is. It builds from source; there's
-no binary cache. The fork's `rust-overlay` is overridden past the tag's pin
-(and follows our nixpkgs).
-
-To move to a new upstream release, rebase `custom` onto it, tag
-`vA.B.C-custom`, and repoint `herdr-cli.url`. `herdr-update-check` reminds you.
-
-`herdr-nav` runs herdr by store path, because the herdr server spawns
-`[[keys.command]]` entries with a PATH we don't control. The module installs
-it by default.
+Until 2026-12-05 this flake also built `herdr`, the terminal multiplexer TUI,
+from our fork (`github:kriswill/herdr`, a `herdr-cli` input), with `herdr-nav`
+for vim-aware pane navigation and a `programs.herdr-cli` option. Upstream
+stopped maintaining the TUI in favour of the app and `hc`, so Kris dropped it:
+the input, both packages, the option, the update check's fork tracking and the
+`home/herdr` stow package (its `config.toml`) are removed. The app's `vim-nav`
+and `pane-rotate` mods cover what `herdr-nav` and the TUI's rotate script did.
 
 ## herdr-core and Herdr: repackaged release builds
 
@@ -52,7 +43,6 @@ picks a release up as soon as you run it. The alternatives build from source
 - numtide's [llm-agents.nix](https://github.com/numtide/llm-agents.nix)
   (`herdr-core`, `herdr-app`), cached on `cache.numtide.com` only when used
   with their nixpkgs.
-- `herdrdev/herdr-nix` (cachix `herdr`) covers only the TUI.
 
 A source-built `hc` is linked against the Nix store, so `hc machine add`
 can't copy it to another machine; #581031 downloads upstream's build instead.
@@ -121,7 +111,6 @@ do.
 
 | Option | NixOS | nix-darwin |
 |---|---|---|
-| `programs.herdr-cli.{enable,package,nav.enable,python}` | ✓ | ✓ |
 | `programs.herdr-core.{enable,package,users,settings}` | ✓ (`settings` → tmpfiles link) | ✓ (`settings` → activation-script link) |
 | `programs.herdr-core.linger` | ✓ | — |
 | `programs.herdr-core.browser.{enable,package}` | ✓ (`BROWSER` session variable) | ✓ (`BROWSER` for shells and launchd's user domain) |
@@ -129,10 +118,6 @@ do.
 | `programs.herdr-app.{enable,package,finalPackage,telemetry,settings,keys}` | ✓ (wrapper: env + merge at launch) | ✓ (`telemetry`, `core`, `settings` merged into settings.json at activation; `keys` → link; `finalPackage` is the bare bundle) |
 | `programs.herdr-md.{enable,package}` | ✓ (the mod → tmpfiles links) | ✓ (the mod → activation-script links) |
 | `services.herdr-update-check.{enable,package,finalPackage}` | systemd user timer, `calendar` | launchd user agent, `startCalendarInterval` |
-
-`programs.herdr-cli.python` (default `python3`, `null` for none) is for
-herdr's agent integration hooks. Claude's `herdr-agent-state.sh` reports the
-session id over the herdr socket with python3, and exits silently without it.
 
 ## Links open where you are (`herdr-open`)
 
@@ -443,7 +428,6 @@ after editing a linked layout that's in use.
 | `herdr-app/{themes,layouts,mods}/…` | you, or the app when you duplicate/save one | — |
 | `herdr-app/mods/herdr-md/{main.js,mdh,mod.json}` | nobody | `programs.herdr-md.enable` → read-only store links in a real folder (the mod's `.cache` and Herdr's typings sit beside them) |
 | `herdr-app/` everything else | the app (shipped mods, `view.json`, telemetry state…) | — |
-| `herdr/config.toml` (the TUI) | you | — |
 
 Store links go to each of `programs.herdr-core.users` and replace whatever
 is there. On NixOS that's `systemd-tmpfiles` `L+`; on nix-darwin it's
@@ -460,16 +444,13 @@ bun flakes/herdr/update.ts --check   # exit 10 if behind
 upstream's installers read (there are no GitHub releases, only tags). It
 converts their sha256s to SRI, and it refuses a pair where the app's
 `core_min` is newer than the core. The relative-path input isn't hash-locked,
-so after a rebuild the new pins are live. The TUI moves when you repoint
-`herdr-cli.url`.
+so after a rebuild the new pins are live.
 
 `herdr-update-check` reports two things:
 
-- **Releases newer than ours:** the fork against GitHub's `releases/latest`
-  (prereleases skipped), and the core and app against the manifests.
-- **Stale running builds:** a herdr server, core or window older than the
-  installed version. A rebuild swaps store paths, not processes. Stop the
-  herdr server with `herdr server stop`; move the core with
+- **Releases newer than ours:** the core and the app against the manifests.
+- **Stale running builds:** a core or window older than the installed
+  version. A rebuild swaps store paths, not processes. Move the core with
   `hc server restart`, which keeps your terminals; reopen the window.
 
 Run plain, it prints what's pending and exits 10. With `--notify` it raises
@@ -562,10 +543,9 @@ Only `settings.json` is per-OS (`home/herdr-app-darwin`, nebula's
 
 ## Files
 
-- `flake.nix`: inputs, including the fork's rationale, and outputs
+- `flake.nix`: inputs and outputs
 - `sources.json` + `update.ts`: core and app pins
 - `pkgs/`:
-  - `herdr-cli.nix`, `herdr-nav.{nix,sh}`
   - `herdr-core.nix`, `herdr-app.nix` (the repacks)
   - `herdr-app-wrap.nix` (the Linux telemetry and settings wrapper),
     `herdr-app-merge-settings.nix` + `merge-settings.sh` (the settings merge

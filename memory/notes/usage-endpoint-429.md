@@ -2,7 +2,7 @@
 
 id: n-1ea7427a37
 kind: lesson
-date: 2026-08-30
-source: herdr usage tab indicator work, 2026-08-30
+date: 2026-12-05
+source: herdr usage tab indicator work, 2026-08-30; knowledge/decisions/drop-herdr-tui.md
 
-About 25 calls in 10 minutes to the OAuth usage endpoint locked the account out for over 5 minutes, despite `retry-after: 1`. The herdr tab indicator therefore takes the weekly figure from the statusline's JSON and polls nothing itself: `~/.claude/statusline.sh` starts `herdr-usage-watcher.ts`, which publishes the `usage` and `usage_fable` workspace metadata tokens on `tab.focused` events (15 s TTL). The token bar needs a local herdr patch; plugin v1 cannot draw it.
+About 25 calls in 10 minutes to the OAuth usage endpoint locked the account out for over 5 minutes, despite `retry-after: 1`. So nothing new should poll it: take usage figures from what already has them, the statusline's JSON or the ai-usage daemon's snapshot. The herdr TUI's tab indicator worked that way (a statusline-spawned watcher published the weekly figures as workspace tokens). Changed 2026-12-05: that indicator, its watcher and the TUI are gone, so `herdr-usage-watcher.ts` and `dotbar-usage` no longer exist.

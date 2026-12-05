@@ -1,7 +1,7 @@
 // pane-rotate: flip the focused pane and a neighbour between side by side and
 // stacked, without restarting either program. Bound to ctrl+space r in
-// keys.json (`pane-rotate.rotate`); the app's port of the herdr TUI's
-// home/herdr/.config/herdr/scripts/pane-rotate.ts.
+// keys.json (`pane-rotate.rotate`). It began as a port of a script for the
+// herdr TUI, which is no longer installed.
 //
 // Split the focused pane the other way (a throwaway shell), swap the throwaway
 // into the neighbour's slot, close it. The neighbour's terminal moves into the

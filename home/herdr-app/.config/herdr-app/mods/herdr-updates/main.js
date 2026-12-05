@@ -58,9 +58,8 @@ const SPINNER = "mods/workspace-chrome/spinner.svg";
 const PRODUCTS = {
   "herdr-app": { name: "Herdr", what: "desktop app" },
   "herdr-core": { name: "herdr-core", what: "hc, the terminal daemon" },
-  "herdr-cli": { name: "herdr", what: "TUI, our fork" },
 };
-const ORDER = ["herdr-app", "herdr-core", "herdr-cli"];
+const ORDER = ["herdr-app", "herdr-core"];
 
 // b is a strictly later X.Y.Z than a.
 function newer(a, b) {

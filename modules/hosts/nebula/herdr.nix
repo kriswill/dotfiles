@@ -2,8 +2,8 @@
   configurations.nixos.nebula.module = {
     programs = {
       # Herdr, the desktop app, and herdr-core (`hc`), from upstream's release
-      # builds (./flakes/herdr, via modules/nixos/herdr.nix, which also installs
-      # the herdr TUI everywhere). Telemetry stays off (the module's default).
+      # builds (./flakes/herdr, via modules/nixos/herdr.nix). Telemetry stays
+      # off (the module's default).
       herdr-app.enable = true;
       herdr-core = {
         # Declares linger (the module's default), which hc would turn on by
@@ -40,11 +40,9 @@
     # per-OS, in home/herdr-app-linux (the macs' is home/herdr-app-darwin):
     # zoom suits each display, so the two no longer fight in git.
 
-    # Daily: one notification when upstream releases past our herdr fork
-    # (rebase `custom`, retag, repoint flakes/herdr's herdr-cli input) or past
-    # sources.json (bump with `bun flakes/herdr/update.ts`, then nrs), or when
-    # a running herdr server, core or window is older than the installed
-    # build. After an nrs that bumped them, run `herdr-update-check` by hand
+    # Daily: one notification when upstream releases past sources.json (bump
+    # with `bun flakes/herdr/update.ts`, then nrs), or when a running core or
+    # window is older than the installed build. After an nrs that bumped them, run `herdr-update-check` by hand
     # rather than wait for the timer. Replaces nebula's old fork-only
     # herdr-update-check unit (same unit name).
     services.herdr-update-check.enable = true;

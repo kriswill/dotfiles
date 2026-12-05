@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-05
+
+- **Creation**: [Drop the herdr TUI and Keep Only the Herdr App and hc](drop-herdr-tui.md): upstream stopped maintaining the TUI, so the fork input, `programs.herdr-cli`, herdr-nav and `home/herdr` are removed; herdr-md goes to the Macs and dotbar gets its own module. **Deprecation**: [vim-aware-pane-navigation](vim-aware-pane-navigation.md) (its herdr half), [herdr-ansi-tab-bar-entries](herdr-ansi-tab-bar-entries.md), [herdr-token-bar-patch](herdr-token-bar-patch.md), [herdr-usage-tab-indicator](herdr-usage-tab-indicator.md).
+
 ## 2026-12-04
 
 - **Creation**: [Install pi as a Bun-Compiled Executable, Not the npm Bundle on Node](pi-bun-compiled-binary.md): Kris chose the compiled executable over Node 22 and over bun running the JavaScript (0.2 s startup against 0.5 s); `flakes/pi/nix/binary.nix` builds it from upstream's workspace build, and Node leaves the systems that install pi.

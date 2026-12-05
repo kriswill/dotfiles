@@ -1,7 +1,7 @@
 ---
 type: NixOS Module
 title: Herdr on nebula
-description: 'nebula''s herdr settings: enables the Herdr desktop app and hc for k with linger declared and telemetry off, the herdr-md markdown viewer mod, plus the daily herdr-update-check timer (the fork, core and app), leaving every config file to the home/herdr-core and home/herdr-app stow packages (settings.json alone to the per-OS home/herdr-app-linux).'
+description: 'nebula''s herdr settings: enables the Herdr desktop app and hc for k with linger declared and telemetry off, the herdr-md markdown viewer mod, plus the daily herdr-update-check timer (core and app), leaving every config file to the home/herdr-core and home/herdr-app stow packages (settings.json alone to the per-OS home/herdr-app-linux).'
 resource: modules/hosts/nebula/herdr.nix
 tags: [nixos-module, host-specific, herdr]
 generated: { by: codex/gpt-6, at: 2026-11-13T11:54:45-08:00 }
@@ -14,7 +14,7 @@ sources:
     title: 'Herdr 0.1.13 settings.rs (default terminal font and font_ligatures)'
 ---
 
-On top of the TUI that [herdr](herdr.md) installs everywhere, nebula turns on
+Through the module [herdr](herdr.md) imports everywhere, nebula turns on
 `programs.herdr-app.enable`, `programs.herdr-core.users = [ "k" ]` (linger is
 declared by the module's default), `programs.herdr-md.enable` and
 `services.herdr-update-check.enable`. `programs.herdr-core.browser.enable`
@@ -84,12 +84,11 @@ Choices:
   it is restarted.
 - **One update check.** It replaces nebula's old fork-only unit
   ([herdr-update-check](herdr-update-check.md), now deprecated) under the same
-  unit name. It reports upstream releases past the fork and `sources.json`,
-  and stale running builds.
-  - For the fork: rebase and retag it, then repoint `herdr-cli.url`.
+  unit name. It reports upstream releases past `sources.json` and stale
+  running builds (the fork it also tracked went with the TUI on 2026-12-05).
   - For the core and app: `bun flakes/herdr/update.ts`, then `nrs`.
   - After an `nrs` that bumped anything, run `herdr-update-check` by hand to
-    catch a herdr server, core or window that needs
+    catch a core or window that needs
     restarting.[^subflake-readme]
 
 Host-specific file for [nebula](../hosts/nebula.md), merged straight into

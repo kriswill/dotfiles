@@ -32,15 +32,13 @@
         # would break stow links). See config/README.md.
         noctalia-config = pkgs.callPackage ../pkgs/noctalia-config.nix { };
         helium-config = pkgs.callPackage ../pkgs/helium-config.nix { };
-        # ./flakes/herdr, on both OSes: the herdr TUI from our fork, herdr-core
-        # (`hc`) and the Herdr app (upstream's release builds; the standalone
-        # wrap with telemetry off and herdr-core on PATH), and
-        # herdr-update-check (any of our herdrs behind upstream, or running a
-        # stale build), herdr-open ($BROWSER that opens links where you look
+        # ./flakes/herdr, on both OSes: herdr-core (`hc`) and the Herdr app
+        # (upstream's release builds; the standalone wrap with telemetry off
+        # and herdr-core on PATH), and herdr-update-check (either one behind
+        # upstream, or running a stale build), herdr-open ($BROWSER that opens links where you look
         # at the terminal from), herdr-askpass (SUDO_ASKPASS that asks in the
         # Herdr window you look from), and herdr-md (a markdown viewer mod for the
         # app, with its `mdh` CLI).
-        herdr = inputs.herdr.packages.${system}.herdr-cli;
         herdr-core = inputs.herdr.packages.${system}.herdr-core;
         herdr-app = inputs.herdr.packages.${system}.herdr-app;
         herdr-update-check = inputs.herdr.packages.${system}.herdr-update-check;
@@ -54,10 +52,6 @@
         # nrs — the rebuild helper (NixOS + nix-darwin; nrb and nrt ride on it).
         # See docs/nrs-pipeline.html.
         nrs = pkgs.callPackage ../pkgs/nrs.nix { };
-        # herdr-nav (./flakes/herdr) — vim-aware ctrl+h/j/k/l pane navigation
-        # for herdr; the herdr-side half of nvim's config/multiplexer.lua
-        # integration.
-        herdr-nav = inputs.herdr.packages.${system}.herdr-nav;
         # kitten — prebuilt standalone binary (darwin-arm64 + linux-amd64);
         # fastfetch's kitty-icat logo shells out to it on both OSes.
         kitten = pkgs.callPackage ../pkgs/kitten.nix { };
@@ -123,8 +117,6 @@
     okf = inputs.okf.packages.aarch64-linux.okf;
     nixploit = inputs.nixploit.packages.aarch64-linux.nixploit;
     nixploit-report = inputs.nixploit.packages.aarch64-linux.nixploit-report;
-    herdr = inputs.herdr.packages.aarch64-linux.herdr-cli;
-    herdr-nav = inputs.herdr.packages.aarch64-linux.herdr-nav;
     herdr-core = inputs.herdr.packages.aarch64-linux.herdr-core;
     herdr-app = inputs.herdr.packages.aarch64-linux.herdr-app;
     herdr-update-check = inputs.herdr.packages.aarch64-linux.herdr-update-check;

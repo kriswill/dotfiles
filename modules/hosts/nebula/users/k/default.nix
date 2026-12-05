@@ -20,7 +20,6 @@
         # per-user profile being ahead on PATH. See pkgs/flatpak-user.nix.
         packages = [
           pkgs.flatpak-user
-          pkgs.dotbar # braille-dot progress bar for statuslines and terminals
         ];
       };
     }

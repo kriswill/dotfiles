@@ -5,8 +5,7 @@
 // (encoded for the program's keyboard mode); nvim walks its own splits and
 // runs `herdr-app do pane.go` once it's against the edge
 // (home/nvim/.config/nvim/lua/config/multiplexer.lua). Anything else, Herdr
-// moves pane focus. This is the app's counterpart of the herdr TUI's herdr-nav
-// and tmux.conf's is_vim.
+// moves pane focus. This is the app's counterpart of tmux.conf's is_vim.
 //
 // Key commands only reach a copy that's on screen, so the `personal` layout
 // hosts this mod as a floating block on its root. It draws nothing, and Herdr
@@ -17,7 +16,7 @@ import { focused, hc, nextCommand, panes, run, terminals } from "herdr";
 
 const CHORD = { left: "ctrl+h", down: "ctrl+j", up: "ctrl+k", right: "ctrl+l" };
 
-// The programs tmux.conf and herdr-nav treat as vim: vi, vim, nvim, view,
+// The programs tmux.conf treats as vim: vi, vim, nvim, view,
 // vimdiff, gvim, vimx... plus fzf. Matched on the program table's key ("nvim")
 // and, for programs the table doesn't list, the process name it reports.
 const VIM = /^(g?(view|n?vim?x?)(diff)?|fzf)$/;
@@ -30,7 +29,7 @@ function isVim(program) {
 export default class VimNav extends View {
   init(_props, cx) {
     // One command at a time, so a held key's queued presses each see where the
-    // previous one left focus (herdr-nav needed a lock for this).
+    // previous one left focus.
     cx.spawn(async (cx) => {
       for (;;) {
         const dir = await nextCommand();

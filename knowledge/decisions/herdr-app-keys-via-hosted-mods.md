@@ -16,7 +16,7 @@ sources:
     resource: https://github.com/herdrdev/herdr-app/blob/v0.1.11/src/window/floats.rs
     title: 'herdr-app src/window/floats.rs (an empty float draws no frame)'
   - id: tui-config
-    resource: ../../home/herdr/.config/herdr/config.toml
+    resource: https://github.com/kriswill/dotfiles/blob/0d3ebce76d55/home/herdr/.config/herdr/config.toml
     title: 'home/herdr/.config/herdr/config.toml (the TUI config the keys came from)'
 ---
 

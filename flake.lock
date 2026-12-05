@@ -606,7 +606,6 @@
         "flake-parts": [
           "flake-parts"
         ],
-        "herdr-cli": "herdr-cli",
         "nixpkgs": [
           "nixpkgs"
         ]
@@ -620,29 +619,6 @@
         "type": "path"
       },
       "parent": []
-    },
-    "herdr-cli": {
-      "inputs": {
-        "nixpkgs": [
-          "herdr",
-          "nixpkgs"
-        ],
-        "rust-overlay": "rust-overlay_2"
-      },
-      "locked": {
-        "lastModified": 1792016686,
-        "narHash": "sha256-7/522eBTgMkafWjWykpoaxsIP1e9FKce34IuZfoRT6Y=",
-        "owner": "kriswill",
-        "repo": "herdr",
-        "rev": "b52188bbce319ef95deef4af361696695c70c9c7",
-        "type": "github"
-      },
-      "original": {
-        "owner": "kriswill",
-        "ref": "v0.9.5-custom",
-        "repo": "herdr",
-        "type": "github"
-      }
     },
     "hermes-agent": {
       "inputs": {
@@ -1571,27 +1547,6 @@
         "owner": "oxalica",
         "repo": "rust-overlay",
         "rev": "860d7c835ab91bfc8972b67092f5f2db8e9390a0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "type": "github"
-      }
-    },
-    "rust-overlay_2": {
-      "inputs": {
-        "nixpkgs": [
-          "herdr",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1789024335,
-        "narHash": "sha256-kCy/MVLRIr95DJ4vspVzWj+kO/x+JuwSHmYZCvShg8w=",
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "rev": "577bb1e1fc5af0713169176c5c76622c21fa3ec0",
         "type": "github"
       },
       "original": {

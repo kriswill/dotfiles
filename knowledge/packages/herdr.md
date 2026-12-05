@@ -1,14 +1,14 @@
 ---
 type: Sub-flake
 title: herdr
-description: 'Umbrella sub-flake for everything herdr: our kriswill/herdr TUI fork (herdr-cli) and herdr-nav, upstream''s prebuilt Herdr desktop app and herdr-core (`hc`) repackaged, a herdr-update-check package for Linux and macOS, the herdr-md markdown viewer mod with its mdh CLI, and the NixOS + nix-darwin modules (programs.herdr-cli/-core/-app/-md, services.herdr-update-check); consumed as inputs.herdr.'
+description: 'Umbrella sub-flake for everything herdr (the TUI fork and herdr-nav were dropped on 2026-12-05): upstream''s prebuilt Herdr desktop app and herdr-core (`hc`) repackaged, a herdr-update-check package for Linux and macOS, the herdr-md markdown viewer mod with its mdh CLI, and the NixOS + nix-darwin modules (programs.herdr-cli/-core/-app/-md, services.herdr-update-check); consumed as inputs.herdr.'
 resource: flakes/herdr/
 tags: [sub-flake, package, herdr, terminal]
 generated: { by: hermes-agent/gpt-6.1-sol, at: 2026-11-04T14:21:34-08:00 }
 sources:
   - id: subflake-readme
     resource: ../../flakes/herdr/README.md
-    title: 'flakes/herdr/README.md (outputs, TUI, repacks, modules, config files, updating, darwin)'
+    title: 'flakes/herdr/README.md (outputs, repacks, modules, config files, updating, darwin)'
   - id: herdr-app-repo
     resource: https://github.com/herdrdev/herdr-app
     title: 'herdrdev/herdr-app (the desktop app: README, install, settings)'
@@ -41,12 +41,12 @@ sources:
     title: 'herdr-core 0.1.17 macos_launchd.rs (one-shot launchd job for the macOS core, herdr-app#294)'
 ---
 
-One flake for three products and their tools
-([decision](../decisions/herdr-umbrella-subflake.md)):
+One flake for two products and their tools
+([decision](../decisions/herdr-umbrella-subflake.md)). A third, the herdr TUI
+from our fork (`herdr-cli`, with [herdr-nav](herdr-nav.md)), was removed on
+2026-12-05 when upstream stopped maintaining it
+([decision](../decisions/drop-herdr-tui.md)):
 
-- **The herdr TUI** (`herdr-cli`), from our fork's own flake, with the build
-  identity stamped in (`pkgs/herdr-cli.nix`). The fork's rationale and rebase
-  procedure live on the input in `flake.nix`; see [herdr](../modules/herdr.md).
 - **herdr-core** (`hc`), which runs terminals and agents in a per-user daemon
   that outlives its viewers.[^herdr-core-repo]
 - **Herdr** (`herdr-app`), the window that arranges them, drawing with wgpu
@@ -59,9 +59,6 @@ Nothing compiles, so there's nothing to cache
 
 Outputs (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`):
 
-- `herdr-cli` (`default`): the TUI, the same derivation `pkgs.herdr` was
-  before the move.
-- `herdr-nav`: [herdr-nav](herdr-nav.md), with `herdr-cli` pinned in.
 - `herdr-core`: the static-pie binary on Linux, or upstream's signed
   `Herdr Core.app` in `libexec/` on macOS, with `bin/` linking into it
   ([decision](../decisions/herdr-core-darwin-bundle.md)). Both are installed
@@ -74,11 +71,10 @@ Outputs (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`):
   puts this core at the end of PATH for `nix run` (a shell launch; on macOS
   Finder launches the bundle and bypasses it).
 - `herdr-update-check`, which reports two kinds of staleness:
-  - **Upstream releases** past ours: the fork against GitHub
-    `releases/latest`, the core and app against the manifests.
+  - **Upstream releases** past ours: the core and app against the manifests.
   - **Stale running builds**, read off their executables' store paths (argv
     on Linux; `lsof` on macOS, where a symlink-started process names the
-    link): a herdr server (`herdr server stop`), a core (`hc server
+    link): a core (`hc server
     restart`), a window (reopen it; a Finder-launched one on macOS runs
     nix-darwin's unversioned copy and can't be judged).
 
@@ -136,9 +132,8 @@ Gotchas:
   the darwin module can write at activation, and the updater's failure
   turned out to be harmless.[^subflake-readme]
   ([decision](../decisions/herdr-app-darwin-bundle.md))
-- **Lock parity.** The move kept the fork's lock node and its rust-overlay rev
-  (`577bb1e`, which follows our nixpkgs). Re-lock with `--override-input
-  herdr/herdr-cli/rust-overlay` if a fresh lock jumps it.
+- **Lock.** The fork's lock node and its rust-overlay pin left with the TUI
+  (2026-12-05); the lock now holds only nixpkgs and flake-parts.
 
 ## Braille row gaps — font workaround retired 2026-11-04
 

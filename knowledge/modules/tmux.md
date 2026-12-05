@@ -18,7 +18,7 @@ stow-managed in `home/tmux/`.
 
 `tmux.conf`'s `is_vim` + `if-shell` binds are one half of nvim's
 [multiplexer navigation](../nvim/multiplexer.md); [herdr](herdr.md) gets the
-same behaviour through [herdr-nav](../packages/herdr-nav.md).
+same behaviour through its `vim-nav` mod (the herdr TUI's [herdr-nav](../packages/herdr-nav.md) did until the TUI was dropped).
 
 ## Twin differences
 

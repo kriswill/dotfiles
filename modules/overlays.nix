@@ -51,7 +51,8 @@
       devenv = inputs.devenv.packages.${prev.stdenv.hostPlatform.system}.devenv;
     };
     # dotbar comes from its flake input (pinned to the nix-flake PR head, see
-    # flake.nix); close over `inputs` like ccglass above.
+    # flake.nix); modules/{darwin,nixos}/dotbar.nix install it. Close over
+    # `inputs` like ccglass above.
     dotbar = _final: prev: {
       dotbar = inputs.dotbar.packages.${prev.stdenv.hostPlatform.system}.dotbar;
     };

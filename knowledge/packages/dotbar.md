@@ -19,20 +19,20 @@ from the tlehman/dotbar flake.
 Unlike most catalog packages there is no `pkgs/` file: the flake input's own
 `packages.<system>.dotbar` output is re-exported by an inline overlay in
 `modules/overlays.nix` (the ccglass pattern — the overlay closes over
-`inputs`), then installed as a user package on the darwin hosts
-(`modules/darwin/user-packages.nix`) and on [nebula](../hosts/nebula.md)
-(`modules/hosts/nebula/users/k/default.nix`). The input is pinned to the
+`inputs`), then installed on every host by its own module twins,
+`modules/darwin/dotbar.nix` and `modules/nixos/dotbar.nix`
+([dotbar module](../modules/dotbar.md)). Until 2026-12-05 it was a line in
+the user-package lists. The input is pinned to the
 head of the upstream nix-flake PR (tlehman/dotbar#1) until flake packaging
 merges — bump to a tag (or drop the rev) once it does; the note lives beside
 the input in `flake.nix`.
 
-Consumed by the Claude Code statusline
-(`home/claude-me/.claude-me/statusline.sh`, dense context bar) and the
-[herdr](../modules/herdr.md) tab-bar usage indicator, where
-`~/.local/bin/dotbar-usage` renders `dotbar --dense` bars with the ANSI
-colors passing through the fork's `ansi = true` command entry — see the
-[ANSI tab-bar entries decision](../decisions/herdr-ansi-tab-bar-entries.md)
-and the [indicator decision](../decisions/herdr-usage-tab-indicator.md).
+Consumed by the Claude Code statuslines
+(`home/claude-me/.claude-me/statusline.sh` and
+`home/claude-work/.claude-work/statusline-command.sh`: dense context and
+rate-limit bars, with a plain-text fallback when it is missing). The herdr
+TUI's tab-bar usage indicator was its other consumer until the TUI was
+dropped ([decision](../decisions/drop-herdr-tui.md)).
 
 ## Source
 

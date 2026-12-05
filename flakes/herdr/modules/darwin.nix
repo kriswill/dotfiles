@@ -22,7 +22,6 @@
 # and a stable path keeps a store hash out of settings.json, which is a repo
 # file when stow owns it. hc canonicalizes its own path before deciding who
 # manages it, so it still counts as nix-installed (no `hc update` offers).
-self:
 {
   config,
   lib,
@@ -62,7 +61,7 @@ let
   merge = pkgs.callPackage ../pkgs/herdr-app-merge-settings.nix { };
 in
 {
-  imports = [ (import ./common.nix self) ];
+  imports = [ ./common.nix ];
 
   options.services.herdr-update-check.startCalendarInterval = lib.mkOption {
     type = lib.types.listOf (lib.types.attrsOf lib.types.int);

@@ -1,10 +1,8 @@
 # The options and OS-independent config shared by ./nixos.nix and ./darwin.nix,
 # which add what only their OS can do (linger, tmpfiles and systemd timers;
-# activation-script links and a launchd agent). Takes this flake's `self` for
-# the herdr TUI, whose package comes from the fork's own flake; the other
-# packages are built from ../pkgs against the system's pkgs.
+# activation-script links and a launchd agent). The packages are built from
+# ../pkgs against the system's pkgs.
 #
-#   programs.herdr-cli       the herdr TUI (our fork) + herdr-nav
 #   programs.herdr-core      hc, the terminal daemon
 #   programs.herdr-app       the Herdr window
 #   programs.herdr-md        a markdown viewer mod for the window, and mdh
@@ -13,7 +11,6 @@
 # Config files are opt-in. Each file option defaults to null, which leaves the
 # file alone: write it yourself, or link it in from a dotfiles repo (Herdr's
 # own saves write through symlinks, so a linked settings.json collects them).
-self:
 {
   config,
   lib,
@@ -21,50 +18,16 @@ self:
   ...
 }:
 let
-  cli = config.programs.herdr-cli;
   core = config.programs.herdr-core;
   app = config.programs.herdr-app;
   md = config.programs.herdr-md;
   check = config.services.herdr-update-check;
-  inherit (pkgs.stdenv.hostPlatform) system;
   json = pkgs.formats.json { };
   toml = pkgs.formats.toml { };
 in
 {
   options = {
     programs = {
-      herdr-cli = {
-        enable = lib.mkEnableOption "herdr, the terminal agent multiplexer, from our fork (`herdr`)";
-
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = self.packages.${system}.herdr-cli or (throw "herdr-cli: no package for ${system}");
-          defaultText = lib.literalMD "our fork's build, this flake's `herdr-cli` package";
-          description = "The herdr package; its `bin` provides `herdr`.";
-        };
-
-        nav.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = ''
-            Install herdr-nav, vim-aware ctrl+h/j/k/l pane navigation: the
-            herdr-side half of a Neovim integration, bound as a `[[keys.command]]`
-            in herdr's config.toml. It runs `package` by store path, since the
-            herdr server spawns it with a PATH we don't control.
-          '';
-        };
-
-        python = lib.mkPackageOption pkgs "python3" {
-          nullable = true;
-          extraDescription = ''
-            herdr's agent integration hooks (Claude's `herdr-agent-state.sh`)
-            report the session id over the herdr socket with python3, and exit
-            silently without it. Without that report herdr can't resume agent
-            sessions after a server restart. `null` installs none.
-          '';
-        };
-      };
-
       herdr-core = {
         enable = lib.mkEnableOption "herdr-core (`hc`), which runs terminals and coding agents that keep running after you leave";
 
@@ -279,16 +242,15 @@ in
     services.herdr-update-check = {
       enable = lib.mkEnableOption ''
         a daily desktop notification when upstream releases past an enabled
-        herdr (the fork behind programs.herdr-cli, herdr-core, herdr-app), or
-        when a running server, core or window is older than the installed
-        build. Each release gets a button opening its release page or changelog
+        herdr (herdr-core, herdr-app), or when a running core or window is
+        older than the installed build. Each release gets a button opening its release page or changelog
         (Linux; macOS notifications have none). The schedule is OS-specific:
         `calendar` on NixOS, `startCalendarInterval` on nix-darwin
       '';
 
       package = lib.mkOption {
         type = lib.types.package;
-        default = pkgs.callPackage ../pkgs/herdr-update-check.nix { cliVersion = cli.package.version; };
+        default = pkgs.callPackage ../pkgs/herdr-update-check.nix { };
         defaultText = lib.literalMD "this flake's `pkgs/herdr-update-check.nix`";
         description = "The herdr-update-check package.";
       };
@@ -331,7 +293,6 @@ in
           };
       services.herdr-update-check = {
         environment = {
-          HERDR_CLI_VERSION = if cli.enable then cli.package.version else "";
           HERDR_CORE_VERSION = if core.enable then core.package.version else "";
           HERDR_APP_VERSION = if app.enable then app.package.version else "";
         };
@@ -351,14 +312,6 @@ in
             '';
       };
     }
-
-    (lib.mkIf cli.enable {
-      environment.systemPackages = [
-        cli.package
-      ]
-      ++ lib.optional cli.nav.enable (pkgs.callPackage ../pkgs/herdr-nav.nix { herdr = cli.package; })
-      ++ lib.optional (cli.python != null) cli.python;
-    })
 
     (lib.mkIf (core.enable && core.browser.enable) {
       environment.systemPackages = [ core.browser.package ];
@@ -412,9 +365,9 @@ in
       # On PATH too, for a run by hand after a bump (the scheduled run waits
       # for its next slot) and for the herdr-updates mod's `--json` polls.
       environment.systemPackages = [ check.finalPackage ];
-      warnings = lib.optional (!(cli.enable || core.enable || app.enable)) ''
-        services.herdr-update-check is enabled but none of programs.herdr-cli,
-        programs.herdr-core and programs.herdr-app is, so it checks nothing.
+      warnings = lib.optional (!(core.enable || app.enable)) ''
+        services.herdr-update-check is enabled but neither programs.herdr-core
+        nor programs.herdr-app is, so it checks nothing.
       '';
     })
   ];

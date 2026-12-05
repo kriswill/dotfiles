@@ -75,4 +75,8 @@ Stow wiring stays outside the flake.
   options.
 - Landed in commit `4de98e9`.
 
+On 2026-12-05 the TUI half of the umbrella (the `herdr-cli` input, `herdr-nav`,
+`programs.herdr-cli`) was removed: [drop-herdr-tui](drop-herdr-tui.md). The
+app, core, helpers and modules stay as described.
+
 [^subflake-readme]: `flakes/herdr/README.md`: modules; darwin

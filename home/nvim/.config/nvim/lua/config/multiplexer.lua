@@ -4,12 +4,13 @@
 -- moves pane focus instead.
 --
 -- Replaces alexghergh/nvim-tmux-navigation (tmux-only) — same behaviour, plus
--- a herdr backend and no plugin dependency.
+-- a Herdr backend and no plugin dependency.
 --
--- Backends are detected from the environment at startup: tmux ($TMUX), the
--- herdr TUI ($HERDR_PANE_ID) or Herdr's desktop app ($HC_TERMINAL_ID). With
--- none, the keys are plain window motions. Set vim.g.multiplexer = "tmux" |
--- "herdr" | "herdr-app" | "none" before this module loads to override detection
+-- Backends are detected from the environment at startup: tmux ($TMUX) or
+-- Herdr's desktop app ($HC_TERMINAL_ID). With none, the keys are plain window
+-- motions. (The herdr TUI was a third backend until it was dropped on
+-- 2026-12-05.) Set vim.g.multiplexer = "tmux" |
+-- "herdr-app" | "none" before this module loads to override detection
 -- (useful when they're nested); an unrecognised value warns once and falls
 -- back to detection, so :MultiplexerStatus never names a backend that isn't
 -- wired.
@@ -23,7 +24,6 @@
 -- The other half of the handshake lives outside nvim: the multiplexer has to
 -- forward the chord to a pane that is running vim rather than acting on it —
 --   tmux:      home/tmux/.config/tmux/tmux.conf      (is_vim + if-shell send-keys)
---   herdr:     home/herdr/.config/herdr/config.toml  ([[keys.command]] → herdr-nav)
 --   herdr-app: home/herdr-app/.config/herdr-app/     (keys.json → the vim-nav mod)
 
 local M = {}
@@ -82,42 +82,6 @@ function tmux.focus(dir)
   return run_ok(tmux_cmd({ "select-pane", flag }))
 end
 
--- herdr ---------------------------------------------------------------------
-
-local herdr = {}
-
-local herdr_dirs = { h = "left", j = "down", k = "up", l = "right" }
-
--- $HERDR_PANE_ID is read for detection only, never as a pane argument: herdr
--- pane ids are workspace-scoped, so moving this pane to another workspace or
--- tab re-ids it while nvim keeps the id it inherited at startup. `--current` is
--- resolved by the server for `pane focus`, `pane layout` and `pane
--- process-info`, and the pane we're typing in is the focused one by definition.
--- (`pane current --current` is env-first rather than server-resolved — it is
--- not a safe substitute.)
-function herdr.zoomed()
-  local out = run({ "herdr", "pane", "layout", "--current" })
-  if not out then
-    return false
-  end
-  local ok, decoded = pcall(vim.json.decode, out)
-  if not ok then
-    return false
-  end
-  local layout = vim.tbl_get(decoded or {}, "result", "layout")
-  return type(layout) == "table" and layout.zoomed == true
-end
-
-function herdr.focus(dir)
-  -- herdr 0.7.4 has no CLI for last/next pane (only directional focus), so
-  -- <C-\> and <C-Space> stay inside nvim there.
-  local d = herdr_dirs[dir]
-  if not d then
-    return false
-  end
-  return run_ok({ "herdr", "pane", "focus", "--direction", d, "--current" })
-end
-
 -- herdr-app -----------------------------------------------------------------
 
 -- Herdr's desktop app. Each terminal it shows is a herdr-core terminal
@@ -126,6 +90,8 @@ end
 -- focus in a window we aren't in. So the label is checked before a hand-off.
 -- Only a yes is cached: a terminal can be adopted into the window later.
 local herdr_app = {}
+
+local herdr_dirs = { h = "left", j = "down", k = "up", l = "right" }
 
 local app_shown = false
 
@@ -179,7 +145,7 @@ end
 
 -- Detection -----------------------------------------------------------------
 
-local backends = { tmux = tmux, herdr = herdr, ["herdr-app"] = herdr_app }
+local backends = { tmux = tmux, ["herdr-app"] = herdr_app }
 
 local function detect()
   local forced = vim.g.multiplexer
@@ -191,20 +157,17 @@ local function detect()
       return forced
     end
     vim.notify(
-      ('multiplexer: ignoring unknown vim.g.multiplexer = %s (want "tmux", "herdr", "herdr-app" or "none")'):format(
+      ('multiplexer: ignoring unknown vim.g.multiplexer = %s (want "tmux", "herdr-app" or "none")'):format(
         vim.inspect(forced)
       ),
       vim.log.levels.WARN
     )
   end
-  -- Innermost first: nvim in tmux in a herdr pane inherits $HERDR_PANE_ID too,
-  -- and the herdr TUI inside a Herdr app terminal inherits $HC_TERMINAL_ID.
-  -- The innermost multiplexer is the one that owns the splits around us.
+  -- Innermost first: nvim in tmux in a Herdr app terminal inherits
+  -- $HC_TERMINAL_ID too. The innermost multiplexer is the one that owns the
+  -- splits around us.
   if (vim.env.TMUX or "") ~= "" then
     return "tmux"
-  end
-  if (vim.env.HERDR_PANE_ID or "") ~= "" then
-    return "herdr"
   end
   if (vim.env.HC_TERMINAL_ID or "") ~= "" then
     return "herdr-app"
@@ -378,7 +341,7 @@ local directional = {
 local keys = vim.list_extend(vim.deepcopy(directional), {
   { "<C-\\>", "p", "to last active" },
   -- Reachability: every multiplexer here uses ctrl+space as its prefix
-  -- (tmux.conf, herdr's config.toml, herdr-app's keys.json chords), so
+  -- (tmux.conf, herdr-app's keys.json chords), so
   -- <C-Space> only reaches nvim in a bare terminal. Kept correct regardless.
   { "<C-Space>", "n", "to next" },
 })

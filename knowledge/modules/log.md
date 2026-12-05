@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-05
+
+- **Update**: [Herdr](herdr.md): the TUI is gone from both class modules, and the darwin one enables herdr-md on every Mac ([decision](../decisions/drop-herdr-tui.md)). [Herdr on nebula](nebula-herdr.md) follows.
+- **Creation**: [dotbar](dotbar.md): its own module twin for the Claude Code statuslines, out of the user-package lists.
+
 ## 2026-12-04
 
 - **Update**: [pi (nebula)](nebula-pi.md): the stowed default is now `openai-codex/gpt-6.2-sol` at `medium` (was Neon on Vertex, whose first token often took tens of seconds in the shared pool); `scripts/pi-bench.ts` measures model speed through pi, around it, and through Codex and agy.

@@ -19,12 +19,11 @@ kitten 0.48.2 created by Kovid Goyal    # from pkgs/kitten.nix (prebuilt static 
 $ command -v fastfetch kitten
 /run/current-system/sw/bin/fastfetch
 /run/current-system/sw/bin/kitten        # required by logo type "kitty-icat"
-$ ghostty --version; tmux -V; hc --version; herdr-app --version; herdr --version
+$ ghostty --version; tmux -V; hc --version; herdr-app --version
 Ghostty 1.4.0
 tmux 3.8
 hc 0.1.21
 herdr-app 0.1.16
-herdr 0.9.5-kriswill-custom.b52188b
 ```
 
 Where the PNG logo renders:
@@ -33,7 +32,7 @@ Where the PNG logo renders:
 |---|---|---|
 | ghostty | ✓ | `kitty-icat` works as is |
 | ghostty + tmux | ✓ | needs tmux's `TERM` ≠ `screen` (below) |
-| ghostty + herdr TUI (`herdr`, our fork) | ✓ | needs `experimental.kitty_graphics` + the pixel-size fix (≥ v0.8.0) |
+| ghostty + herdr TUI (`herdr`, our fork) | removed | the TUI was dropped on 2026-12-05 (upstream no longer maintains it); it drew the logo with `experimental.kitty_graphics` + the pixel-size fix (≥ v0.8.0) |
 | Herdr app / herdr-core (`hc`) pane | ✓ | only through the kitten shim ("Inside Herdr" below) |
 | `devenv shell` inside a Herdr pane | ✓ | same shim |
 
@@ -375,6 +374,9 @@ Hard-won gotchas from doing this (so the next session doesn't relearn them):
   terminal that never answers it waited for ever. Every terminal tried by
   hand answered; the sub-flake's check, which has a silent one, found it.
   The wait is `read -t 0.3` now. (2026-11-21)
+- **History since 2026-12-05: the herdr TUI is no longer installed** (its
+  fork input, `home/herdr` config and `herdr-nav` are gone), so nothing below
+  about it applies to a current machine.
 - **The entry below is about the herdr TUI (`herdr`, the `herdr-cli` fork),
   not the app.** Its fix, a pty that reports pixels, is exactly what
   herdr-core still lacks.

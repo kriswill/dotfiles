@@ -14,6 +14,7 @@ sources:
     title: herdr repository
 ---
 
+> **Deprecated 2026-12-05.** The herdr TUI this describes is no longer installed: see [drop-herdr-tui](drop-herdr-tui.md). Kept as history.
 **Status:** retired on 2026-11-13. The per-pane watcher and its statusline
 startup hooks were removed when terminal automation moved to
 [hc](hc-terminal-coordination.md). Account usage now comes from the
