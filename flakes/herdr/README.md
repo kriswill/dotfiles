@@ -359,7 +359,8 @@ On top of that:
   - `herdr-md-views/view-<name>.js` is one view. It imports nothing from the
     app (the element builders are handed to `render`), so it loads under bun
     for `herdr-md-views/views.test.mjs`.
-  - `herdr-md.nix` copies those files into the mod after patching; the test
+  - `herdr-md.nix` copies every `.js` file there into the mod after
+    patching (a view may bring a helper module, as `svg-css.js`); the test
     file joins upstream's and runs in the package check.
 
   To add a view: write `view-<name>.js`, list it in `VIEWS` in `views.js`,
@@ -376,13 +377,38 @@ On top of that:
   offers: one file whose `<style>` has `@media (prefers-color-scheme: dark)`
   rules, embedded as an image, and `<picture>` with a `<source>` per scheme.
   A paragraph or HTML block that is only such an image becomes one `svg`
-  block. `prepare` reads the file, keeps the matching scheme's rules in
-  place, drops the other's, and writes the result to
-  `mods/herdr-md/.cache/svg/`; the app draws that copy as a vector at the
-  size shown (its own size, or an `<img width>`, capped at the column and
-  560 px tall). The scheme is fixed at dark for now (`SCHEME`): the viewer
-  has theme colours but no dark/light flag. Not handled yet: CSS variables
-  inside an SVG, remote URLs, and an SVG beside text in one paragraph.
+  block. `prepare` reads the file, resolves it for one scheme and writes
+  the result to `mods/herdr-md/.cache/svg/`; the app draws that copy as a
+  vector at the size shown (its own size, or an `<img width>`, capped at
+  the column and 560 px tall). The scheme is fixed at dark for now
+  (`SCHEME`): the viewer has theme colours but no dark/light flag. Not
+  handled yet: remote URLs, and an SVG beside text in one paragraph.
+
+  Resolving is `svg-css.js`, text rewriting with no view code in it. The
+  app's image loader draws colours as written and paints what it can't
+  read black, so three things are settled before it sees the file:
+
+  - `@media (prefers-color-scheme: …)` blocks: the matching scheme's rules
+    stay where they stood, the other's are removed.
+  - CSS variables: each `var(--x, fallback)` in a style rule, a `style`
+    attribute or a presentation attribute (`fill="var(--x)"`) becomes its
+    value. A variable is looked up on the element's own `style` attribute
+    and its ancestors', then in the rule's own declarations, then on the
+    root (`:root`, `svg`, `*`, or a class, id or attribute the `<svg>` has,
+    by specificity then order), and last in any other rule that sets it.
+    That last step is a guess: nothing here matches selectors against a
+    tree, so a variable set on `.a` is seen by every element, and two
+    classes giving one variable different values both get the later one.
+    A `var()` with no value and no fallback drops its declaration, as CSS
+    does.
+  - `light-dark(a, b)`, which draw.io exports use: one of the two, by the
+    file's own `color-scheme` (both schemes named: ours; only `dark`: dark;
+    none: light, as in a browser).
+
+  The `--x: …` declarations are stripped from the copy. The loader stops
+  reading a rule or a `style` attribute at the first one and loses what
+  follows it (app 0.1.20: `--c: red; fill: green` fills black), so they go
+  even from a file that never uses `var()`.
 - **`herdr-md-headings.patch`.** Headings at 24/20/17/16/15/15 px instead
   of upstream's 34/26/21/18/16/15, because our titles are whole sentences
   (taste; one line to edit). It also puts the heading colour back: since
@@ -598,6 +624,7 @@ Only `settings.json` is per-OS (`home/herdr-app-darwin`, nebula's
   - `herdr-md.nix`, `herdr-md-linux.patch`, `herdr-md-views.patch`,
     `herdr-md-headings.patch` (the markdown viewer mod and `mdh`)
   - `herdr-md-views/`: `views.js`, `view-frontmatter.js`, `view-svg.js`,
-    `views.test.mjs` (our view types for the viewer, as source files)
+    `svg-css.js`, `views.test.mjs` (our view types for the viewer, as source
+    files)
 - `modules/`: `common.nix`, `nixos.nix`, `darwin.nix`
 - `tests/herdr-open-mod.test.ts`: the herdr-open mod against simulated windows

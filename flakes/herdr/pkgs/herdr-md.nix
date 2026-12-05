@@ -97,8 +97,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # install`, and run the bundle.
   postPatch = ''
     # Our view types (views.js is the registry the views patch consults; one
-    # view-<name>.js each) and their tests, as plain source files.
-    cp ${./herdr-md-views}/views.js ${./herdr-md-views}/view-*.js mods/herdr-md/
+    # view-<name>.js each, plus any helper module) and their tests, as plain
+    # source files.
+    cp ${./herdr-md-views}/*.js mods/herdr-md/
     cp ${./herdr-md-views}/views.test.mjs test/
 
     substituteInPlace mods/herdr-md/main.js \

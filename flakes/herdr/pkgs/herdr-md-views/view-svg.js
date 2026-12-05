@@ -9,9 +9,11 @@
 //   - <picture> with a <source media="(prefers-color-scheme: dark)" srcset=…>
 //     per scheme and an <img> fallback.
 //
-// The app's image loader draws an SVG's colours as written and knows nothing
-// of media queries, so the scheme is resolved here: the rules of the matching
-// @media block are kept in place, those of the other scheme dropped, and the
+// Inside the file, colours may also come from CSS variables (`var(--fg)`) or
+// `light-dark()`.
+//
+// The app's image loader draws an SVG's colours as written and knows none of
+// this, so the file is resolved for one scheme first (svg-css.js) and the
 // result written to the mod's cache, which is what gets drawn. The scheme is
 // SCHEME below, dark for now: the viewer has theme colours but no dark/light
 // flag.
@@ -19,6 +21,8 @@
 // A paragraph or HTML block that is only such an image becomes one `svg`
 // block. Anything else (an SVG beside text, several images) is left to the
 // viewer's own image drawing.
+import { mediaMatches, resolve } from "./svg-css.js";
+
 export const SCHEME = "dark";
 
 const CACHE = "mods/herdr-md/.cache/svg";
@@ -31,33 +35,6 @@ const attr = (tag, name) => {
   return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
 };
 const px = v => { const m = /^\s*([\d.]+)\s*(px)?\s*$/i.exec(v ?? ""); return m ? Number(m[1]) : undefined; };
-
-// Does a media query select `scheme`? null: it says nothing about colour schemes.
-export function mediaMatches(query, scheme) {
-  const m = /prefers-color-scheme\s*:\s*(dark|light)/i.exec(query || "");
-  if (!m) return null;
-  const hit = m[1].toLowerCase() === scheme;
-  return /\bnot\b/i.test(query) ? !hit : hit;
-}
-
-// An SVG's text with its prefers-color-scheme @media blocks resolved for
-// `scheme`: a matching block is replaced by its own rules, where it stood (so
-// the cascade is unchanged); the other scheme's is removed. Other @media
-// blocks are left as they are.
-export function resolveScheme(svg, scheme = SCHEME) {
-  let out = "", pos = 0;
-  const re = /@media\b([^{}]*)\{/gi;
-  for (let m; (m = re.exec(svg));) {
-    const hit = mediaMatches(m[1], scheme);
-    if (hit === null) continue;
-    let depth = 1, i = re.lastIndex;
-    for (; i < svg.length && depth; i++) { const c = svg[i]; if (c === "{") depth++; else if (c === "}") depth--; }
-    if (depth) break;   // an unclosed block: leave the rest alone
-    out += svg.slice(pos, m.index) + (hit ? svg.slice(re.lastIndex, i - 1) : "");
-    pos = re.lastIndex = i;
-  }
-  return out + svg.slice(pos);
-}
 
 // The size an SVG asks for, in px: its width/height, else its viewBox.
 export function svgSize(svg) {
@@ -115,7 +92,7 @@ async function prepare(md, list, { exec, appHome, dirname }) {
     let text;
     try { text = await md.rd(abs); } catch { text = null; }
     if (typeof text !== "string" || !/<svg\b/i.test(text)) { b.fig = { missing: true }; continue; }
-    const out = resolveScheme(text);
+    const out = resolve(text, SCHEME);
     if (out.length > MAX_TEXT) { b.fig = { big: true }; continue; }
     const size = svgSize(out) ?? { w: 300, h: 150 };   // the CSS default for a replaced element with no size
     const name = `${fnv(out)}-${SCHEME}.svg`;

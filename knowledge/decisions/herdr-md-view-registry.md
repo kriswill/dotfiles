@@ -76,5 +76,19 @@ is not theme aware, maybe we patch that in later"). Checked on k: both forms
 draw in their dark variants, and a figure asked for at 1.75 times its size
 stays sharp, so the app rasterises at the size shown.
 
+CSS variables and `light-dark()` followed, also the same day, with no
+change to the patch: a view's helper is one more source file
+(`svg-css.js`). The app's image loader painted every `var()` colour black,
+so the view replaces each with its value before the file is drawn. It does
+that by rewriting text, not by running a cascade: a variable's value is
+exact when it comes from a `style` attribute up the tree, from the rule
+using it, or from the root, and a guess (the last rule to set it) when it
+is scoped by some other selector. A real cascade would mean matching
+selectors against an element tree and rewriting rules per element, which
+is a CSS engine; root-level variables switched by a media query are what
+theme-aware SVGs use in practice. One finding shaped the output: the
+loader stops reading a rule or a `style` attribute at a `--x:` declaration
+and drops everything after it, so the copy it draws has none.
+
 [^subflake-readme]: flakes/herdr/README.md
 [^views-js]: herdr-md-views/views.js
