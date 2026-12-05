@@ -40,6 +40,10 @@ are opted into below per the
   ([decision](../decisions/git-signing-key-in-sops.md),
   [setup](../playbooks/git-signing-agent-setup.md)). It signs every commit
   made on k, not only the harnesses'.
+- [pi](../modules/pi.md): the pi coding agent on Gemini 4 Neon through
+  Vertex AI, with its settings stowed from `home/pi` and its credentials a
+  service-account key from sops
+  ([decision](../decisions/pi-vertex-service-account.md)).
 - [podman-desktop](../modules/podman-desktop.md)
 
 Codebase-memory is now [disabled fleet-wide](../modules/codebase-memory-mcp.md)

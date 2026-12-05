@@ -1,6 +1,7 @@
 // Shared helpers for the dotfiles-memory scripts: Cognee client, note parsing, git access.
 // Run the scripts with `bun --use-system-ca` (the shebang does) so mini's Caddy root CA is trusted.
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 export const BASE = (process.env.COGNEE_BASE_URL ?? "https://cognee.mini.home.lan").replace(/\/+$/, "");
 export const KEY_FILE = process.env.COGNEE_ENV_FILE ?? "/run/secrets/rendered/cognee-dotfiles.env";
@@ -86,6 +87,38 @@ export function parseNote(file: string, text: string): Note {
 }
 
 export const repoRoot = (): string => Bun.spawnSync(["git", "rev-parse", "--show-toplevel"]).stdout.toString().trim();
+
+// The eval question set: JSON Lines, one question per line, merged with git's union driver
+// (.gitattributes), so two hosts appending questions never conflict. Union keeps both sides of a
+// line both edited, so a duplicate id is a problem here, not a silent overwrite.
+export const QUESTIONS_FILE = "memory/questions.jsonl";
+export type Question = { id?: string; set: string; src?: string; question: string; expect: string[] };
+// New questions get `q-<sha256(question)[:8]>` from notes.ts ids; the sequential ids before that
+// (n01–n33, t01–t05) stay, since results files name misses by id.
+export const QUESTION_ID = /^([nt]\d{2}|q-[0-9a-f]{8})$/;
+export const questionId = (q: Question): string =>
+  "q-" + createHash("sha256").update(q.question).digest("hex").slice(0, 8);
+
+/** Parse the question file line by line; problems name the line. */
+export function readQuestions(path: string): { questions: Array<Question & { line: number }>; problems: string[] } {
+  const questions: Array<Question & { line: number }> = [], problems: string[] = [];
+  const seen = new Map<string, number>();
+  readFileSync(path, "utf8").split("\n").forEach((raw, i) => {
+    const line = i + 1;
+    if (!raw.trim()) return;
+    let q: Question;
+    try { q = JSON.parse(raw); } catch (e) { problems.push(`line ${line}: not JSON (${(e as Error).message})`); return; }
+    if (typeof q.question !== "string" || !q.question) problems.push(`line ${line}: no "question"`);
+    if (typeof q.set !== "string") problems.push(`line ${line}: no "set"`);
+    if (!Array.isArray(q.expect) || !q.expect.length) problems.push(`line ${line}: no "expect"`);
+    if (!q.id) problems.push(`line ${line}: no "id" (run notes.ts ids)`);
+    else if (!QUESTION_ID.test(q.id)) problems.push(`line ${line}: id ${q.id} is not q-<8 hex> (or a legacy n01/t01)`);
+    else if (seen.has(q.id)) problems.push(`line ${line}: id ${q.id} also on line ${seen.get(q.id)}`);
+    else seen.set(q.id, line);
+    questions.push({ ...q, line });
+  });
+  return { questions, problems };
+}
 
 export function git(root: string, ...args: string[]): string {
   const result = Bun.spawnSync(["git", "-C", root, ...args]);

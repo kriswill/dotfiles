@@ -1,8 +1,9 @@
 #!/usr/bin/env -S bun --use-system-ca
 // notes.ts ids | check | stale | sync [--dry-run] [--no-wait] [--dataset ID]
-//   ids    add `id: n-<sha256("dotfiles/FILE")[:10]>` under the title of notes that lack one
-//   check  validate every note in memory/notes (format, size, kind, date, unique ids, supersedes);
-//          warns about stale notes
+//   ids    add `id: n-<sha256("dotfiles/FILE")[:10]>` under the title of notes that lack one, and
+//          `"id":"q-<sha256(question)[:8]>"` to questions in memory/questions.jsonl that lack one
+//   check  validate every note in memory/notes (format, size, kind, date, unique ids, supersedes)
+//          and memory/questions.jsonl (one JSON object per line, unique ids); warns about stale notes
 //   stale  list notes citing repo paths that changed (or were removed) after the later of the
 //          note's `verified: <date> <commit>` commit and the note file's own last commit
 //   sync   make the store match the notes committed at HEAD: forget items whose note changed or
@@ -13,6 +14,7 @@ import { createHash } from "node:crypto";
 import {
   NOTES_DIR, RETIRED_DIR, NOTES_NODE_SET, NOTES_STORE, WEIGHT, SOFT_MAX, HARD_MAX,
   parseNote, repoRoot, committedNotes, git as readGit, listItems, forget, api, waitDone, type Note,
+  QUESTIONS_FILE, readQuestions, questionId,
 } from "./lib.ts";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -34,6 +36,24 @@ function ids() {
     writeFileSync(p, next); added++; console.log(`${id} ${f}`);
   }
   console.log(`${added} ids added`);
+  questionIds();
+}
+
+// Give each question without an id one from its text, rewriting only those lines.
+function questionIds() {
+  const p = `${root}/${QUESTIONS_FILE}`;
+  const { questions } = readQuestions(p);
+  const lines = readFileSync(p, "utf8").split("\n");
+  let added = 0;
+  for (const { line, ...q } of questions) {
+    if (q.id) continue;
+    const id = questionId(q);
+    const { id: _, ...fields } = q;
+    lines[line - 1] = JSON.stringify({ id, ...fields });
+    added++; console.log(`${id} ${QUESTIONS_FILE}:${line}`);
+  }
+  if (added) writeFileSync(p, lines.join("\n"));
+  console.log(`${added} question ids added`);
 }
 
 function problems(n: Note, retired: Set<string>): string[] {
@@ -127,7 +147,10 @@ function check(): boolean {
   const bad = validate(notes, retired, true);
   const st = staleNotes().length;
   console.log(`${notes.length} active notes, ${retired.length} retired, ${bad} with problems, ${st} stale (notes.ts stale)`);
-  return bad === 0;
+  const { questions, problems: qp } = readQuestions(`${root}/${QUESTIONS_FILE}`);
+  if (qp.length) console.log(`✗ ${QUESTIONS_FILE}\n  - ${qp.join("\n  - ")}`);
+  console.log(`${questions.length} questions, ${qp.length} problems`);
+  return bad === 0 && qp.length === 0;
 }
 
 async function sync() {

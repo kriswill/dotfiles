@@ -45,8 +45,11 @@ The root flake consumes this through a relative-path input with
 `modules/overlays.nix`. Moving it to its own repository means changing the
 input URL to `github:owner/pi`.
 
-Host configuration lives outside this flake. nebula's
-`modules/hosts/nebula/pi.nix` wraps it with Vertex AI defaults, and the stowed
+Host configuration lives outside this flake. `lib/pi-vertex.nix` wraps it
+with Vertex AI defaults (project, location, and a service-account key that
+sops-nix renders from `modules/hosts/pi-vertex.json`); nebula installs that through
+`modules/hosts/nebula/pi.nix` and a Mac through `programs.pi.enable`
+(`modules/darwin/pi.nix`, on k). The stowed
 `home/pi/.pi/agent/settings.json` picks the default provider, model and
 thinking level.
 

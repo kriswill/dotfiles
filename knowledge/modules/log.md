@@ -1,9 +1,16 @@
 # Log
 
+## 2026-12-04
+
+- **Update**: [pi](pi.md) and [pi (nebula)](nebula-pi.md) render the `pi-vertex` service-account key from sops and the wrapper names it in `GOOGLE_APPLICATION_CREDENTIALS`; no host needs a gcloud login ([decision](../decisions/pi-vertex-service-account.md)).
+- **Creation**: [pi](pi.md): a host-selective darwin module (`programs.pi.enable`, on k) installing the Vertex-wrapped pi that nebula runs. The wrapper moved to `lib/pi-vertex.nix` for both OSes, and the nebula doc is now [pi (nebula)](nebula-pi.md) (was `pi.md`).
+- **Update**: [pi](pi.md): verified on k after the ADC login; Neon answers through the wrapper, and the doc gains the no-terminal `nix shell` form of the login.
+- **Update**: [dotfiles-stow](dotfiles-stow.md): the darwin skip list drops `pi` on a Mac with `programs.pi.enable`, so `home/pi` is stowed there.
+
 ## 2026-12-03
 
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md): document the Bun launcher, local hook approvals and end-to-end recall check for project Codex sessions.
-- **Creation**: [pi (nebula)](pi.md): nebula installs pi wrapped with Vertex AI project/location defaults (agy's project, `us`) for Gemini 4 Neon with gcloud ADC; the stowed `home/pi` settings pick the default model, and [dotfiles-stow](dotfiles-stow.md) skip-lists it on macOS.
+- **Creation**: [pi (nebula)](nebula-pi.md): nebula installs pi wrapped with Vertex AI project/location defaults (agy's project, `us`) for Gemini 4 Neon with gcloud ADC; the stowed `home/pi` settings pick the default model, and [dotfiles-stow](dotfiles-stow.md) skip-lists it on macOS.
 
 ## 2026-12-02
 

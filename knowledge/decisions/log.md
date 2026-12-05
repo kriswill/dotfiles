@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-04
+
+- **Creation**: [Give pi a Vertex-Only Service Account Key in sops](pi-vertex-service-account.md): the `pi-vertex` account (Vertex AI User only) with its key in `modules/hosts/pi-vertex.json` for k, mini and nebula replaces the per-machine gcloud login, whose lifetime the Google Cloud organization controls; [pi-upstream-nix-on-vertex](pi-upstream-nix-on-vertex.md) points at it.
+- **Update**: [Curate the Dotfiles Agent Memory as Notes in Git](dotfiles-agent-memory-notes.md): the eval questions moved to `memory/questions.jsonl` with `merge=union`, after two hosts each appended `n30`/`n31` and the merge conflicted. New questions take `q-<hash>` ids from `notes.ts ids`; `notes.ts check` flags the duplicate id a union of two same-line edits leaves.
+
 ## 2026-12-03
 
 - **Update**: [Project-Scoped Cognee Memory](dotfiles-cognee-project-memory.md): Claude Code and opt-in Codex sessions use the same notes dataset, with per-harness release pins.

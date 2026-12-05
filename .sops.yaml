@@ -158,3 +158,11 @@ creation_rules:
           - *mini
           - *nebula
           - *soc
+  # pi's Vertex AI service account (pi-vertex@, Vertex AI User only): the
+  # hosts that install pi, so not the work Mac.
+  - path_regex: ^modules/hosts/pi-vertex\.json$
+    key_groups:
+      - age:
+          - *k
+          - *mini
+          - *nebula

@@ -51,7 +51,9 @@ at `mkOrder 1500` (the anchor that generated
 `home=/home/k`, `runAsUser = setpriv --reuid=k … -- env
 HOME=…` (not runuser, which opened a PAM session per package and flooded
 the streamed rebuild output), hook = named activation script `stowDotfiles` with
-`deps = ["users"]`. Each carries a skip list of the other OS's 7 packages —
+`deps = ["users"]`. The darwin list has one host-conditional entry: `pi`
+is skipped unless the Mac sets `programs.pi.enable` ([pi](pi.md)), since
+`home/pi` belongs to hosts that install pi, not to one OS. Each carries a skip list of the other OS's 7 packages —
 intentionally different lists that mirror-comment each other, not drift (see
 the [skip-lists decision](../decisions/stow-os-skip-lists.md) and the
 [cross-OS module twins pattern](../patterns/cross-os-module-twins.md)).

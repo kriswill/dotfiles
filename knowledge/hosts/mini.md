@@ -37,6 +37,11 @@ are opted into below per the
   ([decision](../decisions/git-signing-key-in-sops.md)); mini's source is
   unchanged.
 
+- [pi](../modules/pi.md): the pi coding agent on Gemini 4 Neon through
+  Vertex AI, with its settings stowed from `home/pi` and its credentials a
+  service-account key from sops, so this headless Mac needs no Google login
+  ([decision](../decisions/pi-vertex-service-account.md)).
+
 - [SSH client](../modules/mini-ssh-client.md): a separate Ed25519 machine key,
   encrypted for mini with sops, authenticates outgoing SSH without the
   interactive 1Password agent. All managed hosts authorize its public key
