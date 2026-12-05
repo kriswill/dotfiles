@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- **Update**: [Herdr](herdr.md) pins the desktop app at 0.1.20 from upstream's release manifest; herdr-core remains at 0.1.23.
 - **Update**: [pi](pi.md) is installed as a bun-compiled executable (`nix/binary.nix`); upstream's Node packaging stays as `pi-node` ([decision](../decisions/pi-bun-compiled-binary.md)).
 
 ## 2026-12-03

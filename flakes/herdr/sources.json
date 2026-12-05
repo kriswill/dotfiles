@@ -17,20 +17,20 @@
     }
   },
   "herdr-app": {
-    "version": "0.1.19",
+    "version": "0.1.20",
     "coreMin": "0.1.11",
     "targets": {
       "x86_64-linux": {
-        "url": "https://releases.herdr.dev/app/0.1.19/herdr-app-linux-x86_64.tar.gz",
-        "hash": "sha256-a1N3wj7pdXyEeR1ON0+c1TkwxSjZgCB6jwk0jw7f7zk="
+        "url": "https://releases.herdr.dev/app/0.1.20/herdr-app-linux-x86_64.tar.gz",
+        "hash": "sha256-1Supe3KzGeBFe8z5dInL6ltjb9v7+OUHMvt9F8K80tQ="
       },
       "aarch64-linux": {
-        "url": "https://releases.herdr.dev/app/0.1.19/herdr-app-linux-aarch64.tar.gz",
-        "hash": "sha256-G3rK7KfvmP2zpVTK+/sL4zr155g+OcCCgSwgAQT7U2A="
+        "url": "https://releases.herdr.dev/app/0.1.20/herdr-app-linux-aarch64.tar.gz",
+        "hash": "sha256-3tJ61/weI5MqTblR9Ctrj3kZvVdHf+PL3IovaZIqb/Q="
       },
       "aarch64-darwin": {
-        "url": "https://releases.herdr.dev/app/0.1.19/herdr-app-macos-aarch64.tar.gz",
-        "hash": "sha256-t9aAvWPKSdJ22PqOjcTUo5Z/WqmPKdk9ztsj9tpxX7o="
+        "url": "https://releases.herdr.dev/app/0.1.20/herdr-app-macos-aarch64.tar.gz",
+        "hash": "sha256-G2dN7LG9S3VfntuUYwbqHqLly4WU/+zB/p8bhAc+fPs="
       }
     }
   }
