@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- **Update**: [hermes-herdr-integration-shell-hook](hermes-herdr-integration-shell-hook.md): the hook and wrapper drop their herdr TUI half (the `report-agent-session` call, the marker's `herdr` field); the Herdr-app status path is unchanged ([drop-herdr-tui](drop-herdr-tui.md)).
 - **Creation**: [Drop the herdr TUI and Keep Only the Herdr App and hc](drop-herdr-tui.md): upstream stopped maintaining the TUI, so the fork input, `programs.herdr-cli`, herdr-nav and `home/herdr` are removed; herdr-md goes to the Macs and dotbar gets its own module. **Deprecation**: [vim-aware-pane-navigation](vim-aware-pane-navigation.md) (its herdr half), [herdr-ansi-tab-bar-entries](herdr-ansi-tab-bar-entries.md), [herdr-token-bar-patch](herdr-token-bar-patch.md), [herdr-usage-tab-indicator](herdr-usage-tab-indicator.md).
 
 ## 2026-12-04

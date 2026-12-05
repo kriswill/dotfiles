@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- **Update**: [Hermes Agent](hermes-agent.md), [Hermes on nebula](nebula-hermes-agent.md): `herdr.enable` is for the Herdr app only; the TUI session report is gone.
 - **Update**: [Herdr](herdr.md): the TUI is gone from both class modules, and the darwin one enables herdr-md on every Mac ([decision](../decisions/drop-herdr-tui.md)). [Herdr on nebula](nebula-herdr.md) follows.
 - **Creation**: [dotbar](dotbar.md): its own module twin for the Claude Code statuslines, out of the user-package lists.
 

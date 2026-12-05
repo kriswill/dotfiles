@@ -102,6 +102,13 @@ Two scripts, TypeScript on bun, with shared helpers in `common.ts`:
   hooks registered, the allowlist holds exactly them, and
   `plugins/herdr-agent-state` is gone.[^subflake-readme]
   Landed in commit `1d1109d`.
+- 2026-12-05: the herdr TUI half is removed with the TUI
+  ([drop-herdr-tui](drop-herdr-tui.md)). The wrapper marks only herdr-core
+  terminals (`HC_TERMINAL_ID`), the marker's `herdr` field and the hook's
+  `herdr pane report-agent-session` call are gone, and a marker left by an
+  older wrapper in a TUI pane is ignored. The Herdr-app path is unchanged:
+  run against a fake `HERMES_HOME`, each hook event wrote the same OSC 7501
+  record as before (idle, working, blocked with `kind`).
 
 [^hermes-hooks]: Hermes Agent docs: Event Hooks, the shell-hook section and its consent model
 [^shell-hooks-py]: hermes-agent `agent/shell_hooks.py`: the stdin payload, `shell-hooks-allowlist.json`, and `sync_from_config` (about every 30 s)

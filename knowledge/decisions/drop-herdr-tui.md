@@ -75,10 +75,11 @@ Left behind on each machine, for a person to remove: `~/.config/herdr`
 `~/.local/bin/dotbar-usage`. Restow doesn't clean up after a package that no
 longer exists.
 
-Not touched: hermes-agent's Herdr integration. Its hook still has a branch
-that reports a session to a TUI pane (`herdr pane report-agent-session`),
-which can no longer be reached; its Herdr-app half (OSC 7501 status) is live.
-The work profile's own `herdr-*` Claude hooks in `~/.claude-work` are outside
-this repository.
+hermes-agent's Herdr integration lost its TUI half in a follow-up the same
+day: the hook no longer calls `herdr pane report-agent-session`, and the
+`hermes` wrapper marks only herdr-core terminals. Its Herdr-app half (OSC
+7501 status) is unchanged
+([record](hermes-herdr-integration-shell-hook.md)). The work profile's own
+`herdr-*` Claude hooks in `~/.claude-work` are outside this repository.
 
 [^subflake-readme]: flakes/herdr/README.md

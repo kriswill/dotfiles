@@ -136,8 +136,9 @@ Upstream's options keep their meaning, except for these:
     It maps the session to a pty through the CLI's terminal breadcrumbs
     (`$HERMES_HOME/terminal-sessions/`, so `session.terminal_continue` must
     stay on) and the live marker, then writes OSC 7501
-    working/idle/blocked to the pty (Herdr app) or runs
-    `herdr pane report-agent-session` (Herdr TUI).
+    working/idle/blocked to the pty, which the Herdr app shows. Until
+    2026-12-05 it also ran `herdr pane report-agent-session` for panes of
+    the herdr TUI, which is no longer installed.
   Activation approves exactly this build's hook in
   `shell-hooks-allowlist.json` (shell hooks need consent) and drops earlier
   builds' approvals; the gateway rereads it within ~30 s. It also removes the

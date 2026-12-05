@@ -88,8 +88,9 @@ this file only sets options.
   ```
 
 - **Herdr integration** (`herdr.enable = true`). An interactive `hermes` in
-  a herdr TUI pane reports its session id, so herdr can resume it. In a Herdr
-  app pane it shows as idle, working or blocked from launch to exit. It
+  a Herdr app pane shows as idle, working or blocked from launch to exit.
+  (In a herdr TUI pane it also reported its session id, until the TUI was
+  dropped on 2026-12-05.) It
   replaced herdr's generated Python plugin, which read the pane from the
   gateway's environment and never fired
   ([decision](../decisions/hermes-herdr-integration-shell-hook.md)). Keep

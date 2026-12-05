@@ -11,10 +11,8 @@ export interface PaneMarker {
   pid: number;
   /** The pane's pty, e.g. /dev/pts/3. */
   tty: string;
-  /** Herdr app (herdr-core): set when HC_TERMINAL_ID is. */
-  hc?: { terminal: string };
-  /** Herdr TUI: set when HERDR_ENV=1 and HERDR_PANE_ID are. */
-  herdr?: { pane: string; socket?: string; bin?: string };
+  /** The herdr-core terminal ($HC_TERMINAL_ID) the Herdr app shows as this pane. */
+  hc: { terminal: string };
 }
 
 export const APP = "hermes";

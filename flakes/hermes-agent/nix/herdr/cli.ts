@@ -5,7 +5,7 @@
 //   - leaves a marker naming the pane's pty for hook.ts, the gateway's shell
 //     hook, which runs in the hermes-agent service and can't see this
 //     terminal; the CLI's breadcrumb maps the session to the same pty;
-//   - in a Herdr app (herdr-core) pane, reports `idle` at launch, so the
+//   - reports `idle` at launch, so the
 //     Agents list shows Hermes before the first prompt (no gateway hook fires
 //     when the CLI creates its session), and `state=clear` at exit
 //     (herdr-core otherwise keeps a status until the pane's shell exits).
@@ -59,20 +59,17 @@ function stdinTty(): string | null {
 }
 
 function paneMarker(): PaneMarker | null {
-  const env = process.env;
-  const hc = env.HC_TERMINAL_ID ? { terminal: env.HC_TERMINAL_ID } : undefined;
-  const herdr = env.HERDR_ENV === "1" && env.HERDR_PANE_ID
-    ? { pane: env.HERDR_PANE_ID, socket: env.HERDR_SOCKET_PATH, bin: env.HERDR_BIN_PATH }
-    : undefined;
-  if (!hc && !herdr) return null;
+  // A Herdr pane is a herdr-core terminal. (The herdr TUI's panes, marked by
+  // HERDR_ENV and HERDR_PANE_ID, were supported until the TUI was dropped.)
+  const terminal = process.env.HC_TERMINAL_ID;
+  if (!terminal) return null;
   if (!process.stdin.isTTY || !process.stdout.isTTY) return null;
   const tty = stdinTty();
   if (!tty) return null;
-  return { pid: process.pid, tty, hc, herdr };
+  return { pid: process.pid, tty, hc: { terminal } };
 }
 
 function report(marker: PaneMarker, state: string): void {
-  if (!marker.hc) return;
   try {
     writeTty(marker.tty, osc7501(state));
   } catch {

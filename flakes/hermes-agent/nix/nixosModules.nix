@@ -22,9 +22,8 @@
 #     process under a running session inherits __NIXOS_SET_ENVIRONMENT_DONE=1
 #     and skips it, and the CLI then silently creates and uses an unmanaged
 #     ~/.hermes.
-#   - herdr.enable adds a Herdr integration, for the Herdr TUI and the Herdr
-#     app alike: a `hermes` CLI wrapper and a gateway shell hook, both
-#     TypeScript on bun (nix/herdr).
+#   - herdr.enable adds a Herdr integration for the Herdr app: a `hermes` CLI
+#     wrapper and a gateway shell hook, both TypeScript on bun (nix/herdr).
 #   - Container mode is gone, and with it stateDir/home.
 #
 # Usage:
@@ -158,9 +157,8 @@
           herdr = {
             enable = mkEnableOption ''
               the Herdr integration (./herdr, TypeScript on bun). In a Herdr
-              TUI pane it reports the session id so herdr can resume Hermes
-              sessions; in a Herdr app (herdr-core) pane it reports
-              idle/working/blocked status, from launch to exit. Needs
+              app (herdr-core) pane it reports idle/working/blocked
+              status, from launch to exit. Needs
               addToSystemPackages: the wrapped `hermes` CLI marks the pane
             '';
           };

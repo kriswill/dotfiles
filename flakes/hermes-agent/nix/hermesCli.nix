@@ -14,8 +14,7 @@
 #     pane for the gateway's shell hook and reports idle/clear to a Herdr app
 #     pane itself. The hook (./herdr/hook.ts) maps a session to the pane's
 #     pty through the CLI's terminal breadcrumbs and the marker, then writes
-#     OSC 7501 to the pty (Herdr app) or runs `herdr pane
-#     report-agent-session` (Herdr TUI). Both are TypeScript on bun, not a
+#     OSC 7501 to the pty. Both are TypeScript on bun, not a
 #     Hermes plugin: those are Python, loaded into the gateway, which never
 #     sees the pane.
 { lib, pkgs }:

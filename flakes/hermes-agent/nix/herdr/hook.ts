@@ -14,12 +14,12 @@
 // Herdr app (herdr-core) panes take status only as OSC 7501 written to the
 // terminal (herdrdev/herdr-core#42: no API writes it), so the record goes
 // straight to the pane's pty, where the core parses it as the pane's output.
-// Herdr TUI panes get the session id via `herdr pane report-agent-session`,
-// as the plugin `herdr integration install hermes` writes does.
+// (Until the herdr TUI was dropped, its panes also got the session id through
+// `herdr pane report-agent-session`.)
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { APP, hermesHome, markerDir, osc7501, ttyKey, writeTty, type PaneMarker } from "./common.ts";
+import { hermesHome, markerDir, osc7501, ttyKey, writeTty, type PaneMarker } from "./common.ts";
 
 interface Payload {
   hook_event_name?: string;
@@ -63,33 +63,12 @@ function panesOf(sessionId: string): PaneMarker[] {
 }
 
 function status(pane: PaneMarker, state: string, fields: Record<string, string> = {}): void {
+  // A marker left by an older wrapper in a herdr TUI pane has no `hc`.
   if (!pane.hc) return;
   try {
     writeTty(pane.tty, osc7501(state, fields));
   } catch {
     // the pane is gone
-  }
-}
-
-function reportSession(pane: PaneMarker, sessionId: string, startSource: string): void {
-  if (!pane.herdr) return;
-  const { pane: paneId, socket, bin } = pane.herdr;
-  const env: Record<string, string | undefined> = { ...process.env, HERDR_ENV: "1", HERDR_PANE_ID: paneId };
-  // The gateway's own HOME would point herdr at the wrong socket.
-  if (socket) env.HERDR_SOCKET_PATH = socket;
-  try {
-    Bun.spawnSync(
-      [
-        bin || "herdr", "pane", "report-agent-session", paneId,
-        "--source", `herdr:${APP}`, "--agent", APP,
-        "--seq", `${Date.now()}000000`,
-        "--agent-session-id", sessionId,
-        "--session-start-source", startSource,
-      ],
-      { env, stdout: "ignore", stderr: "ignore", timeout: 1000 },
-    );
-  } catch {
-    // herdr missing or not running
   }
 }
 
@@ -104,20 +83,13 @@ function main(): void {
   for (const pane of panesOf(sessionId)) {
     switch (event) {
       case "on_session_start":
-        reportSession(pane, sessionId, "startup");
-        status(pane, "idle");
-        break;
       case "on_session_reset":
-        reportSession(pane, sessionId, "new");
-        status(pane, "idle");
-        break;
-      case "pre_llm_call":
-        if (str(extra.platform) === "cli") reportSession(pane, sessionId, "resume");
-        status(pane, "working");
-        break;
       case "post_llm_call":
       case "agent_loop_stopped":
         status(pane, "idle");
+        break;
+      case "pre_llm_call":
+        status(pane, "working");
         break;
       case "on_human_input_request":
         status(pane, "blocked", { kind: str(extra.kind) === "approval" ? "permission" : "question" });
