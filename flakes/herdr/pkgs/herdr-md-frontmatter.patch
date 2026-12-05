@@ -1,0 +1,225 @@
+herdr-md: draw YAML front matter as a key/value table
+
+A file that opens with `---`, some `key:` lines and a closing `---` (or
+`...`) is read by plain Markdown as a rule followed by a setext heading: the
+viewer showed an empty first line and the metadata in heading type. A marked
+block extension now takes it, only as a document's first block, and returns
+a headerless two-column `table` token: a top-level key with its value beside
+it, and each indented line (a list item, a nested key) in its own row of the
+value column. A key with nothing after its colon shares a row with the first
+indented line below it, so an array's name sits beside its first item. Values
+are inline Markdown. The viewer draws the keys like a table's header cells:
+semibold, in the colour of a first-level heading, and the whole block as one
+grey box: a faint tint of the foreground behind every row, the table border
+around it, and no
+lines or stripes between rows.
+
+tableRows maps each row to its own source lines, so the cursor, line numbers
+and highlights work as for any table. Chunking doesn't start a chunk at a
+blank line inside the front matter, and later chunks are lexed with it off,
+so chunked and whole-file lexing agree.
+
+Ours, for the repo's notes and knowledge docs; not sent upstream yet.
+Applies after herdr-md-linux.patch (both touch main.js).
+
+diff --git a/mods/herdr-md/lex.js b/mods/herdr-md/lex.js
+index c0f26a9..d046d39 100644
+--- a/mods/herdr-md/lex.js
++++ b/mods/herdr-md/lex.js
+@@ -36,6 +36,54 @@ marked.use({ extensions: [{
+     return { type: "footnote", raw: m[0], id: m[1], text };
+   },
+ }] });
++
++// YAML front matter: `---` on the file's first line through the next `---` or
++// `...` line, holding at least one `key:`. Plain Markdown reads that as a rule
++// and then a setext heading; here it is a two-column table with no header, one
++// row per YAML line: a top-level `key: value` is the key (which the viewer
++// draws like a table header: semibold, in the heading colour) and its value,
++// and an indented line (a list item, a nested key) continues the value column
++// under the key above it. A key with nothing after its colon shares a row with
++// the first indented line below it, so an array's name sits beside its first
++// item. Values are inline Markdown, so `code` and links draw. `front` holds
++// each row's first and last line within the block, for tableRows. Only a
++// document's first block can be one, so later chunks are lexed with it off
++// (lexChunk).
++const FRONT = /^---[^\S\n]*\n([\s\S]*?\n)?(?:---|\.\.\.)[^\S\n]*(?:\n|$)/;
++const frontMatter = src => { const m = FRONT.exec(src); return m && /^[\w-]+[^\S\n]*:/m.test(m[1] || "") ? m : null; };
++const unquote = v => {
++  const q = v[0];
++  if (v.length > 1 && (q === "'" || q === '"') && v.endsWith(q)) return q === "'" ? v.slice(1, -1).replace(/''/g, "'") : v.slice(1, -1).replace(/\\(["\\])/g, "$1");
++  return v;
++};
++let frontOK = true;
++marked.use({ extensions: [{
++  name: "frontmatter", level: "block",
++  tokenizer(src, tokens) {
++    if (!frontOK || tokens !== this.lexer.tokens || tokens.length) return;
++    const m = frontMatter(src);
++    if (!m) return;
++    const cell = text => ({ text, tokens: this.lexer.inlineTokens(text) });
++    const rows = [], front = [], lines = (m[1] || "").split("\n");
++    const item = line => unquote(line.trim().replace(/^-\s+/, ""));
++    for (let k = 0; k < lines.length; k++) {
++      const line = lines[k];
++      if (!line.trim()) continue;
++      const kv = /^([\w-]+)[^\S\n]*:(?:[^\S\n]+(.*))?$/.exec(line);
++      const value = kv ? unquote((kv[2] || "").trim()) : "";
++      let last = k;
++      if (kv && !value) {
++        let j = k + 1;
++        while (j < lines.length && !lines[j].trim()) j++;
++        if (j < lines.length && /^\s/.test(lines[j])) last = j;
++      }
++      rows.push(kv ? [cell(kv[1]), cell(last > k ? item(lines[last]) : value)] : [cell(""), cell(item(line))]);
++      front.push([k + 1, last + 1]);
++      k = last;
++    }
++    return { type: "table", raw: m[0], front, align: [null, null], header: [cell(""), cell("")], rows };
++  },
++}] });
+ export { marked };
+ 
+ export const CHUNK = 4000, LEX_MAX = 512000;
+@@ -49,12 +97,15 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+ const RAW_HTML = /^ {0,3}<(pre|script|style|textarea)(?:\s|>|$)/i;
+ 
+ // Every position where a new chunk may start: the first character of a line
+-// that follows a blank line, outside fenced code, $$ math, an HTML comment or a
+-// <pre>/<script>/<style>/<textarea> block (all of which may hold blank lines).
++// that follows a blank line, outside front matter, fenced code, $$ math, an HTML
++// comment or a <pre>/<script>/<style>/<textarea> block (all of which may hold
++// blank lines).
+ // Yields [index, line] (line is 1-based). Linear in the text.
+ export function* boundaries(text) {
+   let pos = 0, line = 1, blank = false;
+   let fence = null, until = -1;           // inside a fence; or inside math/comment/html up to index `until`
++  const front = frontMatter(text);
++  if (front) until = front[0].length - 1;
+   const closer = /\$\$[^\S\n]*(?:\n|$)/g;
+   let noCloserFrom = Infinity;            // no math closer at or after this index
+   const mathEnd = from => {
+@@ -144,11 +195,13 @@ export function refDefs(text) {
+   return links;
+ }
+ 
+-// Lex one chunk, with the whole document's reference definitions.
+-export function lexChunk(text, links = null) {
++// Lex one chunk, with the whole document's reference definitions. `first`:
++// this chunk starts the document, so it may open with front matter.
++export function lexChunk(text, links = null, first = true) {
+   const lx = new marked.Lexer();
+   if (links) Object.assign(lx.tokens.links, links);
+-  return lx.lex(text);
++  frontOK = first;
++  try { return lx.lex(text); } finally { frontOK = true; }
+ }
+ 
+ const isComment = tok => tok.type === "html" && /^\s*(<!--[\s\S]*?-->\s*)+$/.test(tok.raw);
+@@ -190,6 +243,12 @@ export function blocks(src, tokens, base = 0) {
+ // keeps the table whole.
+ export function tableRows(tok) {
+   const lines = tok.raw.replace(/\n+$/, "").split("\n");
++  // Front matter (the extension above): no header, and each row names its lines.
++  if (tok.front) {
++    const rows = tok.rows.map((_row, r) => ({ type: "trow", table: tok, r, raw: lines.slice(tok.front[r][0], tok.front[r][1] + 1).join("\n") }));
++    rows.forEach((b, k) => { b.first = k === 0; b.last = k === rows.length - 1; });
++    return rows.length ? rows : [tok];
++  }
+   if (lines.length !== tok.rows.length + 2) return [tok];
+   const head = tok.header.some(h => h.text.trim());
+   const out = head ? [{ type: "trow", table: tok, r: -1, raw: `${lines[0]}\n${lines[1]}` }] : [];
+@@ -247,7 +306,7 @@ export function lexAll(text, size = CHUNK) {
+   const chunks = splitChunks(text, size), links = chunks.length > 1 ? refDefs(text) : null;
+   const tokens = [], list = [];
+   for (const c of chunks) {
+-    const toks = lexChunk(c.text, links);
++    const toks = lexChunk(c.text, links, c.line === 1);
+     for (const t of toks) tokens.push(t);
+     for (const b of blocks(c.text, toks, c.line - 1)) list.push(b);
+   }
+diff --git a/mods/herdr-md/main.js b/mods/herdr-md/main.js
+index 52d6cb3..4348cda 100644
+--- a/mods/herdr-md/main.js
++++ b/mods/herdr-md/main.js
+@@ -336,7 +336,7 @@ export default class Md extends View {
+         const links = chunks.length > 1 ? refDefs(cap.text) : null;
+         const fresh = this.shown !== file, tokens = [], list = [];
+         for (let k = 0; k < chunks.length; k++) {
+-          const c = chunks[k], toks = lexChunk(c.text, links);
++          const c = chunks[k], toks = lexChunk(c.text, links, c.line === 1);
+           this.prepare(toks, codes);
+           for (const x of toks) tokens.push(x);
+           for (const b of blocks(c.text, toks, c.line - 1)) list.push(b);
+@@ -1230,8 +1230,13 @@ export default class Md extends View {
+     const weight = this.tableWidths(tok), head = r < 0;
+     const cell = (c, j) => div().w(0).flex_grow(weight[j]).min_w(0).px(12).py(7)
+       .when(tok.align[j] === "right", el => el.text_right()).when(tok.align[j] === "center", el => el.text_center())
+-      .child(this.inline(head ? `${id}-h${j}` : `${id}-${r}-${j}`, c.text));
+-    return h_flex().when(head, el => el.font_semibold().text_color(t.ansi4)).children((head ? tok.header : tok.rows[r]).map(cell));
++      // Front matter (lex.js): its keys are the labels, in the colour of a first-level
++      // heading. Plain text, as a heading is: a TextView keeps its own colour.
++      .when(Boolean(tok.front) && j === 0, el => el.font_semibold().text_color(t.ansi4))
++      .child(tok.front && j === 0 ? c.text : this.inline(head ? `${id}-h${j}` : `${id}-${r}-${j}`, c.text));
++    // A front-matter label stays on its value's first line when the value wraps.
++    return h_flex().when(Boolean(tok.front), el => el.items_start())
++      .when(head, el => el.font_semibold().text_color(t.ansi4)).children((head ? tok.header : tok.rows[r]).map(cell));
+   }
+ 
+   // One top-level block, measured, with its highlight tint and note.
+@@ -1281,9 +1286,14 @@ export default class Md extends View {
+         .when(!tr, el => el.px(14).mx(-14).rounded(6))
+         // A table row draws its piece of the table's frame, and its stripe under
+         // any tint, so the cursor layer still shows on it.
+-        .when(Boolean(tr), el => el.overflow_hidden().border_x(1).border_t(1).border_color(t.border)
++        // Front matter (lex.js) is one grey box: no lines or stripes between its rows,
++        // and a faint tint of the foreground behind them (a theme's surface and border
++        // can be the background's own colour, which would hide the box).
++        .when(Boolean(tr), el => el.overflow_hidden().border_x(1).border_color(t.border)
++          .when(!tr.table.front || tr.first, el => el.border_t(1))
+           .when(tr.first, el => el.rounded_t(8)).when(tr.last, el => el.rounded_b(8).border_b(1))
+-          .when(tr.r < 0, el => el.bg(t.surface)).when(tr.r % 2 === 1, el => el.bg(t.canvas)))
++          .when(Boolean(tr.table.front), el => el.bg(t.foreground + "0d"))
++          .when(!tr.table.front && tr.r < 0, el => el.bg(t.surface)).when(!tr.table.front && tr.r % 2 === 1, el => el.bg(t.canvas)))
+         .when(cur, el => el.on_size_change((size, cx) => {
+           const w = size.width, h = size.height, c = this.curSize;   // zoomed px, as .loop wants
+           if (c?.i !== i || c.w !== w || c.h !== h) { this.curSize = { i, w, h }; cx.notify(); }
+diff --git a/test/lex.test.mjs b/test/lex.test.mjs
+index f19c750..dbb1bc9 100644
+--- a/test/lex.test.mjs
++++ b/test/lex.test.mjs
+@@ -284,4 +284,34 @@ t("a $$ formula wrapped across lines stays inline and leaves the next block alon
+   assert.equal(lexAll(big, 200).blocks.filter(b => b.type === "math").length, 40);
+ });
+ 
++t("front matter on the first line is a key/value table, an array's name beside its first item, and nowhere else", () => {
++  const fm = "---\nid: n-1\nkind: note\n\nsource:\n  - 'it''s `a: b`'\n  - second\ntitle: \"say \\\"hi\\\"\"\nempty:\n---\n";
++  const doc = fm + "\n# Title\n\nBody.\n";
++  const bs = lexAll(doc).blocks;
++  assert.deepEqual(bs.map(b => [b.type, b.from, b.to]),
++    [["trow", 2, 2], ["trow", 3, 3], ["trow", 5, 6], ["trow", 7, 7], ["trow", 8, 8], ["trow", 9, 9], ["heading", 12, 12], ["paragraph", 14, 14]]);
++  const table = bs[0].table;
++  assert.deepEqual(table.rows.map(r => r.map(c => c.text)),
++    // An array's name shares a row with its first item; a key with nothing under it stands alone.
++    [["id", "n-1"], ["kind", "note"], ["source", "it's `a: b`"], ["", "second"], ["title", 'say "hi"'], ["empty", ""]]);
++  assert.ok(!table.header.some(h => h.text.trim()), "no header row");
++  assert.ok(bs[0].first && bs[5].last && !bs[1].first && !bs[1].last, "the frame's ends");
++  assert.equal(table.rows[2][1].tokens[1].type, "codespan", "values are inline Markdown");
++  assert.equal(lexAll("---\ntitle: x\n...\n\ntext\n").blocks[0].type, "trow", "closed by ...");
++  // Split small, the blank line inside the front matter starts no chunk.
++  const long = doc + Array.from({ length: 12 }, (_, i) => `\nParagraph ${i} of some filler text.\n`).join("");
++  sameAsWhole(long, 1);
++  // Not front matter: a rule mid-document, a rule with no key, one in a quote.
++  const types = src => lexAll(src).blocks.map(b => b.type);
++  assert.deepEqual(types("Intro.\n\n---\nkey: value\n---\n"), ["paragraph", "hr", "heading"]);
++  assert.deepEqual(types("---\n\nJust text\n\n---\n"), ["hr", "paragraph", "hr"]);
++  assert.deepEqual(types("> ---\n> key: value\n> ---\n"), ["blockquote"]);
++  assert.equal(marked.lexer("> ---\n> key: value\n> ---\n")[0].tokens[0].type, "hr");
++  // A later chunk that happens to start with one is still a rule and a heading.
++  const filler = Array.from({ length: 6 }, (_, i) => `Filler paragraph ${i}.\n`).join("\n");
++  sameAsWhole(filler + "\n---\nkey: value\n---\n\nEnd.\n", 1);
++  // An ordinary table still maps its rows to the lines after the |---| line.
++  assert.deepEqual(lexAll("| a | b |\n|---|---|\n| 1 | 2 |\n").blocks.map(b => [b.r, b.from]), [[-1, 1], [0, 3]]);
++});
++
+ console.log(`${n} passed`);

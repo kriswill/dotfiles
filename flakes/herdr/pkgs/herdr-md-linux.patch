@@ -8,23 +8,23 @@ tested on macOS), and a key help that shows the keys keys.json really binds.
 - Help: the "anywhere in Herdr" row lists the keys bound to a pane.split into
   the picker, read from keys(), instead of a fixed cmd-shift-o.
 
-Made against e96cc755eb1afd18209822b638f1e7664685193e; ./herdr-md.nix applies it.
+Made against 0feca76171782c4499f76b31b600e56282af275d; ./herdr-md.nix applies it.
 Paths are relative to the upstream repo root (git apply / patch -p1).
 
 diff --git a/mods/herdr-md/main.js b/mods/herdr-md/main.js
-index b75e4c9..9e92690 100644
+index 7df7be1..52d6cb3 100644
 --- a/mods/herdr-md/main.js
 +++ b/mods/herdr-md/main.js
 @@ -15,7 +15,7 @@
  // videos are copied here (base64 over exec) because the app only draws local files.
  import { View, div, image } from "gpui-kit";
  import { v_flex, h_flex, Editor, EditorState, TextView, InputState, Input } from "gpui-base";
--import { props, readTextFile, watchFolder, exec, theme, settings, home, appHome, nextCommand, panes, spaces, focused, run } from "herdr";
-+import { props, readTextFile, watchFolder, exec, theme, settings, home, appHome, nextCommand, panes, spaces, focused, run, window as appWindow, keys } from "herdr";
+-import { props, readTextFile, watchFolder, exec, theme, settings, home, appHome, nextCommand, panes, spaces, focused, run, shared } from "herdr";
++import { props, readTextFile, watchFolder, exec, theme, settings, home, appHome, nextCommand, panes, spaces, focused, run, shared, window as appWindow, keys } from "herdr";
  import { marked, splitChunks, capSource, refDefs, lexChunk, blocks, LEX_MAX } from "./lex.js";
- import { inlineMath } from "./tex.js";
- import { hash as bhash, diffBlocks, slug, labelOf, inlineRoles, alertOf, ALERTS, nextNumberMode, ordinals, gutterLabel, nextLook, nextMotion, parseCursorPref, cursorParts, LOOK_NAMES } from "./doc.js";
-@@ -47,9 +47,9 @@ const HELP = [[
+ import { inlineMath, splitInline, texToUnicode } from "./tex.js";
+ import { hash as bhash, diffBlocks, slug, labelOf, inlineRoles, footnoteBackId, alertOf, ALERTS, nextNumberMode, ordinals, gutterLabel, nextLook, nextMotion, parseCursorPref, cursorParts, LOOK_NAMES } from "./doc.js";
+@@ -52,9 +52,9 @@ const HELP = [[
    ["SHARE", [["V", "select blocks"], ["y", "copy the markdown source"], ["p", "pin the selection for Claude"], ["Esc", "unselect, close search, unpin"]]],
    ["FIND A FILE (ctrl-p)", [["ctrl-n ctrl-p", "next / previous (or ctrl-j ctrl-k, arrows)"], ["Enter", "open here (Backspace comes back)"],
      ["ctrl-v", "open in a split to the right"], ["ctrl-d ctrl-u", "scroll the preview"], ["Esc", "close"],
@@ -34,9 +34,9 @@ index b75e4c9..9e92690 100644
 -  ["READ", [["ctrl-p", "find a markdown file, with preview (ctrl-f: folders, ctrl-g: up a folder)"], ["o", "outline"], ["Enter", "fold a heading, follow a link, zoom a figure, play a video"], ["O", "open a video in QuickTime"], ["Backspace", "back after a link"],
 +  ["READ", [["ctrl-p", "find a markdown file, with preview (ctrl-f: folders, ctrl-g: up a folder)"], ["o", "outline"], ["Enter", "fold a heading, follow a link, zoom a figure, play a video"], ["O", "@player"], ["Backspace", "back after a link"],
      ["za zc zo", "toggle / close / open fold"], ["zM zR", "fold / unfold all"], ["] [", "next / previous change"], ["c", "clear change marks"],
-     ["/", "search"], ["n N", "next / previous match or note"], ["#", "line numbers: absolute, relative, off"],
+     ["/", "search"], ["n N", "next / previous match or note"], ["#", "line numbers: absolute, relative, off (remembered)"],
      ["C", "cursor look: highlight, number badge, lift"], ["B", "cursor motion: blink (default), steady, pulse, grow"]]],
-@@ -91,6 +91,16 @@ const MODIFIER_KEYS = ["shift", "control", "alt", "platform", "function", "capsl
+@@ -96,6 +96,16 @@ const MODIFIER_KEYS = ["shift", "control", "alt", "platform", "function", "capsl
  // The app only loads images from its own folder, so local images are copied
  // here first. Hidden folder: saving into it doesn't hot-reload the mod.
  const CACHE = `mods/${MOD}/.cache`;
@@ -53,7 +53,7 @@ index b75e4c9..9e92690 100644
  const REMOTE_POLL = 1500;   // ms between stats of a remote file
  const REMOTE_HOME = {};   // machine -> promise of its $HOME
  const REMOTE_IMG_MAX = 20 << 20, REMOTE_VIDEO_MAX = 32 << 20;
-@@ -451,13 +461,14 @@ export default class Md extends View {
+@@ -474,13 +484,14 @@ export default class Md extends View {
      // Links come from untrusted documents: never hand `open` anything it could
      // run. Web and mail links go to the browser or mail app; local non-markdown
      // files are only revealed in Finder; other schemes are refused.
@@ -70,7 +70,7 @@ index b75e4c9..9e92690 100644
    }
  
    navigate(file, frag, cx, push) {
-@@ -664,9 +675,12 @@ export default class Md extends View {
+@@ -717,9 +728,12 @@ export default class Md extends View {
        } else ok = (await exec("cp", ["-p", abs, local])).code === 0;
        if (!ok) { this.images[href] = { missing: true }; continue; }
        let w = 800, h = 450;
@@ -85,7 +85,7 @@ index b75e4c9..9e92690 100644
        this.images[href] = { path: `${CACHE}/${name}`, w, h };
      }
    }
-@@ -704,9 +718,9 @@ export default class Md extends View {
+@@ -757,9 +771,9 @@ export default class Md extends View {
          v.abs = local;
        } else {
          v.abs = src;
@@ -98,7 +98,7 @@ index b75e4c9..9e92690 100644
        }
        const key = fnv(v.abs + sig), dir = `${CACHE}/v/${key}`;
        if (v.dir === dir && v.meta) continue;
-@@ -819,7 +833,7 @@ export default class Md extends View {
+@@ -872,7 +886,7 @@ export default class Md extends View {
      const n = this.videoList.indexOf(tok.href);
      return v_flex().my(8).gap(6).items_center()
        .child(div().id(`video-${n}`).cursor_pointer().on_click((_e, cx) => this.videoCmd(n, "toggle", undefined, cx)).child(v.entity))
@@ -107,7 +107,7 @@ index b75e4c9..9e92690 100644
    }
  
    figKey(tok) {
-@@ -962,7 +976,7 @@ export default class Md extends View {
+@@ -1128,7 +1142,7 @@ export default class Md extends View {
            .child(h_flex().h(28).px(12).items_center().justify_between().border_b(1).border_color(t.border).text_size(12).text_color(t.dim)
              .child(div().child(tok.lang || "text"))
              .child(div().id(`${id}-copy`).px(8).rounded(4).cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
@@ -116,7 +116,7 @@ index b75e4c9..9e92690 100644
            .child(div().h(Math.min(lines, 40) * 20 + 4).child(Editor.new(tok.state).size_full()));
        }
        case "blockquote": {
-@@ -1136,7 +1150,9 @@ export default class Md extends View {
+@@ -1327,7 +1341,9 @@ export default class Md extends View {
      cx.spawn(async cx => {
        const probe = await this.probeVideo(v.abs);
        if (probe.error) { v.error = probe.error; this.flash = `O: couldn't prepare: ${probe.error}`; return cx.notify(); }
@@ -127,7 +127,7 @@ index b75e4c9..9e92690 100644
      });
    }
  
-@@ -1613,6 +1629,19 @@ export default class Md extends View {
+@@ -1804,6 +1820,19 @@ export default class Md extends View {
      this.closeHelp(cx);
    }
  
@@ -147,7 +147,7 @@ index b75e4c9..9e92690 100644
    helpPanel(t) {
      const key = k => div().px(6).rounded(4).bg(t.surface).border_1().border_color(t.border).text_color(t.foreground).child(k);
      const w = Math.min(720, Math.max(280, this.colW + PAD * 2 - 40));
-@@ -1621,7 +1650,7 @@ export default class Md extends View {
+@@ -1812,7 +1841,7 @@ export default class Md extends View {
      // The filter: every word must appear in the section name, the keys or the description.
      const words = this.helpQ.toLowerCase().split(/\s+/).filter(Boolean);
      const hit = (section, [keys, what]) => words.every(w => `${section} ${keys} ${what}`.toLowerCase().includes(w));
@@ -156,8 +156,8 @@ index b75e4c9..9e92690 100644
      const count = cols.reduce((n, col) => n + col.reduce((m, [, rows]) => m + rows.length, 0), 0);
      return h_flex().id("md-help-wrap").absolute().left(0).w_full().justify_center().top(this.helpIn ? 18 : 30)
        .opacity(this.helpIn).transition("opacity", { duration: 180, easing: "ease-out" }).transition("top", { duration: 220, easing: "ease-out" })
-@@ -1720,7 +1749,7 @@ export default class Md extends View {
-     exec("sh", ["-c", 'mkdir -p "$1" && printf %s "$2" > "$1/.cursor.$$" && mv -f "$1/.cursor.$$" "$1/cursor.json"', "cursor", NOTES(), JSON.stringify({ look: this.look, motion: this.cmotion })]);
+@@ -1911,7 +1940,7 @@ export default class Md extends View {
+     exec("sh", ["-c", 'mkdir -p "$1" && printf %s "$2" > "$1/.cursor.$$" && mv -f "$1/.cursor.$$" "$1/cursor.json"', "cursor", NOTES(), JSON.stringify({ look: this.look, motion: this.cmotion, numbers: this.numbers })]);
    }
  
 -  yank() { const { text } = this.selection(); exec("sh", ["-c", 'printf %s "$1" | LANG=en_US.UTF-8 pbcopy', "yank", text]); this.flash = "copied"; }
@@ -165,7 +165,7 @@ index b75e4c9..9e92690 100644
  
    // Pin the selection for Claude: `mdh sel` prints it.
    share() {
-@@ -1802,7 +1831,7 @@ export default class Md extends View {
+@@ -1996,7 +2025,7 @@ export default class Md extends View {
        case "backspace": return this.back(cx);
        case "g": case "z": this.pending = k; return;
        case "V": case "v": this.anchor = this.anchor === null ? this.cursor : null; return cx.notify();
@@ -191,10 +191,10 @@ index e6ad04c..3233e0f 100755
  import argparse, json, os, re, subprocess, sys, time
  
 diff --git a/mods/herdr-md/render/render.mjs b/mods/herdr-md/render/render.mjs
-index e6338ff..7c0446b 100644
+index 491abe2..e016e0d 100644
 --- a/mods/herdr-md/render/render.mjs
 +++ b/mods/herdr-md/render/render.mjs
-@@ -52,6 +52,9 @@ function chrome() {
+@@ -71,6 +71,9 @@ function chrome() {
      "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
      "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
      "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",

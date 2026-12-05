@@ -347,6 +347,16 @@ pins both instead: the repo at a commit (`fetchFromGitHub`) and the
 renderer's npm dependencies from upstream's lock file (`fetchNpmDeps`).
 On top of that:
 
+- **`herdr-md-frontmatter.patch`.** A file that opens with YAML front matter
+  (`---`, `key:` lines, `---`) is plain Markdown for a rule and a setext
+  heading, so the viewer drew an empty first line and the metadata in heading
+  type. The patch makes it a headerless two-column table (keys in the heading
+  colour, values as inline Markdown; each array item in its own row, the
+  first beside the array's name), only as a document's first block, with a test in upstream's `test/lex.test.mjs`. Ours; not sent
+  upstream yet.
+- **`herdr-md-heading-sizes.patch`.** Headings at 24/20/17/16/15/15 px
+  instead of upstream's 34/26/21/18/16/15, because our titles are whole
+  sentences. Taste, not for upstream; the one line to edit to change it.
 - **`herdr-md-linux.patch`.** Upstream is built and tested on macOS. The
   patch gives each Mac tool a Linux counterpart, chosen by the window's
   platform (image sizes from ffprobe, the app clipboard, xdg-open), finds the
@@ -553,6 +563,7 @@ Only `settings.json` is per-OS (`home/herdr-app-darwin`, nebula's
   - `herdr-update-check.{nix,sh}`
   - `herdr-open.{nix,sh}` (its Herdr half: `home/herdr-app/.config/herdr-app/mods/herdr-open`)
   - `herdr-askpass.{nix,sh}` (its Herdr half: `home/herdr-app/.config/herdr-app/mods/herdr-askpass`)
-  - `herdr-md.nix`, `herdr-md-linux.patch` (the markdown viewer mod and `mdh`)
+  - `herdr-md.nix`, `herdr-md-linux.patch`, `herdr-md-frontmatter.patch`,
+    `herdr-md-heading-sizes.patch` (the markdown viewer mod and `mdh`)
 - `modules/`: `common.nix`, `nixos.nix`, `darwin.nix`
 - `tests/herdr-open-mod.test.ts`: the herdr-open mod against simulated windows

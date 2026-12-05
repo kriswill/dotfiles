@@ -1,0 +1,24 @@
+herdr-md: a smaller heading scale
+
+Upstream sizes headings 34/26/21/18/16/15 px over 15 px body text. The
+titles of this repo's notes and decision records are whole sentences, and
+at 34 px one took three lines of a side pane. This sets 24/20/17/16/15/15.
+
+Ours, a matter of taste; not for upstream. Applies after
+herdr-md-frontmatter.patch (all three patches touch main.js).
+
+diff --git a/mods/herdr-md/main.js b/mods/herdr-md/main.js
+index 4348cda..dc7fdd2 100644
+--- a/mods/herdr-md/main.js
++++ b/mods/herdr-md/main.js
+@@ -34,7 +34,9 @@ const isMath = tok => tok.type === "math" || (tok.type === "code" && /^(math|lat
+ 
+ // Body text in the person's terminal font (BerkeleyMono), falling back to Geist.
+ const BODY = () => settings().font_family || "Geist";
+-const SIZE = { body: 15, h1: 34, h2: 26, h3: 21, h4: 18, h5: 16, h6: 15 };
++// Ours: a tighter heading scale than upstream's 34/26/21/18/16/15. Our titles are
++// whole sentences, and at 34 one took three lines of a side pane.
++const SIZE = { body: 15, h1: 24, h2: 20, h3: 17, h4: 16, h5: 15, h6: 15 };
+ // MathJax lays math out in ex, at half an em: this sets display math to the body text size.
+ const MATH_EX = SIZE.body / 2;
+ const MAX_W = 960, PAD = 64, TOP = 28;

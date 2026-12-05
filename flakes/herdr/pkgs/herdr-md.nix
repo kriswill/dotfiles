@@ -7,7 +7,9 @@
 #
 # A mod can only be JavaScript that Herdr's own engine loads, but what it runs
 # can be anything. So, besides ./herdr-md-linux.patch (Linux support, and a key
-# help that reads keys.json), bun builds two files:
+# help that reads keys.json) and ./herdr-md-frontmatter.patch (YAML front
+# matter drawn as a key/value table) and ./herdr-md-heading-sizes.patch (a
+# smaller heading scale), bun builds two files:
 #
 # - main.js: the mod's eight modules as one. ~/.config/herdr-app/mods/herdr-md
 #   has to be a real, writable folder (Herdr writes its typings into every mod
@@ -63,13 +65,13 @@ in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "herdr-md";
   # Upstream has no tags; the date is the commit's.
-  version = "0-unstable-2026-11-17";
+  version = "0-unstable-2026-11-21";
 
   src = fetchFromGitHub {
     owner = "ryanthedev";
     repo = "herdr-md";
-    rev = "e96cc755eb1afd18209822b638f1e7664685193e";
-    hash = "sha256-vQ0a8kiLwgO4aulJccr/xiR6dqGq19ssg+AFmNypBXQ=";
+    rev = "0feca76171782c4499f76b31b600e56282af275d";
+    hash = "sha256-wSop6+dFGDoD7m8TYqo+ck9qSHsM9mNBAsPZBH3SHoE=";
   };
 
   # The renderer's dependencies, as npm's tarballs for every platform.
@@ -81,7 +83,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     hash = "sha256-0pJOytv6XqgCjLcokS8pfL6ZKP+k0Yr0IckS1GNO0ks=";
   };
 
-  patches = [ ./herdr-md-linux.patch ];
+  patches = [
+    ./herdr-md-linux.patch
+    # YAML front matter as a key/value table, not a rule and a heading.
+    ./herdr-md-frontmatter.patch
+    # Headings at 24/20/17/16/15/15 px instead of 34/26/21/18/16/15.
+    ./herdr-md-heading-sizes.patch
+  ];
 
   # The renderer is always there, so skip the probe that would run `npm
   # install`, and run the bundle.

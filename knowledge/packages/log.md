@@ -2,6 +2,8 @@
 
 ## 2026-12-05
 
+- **Update**: [herdr](herdr.md): herdr-md moves from upstream `e96cc75` (2026-11-17) to `0feca76` (2026-11-21: GitHub math syntax, footnotes, inline math, a remembered line-number mode). The lock file is unchanged, so the npm dependency pin stands; both fixed-output fetches were re-run and match. The Linux patch needed its import hunk redone, and a new `herdr-md-heading-sizes.patch` sets a smaller heading scale. Upstream now draws headings through its Markdown text view, which shows inline code in a title but no longer takes the heading colour.
+- **Update**: [herdr](herdr.md): herdr-md gains `herdr-md-frontmatter.patch`, which draws YAML front matter at the top of a file as a key/value table instead of an empty rule and a heading; checked in the viewer on k.
 - **Update**: [herdr](herdr.md) sub-flake loses the `herdr-cli` input and the `herdr-cli` and `herdr-nav` packages; its modules no longer take `self`, and `default` is the app. **Deprecation**: [herdr-nav](herdr-nav.md). [dotbar](dotbar.md) is installed by its own module.
 - **Creation**: [Bun](bun.md): a TEMPORARY overlay takes the hosts' bun from 1.4.4 to 1.4.5 with the hashes of the open NixOS/nixpkgs#592725, each checked against the release assets. The hosts' [pi](pi.md) and ccglass are compiled with it through `.override` in `modules/overlays.nix`; herdr-md and hermes-agent's CLI get it from the host's `pkgs`. Once nixpkgs has 1.4.5 it prints an evaluation warning.
 
