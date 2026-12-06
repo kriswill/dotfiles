@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-05
+
+- **Update**: the [html-doc skill](../home/agents/.agents/skills/html-doc/SKILL.md) gains a contents rail for long and reference documents: `assets/toc.html` (a collapsible left rail headed by the page title, current-section tracking, and a "you are here" pin and beam on every jump) and rules for when a document gets one. `scripts/verify.ts` replaces the inline verifier and also checks that fragments are copied verbatim and that the rail's skeleton is wired. `theme.html`'s palette adds `--panel` and `--shadow`; [system-update-report](packages/system-update-report.md) still parses it unchanged. `docs/pi.html` is the first document built on the rail.
+
+- **Update**: the [nrs manual](../docs/nrs-pipeline.html) moves from its in-flow contents box to the html-doc contents rail, with the stages and modes as subsections; its diagrams re-export byte-identical. The rail's landing beam now covers an `h2`'s whole section and stays while the reader moves between its subsections, and its pin sits inside a heading's top rule and padding. The skill's new `scripts/sync.ts` re-copies changed fragments into the documents built on them (`--add-rail` inserts the rail's).
+
 ## 2026-12-04
 
 - **Update**: the scaffolder's hosts pass keeps an existing `modules/` doc that names a host file in `resource:`, so `okf scaffold` no longer writes a stray `k-ssh-client.md` beside [`ssh-client.md`](modules/ssh-client.md) ([scaffold split](decisions/okf-scaffold-split.md)).

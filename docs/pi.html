@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pi — installation &amp; configuration across the fleet</title>
+<style>
+  /* ===== theme fragment 1 (verbatim from the html-doc skill) ===== */
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #1b1f24;
+    --muted: #57606a;
+    --rule: #d0d7de;
+    --code-bg: #f6f8fa;
+    --accent: #0969da;
+    --warn-bg: #fff8c5;
+    --warn-border: #d4a72c;
+    --danger-bg: #ffebe9;
+    --danger-border: #cf222e;
+    --ok-bg: #dafbe1;
+    --ok-border: #1a7f37;
+    --manual-bg: #ddf4ff;
+    --manual-fg: #0969da;
+    --config-bg: #fbefff;
+    --config-fg: #8250df;
+    --panel: #f6f8fa;
+    --shadow: rgba(31, 35, 40, 0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0d1117;
+      --ink: #e6edf3;
+      --muted: #9198a1;
+      --rule: #3d444d;
+      --code-bg: #151b23;
+      --accent: #4493f8;
+      --warn-bg: #2b2411;
+      --warn-border: #d29922;
+      --danger-bg: #2d1214;
+      --danger-border: #f85149;
+      --ok-bg: #0f2916;
+      --ok-border: #3fb950;
+      --manual-bg: #0c2d6b;
+      --manual-fg: #79c0ff;
+      --config-bg: #2c1a45;
+      --config-fg: #d2a8ff;
+      --panel: #151b23;
+      --shadow: rgba(1, 4, 9, 0.5);
+    }
+  }
+
+  /* Must come after the media query: same specificity, so source order is what
+     lets an explicit "dark" win on a light system. */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d1117;
+    --ink: #e6edf3;
+    --muted: #9198a1;
+    --rule: #3d444d;
+    --code-bg: #151b23;
+    --accent: #4493f8;
+    --warn-bg: #2b2411;
+    --warn-border: #d29922;
+    --danger-bg: #2d1214;
+    --danger-border: #f85149;
+    --ok-bg: #0f2916;
+    --ok-border: #3fb950;
+    --manual-bg: #0c2d6b;
+    --manual-fg: #79c0ff;
+    --config-bg: #2c1a45;
+    --config-fg: #d2a8ff;
+    --panel: #151b23;
+    --shadow: rgba(1, 4, 9, 0.5);
+  }
+
+  /* body MUST set both, or dark text lands on the browser's white default. */
+  body {
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  /* Fixed rather than inline so it stays reachable in a long document. Hidden
+     from print, where a theme control means nothing. */
+  #theme-toggle {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    color: var(--muted);
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  #theme-toggle:hover { color: var(--ink); border-color: var(--muted); }
+  #theme-toggle svg { width: 1.05rem; height: 1.05rem; display: block; }
+
+  /* The icon shows the theme you would switch TO -- a moon on a light page, a
+     sun on a dark one. Both icons ship in the markup and CSS picks one, so
+     switching never waits on script. */
+  #theme-toggle .icon-sun { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) #theme-toggle .icon-sun { display: block; }
+    :root:not([data-theme="light"]) #theme-toggle .icon-moon { display: none; }
+  }
+  :root[data-theme="dark"] #theme-toggle .icon-sun { display: block; }
+  :root[data-theme="dark"] #theme-toggle .icon-moon { display: none; }
+  @media print { #theme-toggle { display: none; } }
+
+  /* ===== contents rail: layout ===== */
+  html { scroll-behavior: smooth; }
+  body { margin: 0; transition: padding-left .18s ease; }
+  /* The column. Its top padding clears the two fixed corner buttons. A
+     document can widen it with its own .page rule after this fragment. */
+  .page { position: relative; max-width: 56rem; margin: 0 auto; padding: 3.5rem 1.25rem 4rem; }
+  h2[id], h3[id] { scroll-margin-top: 1.25rem; }
+
+  /* ===== contents rail ===== */
+  .toc {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 9;
+    width: 17rem;
+    margin: 0;
+    padding: 4.25rem .9rem 2rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--panel);
+    border-right: 1px solid var(--rule);
+    transition: transform .18s ease, visibility .18s;
+  }
+  .toc h4 {
+    margin: 0 0 .7rem .6rem;
+    font-size: .72rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+  /* The page's own title heads the rail and is its way back to the top. It is
+     the marked entry while the reader is above the first section. */
+  .toc a.toc-title {
+    align-items: flex-start;
+    margin: 0 0 1.1rem;
+    padding: .45rem .6rem;
+    color: var(--ink);
+    font-size: .95rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  .toc a.toc-title svg {
+    flex: none;
+    width: .95rem;
+    height: .95rem;
+    margin-top: .12rem;
+    color: var(--muted);
+  }
+  .toc a.toc-title:hover svg, .toc a.toc-title.active svg { color: var(--accent); }
+  .toc ol { margin: 0; padding: 0; list-style: none; font-size: .86rem; counter-reset: toc; }
+  .toc li { margin: 0; }
+  .toc > ol > li { counter-increment: toc; }
+  .toc a {
+    display: flex;
+    gap: .5rem;
+    padding: .34rem .6rem;
+    border-left: 2px solid transparent;
+    border-radius: 0 6px 6px 0;
+    color: var(--muted);
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .toc > ol > li > a::before {
+    content: counter(toc, decimal-leading-zero);
+    min-width: 1.35rem;
+    font-variant-numeric: tabular-nums;
+    opacity: .75;
+  }
+  .toc a:hover { color: var(--ink); background: var(--bg); }
+  .toc a.active { color: var(--ink); font-weight: 650; border-left-color: var(--accent); background: var(--bg); }
+  .toc ol ol { margin: 0 0 .2rem 1.85rem; font-size: .8rem; }
+  .toc ol ol a { padding: .2rem .6rem; }
+  :root[data-toc="closed"] .toc { transform: translateX(-100%); visibility: hidden; }
+  @media (min-width: 1100px) { :root[data-toc="open"] body { padding-left: 17rem; } }
+  @media (max-width: 1099px) { :root[data-toc="open"] .toc { box-shadow: 6px 0 24px var(--shadow); } }
+
+  /* Same geometry as the theme toggle, in the opposite corner. */
+  #toc-toggle {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    color: var(--muted);
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  #toc-toggle:hover { color: var(--ink); border-color: var(--muted); }
+  #toc-toggle svg { width: 1.05rem; height: 1.05rem; display: block; }
+
+  /* ===== "you are here": the landing marker =====
+     When a jump to a section settles, a pin pops into the left margin beside
+     the heading and sends out a ripple, and a beam draws down from it along the
+     section. Both stay while the reader is in that section and pull back up
+     when they scroll out of it. The script places #here; it is a twin of the
+     rail's active mark, in the same accent. */
+  #here {
+    position: absolute;
+    left: .2rem;
+    width: 3px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  #here.on { opacity: 1; }
+  #here .bar {
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    background: linear-gradient(to bottom, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent));
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform .35s ease;
+  }
+  #here.on .bar { transform: scaleY(1); transition: transform .75s cubic-bezier(.2, .8, .2, 1) .12s; }
+  #here .pin {
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+  #here.on .pin { animation: here-pop .45s cubic-bezier(.3, 1.6, .5, 1) both, here-ripple 1.1s ease-out .3s 2; }
+  @keyframes here-pop {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+  @keyframes here-ripple {
+    from { box-shadow: 0 0 0 3px var(--bg), 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
+    to { box-shadow: 0 0 0 3px var(--bg), 0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    #here, #here .bar, #here.on .bar { transition: none; }
+    #here.on .pin { animation: none; }
+  }
+
+  @media print {
+    .toc, #toc-toggle, #here { display: none; }
+    body { padding-left: 0 !important; }
+    .page { max-width: none; padding: 0; }
+  }
+
+  /* ===== page styling (all colours through the palette) ===== */
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  h1 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.3rem; margin-top: 2.5rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.3rem; }
+  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
+  .subtitle { color: var(--muted); margin-top: 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.1em 0.3em;
+    white-space: nowrap;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  code[data-wrap] { white-space: normal; overflow-wrap: anywhere; }
+  th, td { overflow-wrap: break-word; }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+  }
+  pre code { background: none; border: none; padding: 0; white-space: pre; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid var(--rule); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+  a { color: var(--accent); }
+  .callout {
+    border: 1px solid var(--warn-border);
+    background: var(--warn-bg);
+    border-radius: 6px;
+    padding: 0.6rem 0.9rem;
+    margin: 1rem 0;
+  }
+  .callout p { margin: 0.3rem 0; }
+  .path { color: var(--config-fg); }
+  ul li, ol li { margin: 0.3rem 0; }
+  .learned dt { font-weight: 600; margin-top: 0.9rem; }
+  .learned dd { margin: 0.25rem 0 0 0; }
+  .when { color: var(--muted); font-weight: 400; }
+</style>
+<script>
+  // In <head>, before any content renders: resolving the theme after first
+  // paint would show a flash of the wrong one.
+  //
+  // The system preference is not a mode the reader can see or select -- it is
+  // only the seed for the initial value. Once resolved, the theme is always an
+  // explicit light or dark, so the rest of the page never has to ask again.
+  (function () {
+    var saved = null;
+    try {
+      saved = localStorage.getItem("theme");
+    } catch (e) {
+      // Private mode, or file:// under a strict policy. The system preference
+      // below still applies; the choice just will not survive a reload.
+    }
+    if (saved !== "light" && saved !== "dark") {
+      saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    }
+    document.documentElement.setAttribute("data-theme", saved);
+  })();
+</script>
+<script>
+  // The contents rail, resolved before paint for the same reason as the theme.
+  // A saved choice only applies where the rail fits beside the page; a narrow
+  // screen always starts closed, because there an open rail covers the text.
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("toc"); } catch (e) { /* ignore */ }
+    var wide = window.matchMedia && window.matchMedia("(min-width: 1100px)").matches;
+    document.documentElement.setAttribute("data-toc", wide && saved !== "closed" ? "open" : "closed");
+  })();
+</script>
+</head>
+<body>
+<button id="theme-toggle" type="button" title="Switch theme" aria-label="Switch theme">
+  <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+  </svg>
+  <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="5"></circle>
+    <line x1="12" y1="1" x2="12" y2="3"></line>
+    <line x1="12" y1="21" x2="12" y2="23"></line>
+    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+    <line x1="1" y1="12" x2="3" y2="12"></line>
+    <line x1="21" y1="12" x2="23" y2="12"></line>
+    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+  </svg>
+</button>
+<script>
+  // A plain two-way switch. The system preference decided the starting value
+  // in <head>; from here on the reader's own choice is the only input, and it
+  // is written to localStorage so it survives a reload.
+  (function () {
+    var button = document.getElementById("theme-toggle");
+    var root = document.documentElement;
+
+    function isDark() {
+      return root.getAttribute("data-theme") === "dark";
+    }
+
+    function describe() {
+      var next = isDark() ? "light" : "dark";
+      button.title = "Switch to " + next + " theme";
+      button.setAttribute("aria-label", button.title);
+    }
+
+    button.addEventListener("click", function () {
+      var next = isDark() ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("theme", next);
+      } catch (e) {
+        // Non-persistent is still usable for this session.
+      }
+      describe();
+    });
+
+    // Track the system setting only until the reader overrides it -- after
+    // that their choice wins and changing the OS theme must not undo it.
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) {
+        var saved = null;
+        try { saved = localStorage.getItem("theme"); } catch (err) { /* ignore */ }
+        if (saved !== "light" && saved !== "dark") {
+          root.setAttribute("data-theme", e.matches ? "dark" : "light");
+          describe();
+        }
+      });
+    }
+
+    describe();
+  })();
+</script>
+<button id="toc-toggle" type="button" title="Hide contents" aria-label="Hide contents" aria-expanded="true" aria-controls="toc">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+    <line x1="9" y1="4" x2="9" y2="20"></line>
+  </svg>
+</button>
+<script>
+  // The contents rail: the toggle, which entry is current, and the landing
+  // marker. The rail is further down the body, so this runs once it has parsed.
+  (function () {
+    var root = document.documentElement;
+    var narrow = window.matchMedia("(max-width: 1099px)");
+
+    document.addEventListener("DOMContentLoaded", function () {
+      var toc = document.getElementById("toc");
+      var button = document.getElementById("toc-toggle");
+      if (!toc) return;
+
+      function isOpen() { return root.getAttribute("data-toc") === "open"; }
+      function describe() {
+        button.title = isOpen() ? "Hide contents" : "Show contents";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-expanded", String(isOpen()));
+      }
+      function set(open, persist) {
+        root.setAttribute("data-toc", open ? "open" : "closed");
+        // Only a choice made where the rail fits is remembered; closing the
+        // overlay on a phone is not a preference for the desktop.
+        if (persist && !narrow.matches) {
+          try { localStorage.setItem("toc", open ? "open" : "closed"); } catch (e) { /* ignore */ }
+        }
+        describe();
+      }
+      button.addEventListener("click", function () { set(!isOpen(), true); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && narrow.matches && isOpen()) set(false, false);
+      });
+      describe();
+
+      // Every rail link, the page title (#top) first, paired with its target.
+      var links = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+      var pairs = links.map(function (a) {
+        return { a: a, el: document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))) };
+      }).filter(function (p) { return p.el; });
+      var byId = {};
+      pairs.forEach(function (p) { byId[p.el.id] = p; });
+      function pairFor(hash) { return byId[decodeURIComponent((hash || "").replace(/^#/, ""))]; }
+
+      // The landing marker. #here (pin and beam) stands beside the section a
+      // jump arrived at: for an h2 the whole section, subsections included, up
+      // to the next h2; for an h3 up to the next tracked heading. For the title
+      // (#top, the whole page) the heading is the h1, and the beam runs through
+      // the introduction to the first section.
+      var page = document.querySelector("main.page");
+      var here = document.getElementById("here");
+      var landed = null;
+      function level(p) { return p.el.tagName === "H3" ? 3 : 2; } // the title ranks as an h2
+      // Index of the first entry past p's section.
+      function endOf(p) {
+        for (var j = pairs.indexOf(p) + 1; j < pairs.length; j++) if (level(pairs[j]) <= level(p)) return j;
+        return pairs.length;
+      }
+      function place(p) {
+        var base = page.getBoundingClientRect().top;
+        var head = p.el === page ? page.querySelector("h1") : p.el;
+        var r = head.getBoundingClientRect(), cs = getComputedStyle(head);
+        var lh = parseFloat(cs.lineHeight) || r.height;
+        // Level with the first line of text, inside any top border and padding
+        // (a heading ruled off above its text would otherwise get the pin on the rule).
+        var inset = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.paddingTop) || 0);
+        var top = r.top - base + inset + Math.min(r.height - inset, lh) / 2;
+        var next = pairs[endOf(p)];
+        var end = next ? next.el.getBoundingClientRect().top - base - 20
+                       : page.lastElementChild.getBoundingClientRect().bottom - base;
+        here.style.top = top + "px";
+        here.style.height = Math.max(end - top, 24) + "px";
+      }
+      function unland() { landed = null; here.classList.remove("on"); }
+      function land(p) {
+        // A fresh copy restarts the pin's pop and ripple and the beam's draw.
+        var fresh = here.cloneNode(true);
+        fresh.classList.remove("on");
+        here.replaceWith(fresh);
+        here = fresh;
+        place(p);
+        landed = p;
+        // Flush styles so the copy is drawn "off" first, then turn it on: the
+        // change is what runs the transitions. (No requestAnimationFrame: it
+        // waits indefinitely in a background tab.)
+        void here.getBoundingClientRect();
+        here.classList.add("on");
+      }
+
+      var active = null;
+      function mark(current) {
+        if (!current || current === active) return;
+        if (active) { active.a.classList.remove("active"); active.a.removeAttribute("aria-current"); }
+        current.a.classList.add("active");
+        current.a.setAttribute("aria-current", "location");
+        active = current;
+        // Moving out of the section the marker stands in pulls it back; moving
+        // between its own subsections does not.
+        var at = pairs.indexOf(current);
+        if (landed && (at < pairs.indexOf(landed) || at >= endOf(landed))) unland();
+        // Keep the marked entry visible in a rail taller than the window.
+        var r = current.a.getBoundingClientRect(), t = toc.getBoundingClientRect();
+        if (r.top < t.top + 48 || r.bottom > t.bottom - 16) toc.scrollTop += r.top - t.top - t.height / 3;
+      }
+
+      // The current entry is the last one whose heading has reached a line just
+      // below where a jump lands it (scroll-margin-top). A line further down
+      // would let the NEXT heading cross it too whenever a subsection is shorter
+      // than the gap, and a click would light up the section after the one
+      // clicked. Above the first section it is the title. At the very bottom it
+      // is the last section, which may be too short ever to reach the line.
+      var LINE = 96;
+      function track() {
+        var current = pairs[0];
+        for (var i = 0; i < pairs.length; i++) {
+          if (pairs[i].el.getBoundingClientRect().top <= LINE) current = pairs[i];
+        }
+        if (window.innerHeight + window.scrollY >= root.scrollHeight - 2) {
+          // At the bottom, a section the reader jumped to keeps the mark while
+          // its heading is on screen; a resize or a stray scroll event there
+          // must not hand it to the last section.
+          var lt = landed && landed.el.getBoundingClientRect().top;
+          current = landed && lt >= 0 && lt < window.innerHeight ? landed : pairs[pairs.length - 1];
+        }
+        mark(current);
+      }
+
+      // A jump names the section outright: mark it, and hold off tracking until
+      // the scrolling settles. Otherwise an entry the page can't scroll to the
+      // top (one near the end) is overruled by the bottom-of-page rule. The
+      // landing waits for the same moment, so it plays where the reader can see it.
+      var held = false, settle = null, pending = null;
+      function release() {
+        held = false;
+        if (pending) { var p = pending; pending = null; land(p); }
+      }
+      function go(p) {
+        mark(p);
+        held = true;
+        pending = p;
+        clearTimeout(settle);
+        settle = setTimeout(release, 600); // released early if nothing scrolls
+      }
+      // Every same-page link to a tracked heading: the rail and the page's own links.
+      document.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (!a) return;
+        var p = pairFor(a.getAttribute("href"));
+        if (p) go(p);
+        if (narrow.matches && toc.contains(a)) set(false, false);
+      });
+      // Back and forward between sections arrive without a click.
+      window.addEventListener("hashchange", function () {
+        if (held) return; // the click that changed it is already landing
+        var p = pairFor(location.hash);
+        if (p) go(p);
+      });
+      window.addEventListener("scroll", function () {
+        if (held) { clearTimeout(settle); settle = setTimeout(release, 150); return; }
+        track();
+      }, { passive: true });
+      window.addEventListener("resize", function () {
+        if (!held) track();
+        if (landed) place(landed);
+      });
+      track();
+      // Opened at a section's address: land there once the page has settled.
+      var initial = pairFor(location.hash);
+      if (initial) go(initial);
+    });
+  })();
+</script>
+
+<nav class="toc" id="toc" aria-label="Contents">
+  <a class="toc-title" href="#top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="12" y1="19" x2="12" y2="5"></line>
+      <polyline points="5 12 12 5 19 12"></polyline>
+    </svg>
+    <span>pi across the fleet</span>
+  </a>
+  <h4>Contents</h4>
+  <ol>
+    <li><a href="#hosts">Which hosts get pi</a></li>
+    <li><a href="#package">The package</a></li>
+    <li><a href="#providers">Providers and credentials</a>
+      <ol>
+        <li><a href="#vertex">Vertex AI through the wrapper</a></li>
+        <li><a href="#why-codex">Why Codex is the default</a></li>
+        <li><a href="#basalt">basalt</a></li>
+      </ol>
+    </li>
+    <li><a href="#config">Configuration: home/pi</a>
+      <ol>
+        <li><a href="#qwen">Tuning for Qwen 4</a></li>
+        <li><a href="#stow-hosts">Which hosts link it</a></li>
+      </ol>
+    </li>
+    <li><a href="#addons">Addons and extension points</a>
+      <ol>
+        <li><a href="#open-tui">pi-open-tui</a></li>
+        <li><a href="#exit-ext">exit.ts</a></li>
+        <li><a href="#builtins">Built-in extensions</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#context-files">Context files</a></li>
+      </ol>
+    </li>
+    <li><a href="#local">Per-machine state</a></li>
+    <li><a href="#learned">Learned behaviours</a></li>
+    <li><a href="#maintenance">Maintenance</a>
+      <ol>
+        <li><a href="#bumping">Bumping pi</a></li>
+        <li><a href="#patches">Carrying a local patch</a></li>
+        <li><a href="#new-machine">Adding a machine</a></li>
+      </ol>
+    </li>
+    <li><a href="#references">References</a></li>
+  </ol>
+</nav>
+
+<main class="page" id="top">
+<div id="here" aria-hidden="true"><span class="bar"></span><span class="pin"></span></div>
+<h1>pi across the fleet</h1>
+<p class="subtitle">How the pi coding agent is built, installed and configured on <code>k</code>,
+<code>mini</code> and <code>nebula</code>, and which parts stay per-machine. Checked against the
+repo and a live install on <code>k</code> on 2026-12-05: pi 1.8.0, pi-open-tui 0.4.9.</p>
+
+<p>
+pi is Earendil's terminal coding agent
+(<a href="https://github.com/earendil-works/pi"><code>earendil-works/pi</code></a>, formerly
+<code>badlogic/pi-mono</code>; npm <code>@earendil-works/pi-coding-agent</code>). The setup has
+five layers, and each one is owned by a different mechanism:
+</p>
+<table>
+<colgroup><col style="width:24%"><col style="width:40%"><col></colgroup>
+<thead><tr><th>Layer</th><th>Where it lives</th><th>Who manages it</th></tr></thead>
+<tbody>
+<tr><td>The <code>pi</code> executable</td><td><span class="path">flakes/pi</span> → <code>pkgs.pi</code></td><td>Nix, built per system (<a href="#package">§2</a>)</td></tr>
+<tr><td>Vertex AI wrapper and key</td><td><span class="path">lib/pi-vertex.nix</span>, <span class="path">modules/hosts/pi-vertex.json</span></td><td>Nix and sops-nix, per host (<a href="#providers">§3</a>)</td></tr>
+<tr><td>Settings and the <code>/exit</code> extension</td><td><span class="path">home/pi</span></td><td>git plus stow, shared by every host (<a href="#config">§4</a>)</td></tr>
+<tr><td>Addon packages</td><td><code>packages</code> in settings.json → <span class="path">~/.pi/agent/npm/</span></td><td>Declared in git, installed by pi at startup (<a href="#addons">§5</a>)</td></tr>
+<tr><td>Logins, custom models, sessions</td><td><span class="path">~/.pi/agent</span></td><td>pi, per machine, untracked (<a href="#local">§6</a>)</td></tr>
+</tbody>
+</table>
+
+<h2 id="hosts">1. Which hosts get pi</h2>
+<p>Three of the four hosts install pi. The Macs opt in through an option; nebula installs it
+unconditionally.</p>
+<table>
+<colgroup><col style="width:22%"><col style="width:18%"><col style="width:30%"><col></colgroup>
+<thead><tr><th>Host</th><th>Class</th><th>Enabled by</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>k</code></td><td>darwin, aarch64</td><td><code>programs.pi.enable = true</code> in <span class="path">modules/hosts/k/default.nix</span></td><td>The host-selective module <span class="path">modules/darwin/pi.nix</span>.</td></tr>
+<tr><td><code>mini</code></td><td>darwin, aarch64</td><td><code>programs.pi.enable = true</code> in <span class="path">modules/hosts/mini/default.nix</span></td><td>Same module as <code>k</code>.</td></tr>
+<tr><td><code>nebula</code></td><td>nixos, x86_64</td><td><span class="path">modules/hosts/nebula/pi.nix</span></td><td>A host file with no option: always installed.</td></tr>
+<tr><td><code>SOC-Kris-Williams</code></td><td>darwin, aarch64</td><td>—</td><td>The work Mac. pi is not enabled, and the Vertex key is not encrypted to it.</td></tr>
+</tbody>
+</table>
+
+<h2 id="package">2. The package: a sub-flake, not nixpkgs</h2>
+<p>
+nixpkgs' <code>pi-coding-agent</code> trails upstream (1.6.1 when this flake started at 1.8.0), and
+upstream's own flake takes no patches and locks its own months-old nixpkgs. So
+<span class="path">flakes/pi</span> copies upstream's <code>nix/package.nix</code> and builds it
+against a pinned release tag:
+</p>
+<ul>
+<li><strong>Source.</strong> The <code>pi-src</code> input is
+<a href="https://github.com/earendil-works/pi/tree/v1.8.0"><code>github:earendil-works/pi/v1.8.0</code></a>
+with <code>flake = false</code>. The version and the model-catalog pin are read from that tree, so a
+tag bump brings its own pin.</li>
+<li><strong>Packaging.</strong> <span class="path">flakes/pi/nix/package.nix</span> is upstream's
+file run through nixfmt. Every local change is marked <code>Ours:</code>, so a diff against the
+source shows exactly what differs.</li>
+<li><strong>Patches.</strong> A <code>patches</code> argument (empty today) applies to the
+workspace build, where pi's TypeScript compiles. Metadata still reads the unpatched source, so a
+patch must not touch a <code>package.json</code> or a lock file.</li>
+<li><strong>What hosts install.</strong> <code>packages.&lt;system&gt;.pi</code>
+(<span class="path">flakes/pi/nix/binary.nix</span>) is the bun-compiled standalone executable
+upstream ships in its releases. Node builds it but is barred from the result
+(<code>disallowedReferences</code>). It installs at 107&nbsp;MiB, mostly the embedded bun, and
+<code>pi --version</code> returns in 0.2&nbsp;s. <code>packages.&lt;system&gt;.pi-node</code> is
+upstream's packaging unchanged, the npm bundle run by Node 22; it is the fallback if a release
+breaks under bun.</li>
+<li><strong>PATH.</strong> The wrapper prepends <code>fd</code> and <code>ripgrep</code> on every
+platform, plus <code>wl-clipboard</code> and <code>xclip</code> on Linux as upstream's packaging
+does. Clipboard support comes from pi's native TUI helper, a per-platform <code>.node</code>
+prebuild under <span class="path">lib/pi/native/</span>. The install check loads it, so a missing
+library fails the build instead of silently disabling the clipboard.</li>
+<li><strong>No update check.</strong> The wrapper sets <code>PI_SKIP_VERSION_CHECK=1</code>: a store
+path can't take <code>pi update</code>, so pi doesn't ask pi.dev for a newer release on every
+start. Model-catalog refreshes still run, so new models appear without a rebuild.</li>
+<li><strong>No Node at runtime.</strong> Because the result carries no Node, <code>pi install
+npm:…</code> and the startup install of declared packages use the <code>npm</code> on your own
+PATH (on the Macs, <span class="path">/etc/profiles/per-user/k/bin/npm</span>), or the command
+named by the <code>npmCommand</code> setting.</li>
+</ul>
+<p>
+The root flake takes <span class="path">flakes/pi</span> as the relative-path input
+<code>pi</code>, with <code>nixpkgs</code> and <code>flake-parts</code> following the root's.
+<span class="path">modules/packages.nix</span> re-exports it, and an inline overlay in
+<span class="path">modules/overlays.nix</span> puts it on <code>pkgs.pi</code>, compiled with the
+hosts' own bun. To fall back to Node, point that overlay at <code>pi-node</code>. nixpkgs'
+<code>pi-coding-agent</code> is left untouched.
+</p>
+
+<h2 id="providers">3. Providers and credentials</h2>
+<p>Three providers are in use, and each one authenticates differently:</p>
+<table>
+<colgroup><col style="width:19%"><col style="width:27%"><col style="width:34%"><col></colgroup>
+<thead><tr><th>Provider</th><th>Model</th><th>Credentials</th><th>Scope</th></tr></thead>
+<tbody>
+<tr><td><code>openai-codex</code><br>(the default)</td><td><code>gpt-6.2-sol</code>, medium thinking</td><td>ChatGPT-plan sign-in: run <code>/login openai-codex</code> once per machine. pi stores and renews the token in <code>auth.json</code>.</td><td>Per machine</td></tr>
+<tr><td><code>google-vertex</code></td><td><code>gemini-4-neon</code>, plus anything else on Vertex</td><td>The pi-vertex service-account key, rendered by sops-nix. No login.</td><td>Nix, per host</td></tr>
+<tr><td><code>basalt</code></td><td><code data-wrap>qwen4-35b-openuncensored</code> (Qwen&nbsp;4 35B)</td><td>An API key in <code>models.json</code>.</td><td>Per machine, untracked</td></tr>
+</tbody>
+</table>
+
+<h3 id="vertex">Vertex AI through the wrapper</h3>
+<p>
+Both install paths deploy the same wrapper, <span class="path">lib/pi-vertex.nix</span>: a
+<code>symlinkJoin</code> that re-wraps <code>pkgs.pi</code> with three <code>--set-default</code>
+variables. An exported variable still wins, and nothing else on the system sees them:
+</p>
+<pre><code>GOOGLE_CLOUD_PROJECT=singular-array-330521   # the project agy already runs Gemini 4 Neon on
+GOOGLE_CLOUD_LOCATION=us                     # multi-region: aiplatform.us.rep.googleapis.com
+GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/pi-vertex-credentials</code></pre>
+<p>
+The credential file is the key of the <strong>pi-vertex service account</strong>, which has Vertex
+AI User on that project and nothing else. It is held age-encrypted in
+<span class="path">modules/hosts/pi-vertex.json</span>, encrypted to <code>k</code>,
+<code>mini</code> and <code>nebula</code> in <span class="path">.sops.yaml</span>, and rendered by
+sops-nix as <code>pi-vertex-credentials</code> (owner <code>k</code>, mode <code>0400</code>).
+Google's client reads <code>GOOGLE_APPLICATION_CREDENTIALS</code> before any gcloud login, so no
+machine needs <code>gcloud auth application-default login</code>, and pi doesn't depend on agy's
+own Google login. A Mac that enables <code>programs.pi</code> without being a recipient of that file
+lists no Vertex models.
+</p>
+<p>
+On the Macs, <span class="path">modules/darwin/pi.nix</span> defines
+<code>programs.pi.enable</code>: it declares the sops secret and adds the wrapped package to
+<code>environment.systemPackages</code>. nebula's
+<span class="path">modules/hosts/nebula/pi.nix</span> does the same without the option.
+</p>
+
+<h3 id="why-codex">Why Codex is the default</h3>
+<p>
+Gemini 4 Neon runs on Vertex's shared pool, which produced first-token waits of 3 to 200&nbsp;s at
+busy hours. <span class="path">scripts/pi-bench.ts</span> timed the same model through pi and
+straight to Vertex with no harness in between: both waited, and pi's own overhead was 0.2&nbsp;s.
+Codex through pi answered in about 1&nbsp;s, so it became the default on 2026-12-04, and Neon stays
+a <code>/model</code> choice. The finding is recorded in
+<span class="path">memory/notes/pi-neon-call-latency-looks-like-hang.md</span>.
+</p>
+
+<h3 id="basalt">basalt: a custom OpenAI-compatible endpoint</h3>
+<p>
+<span class="path">~/.pi/agent/models.json</span> defines one provider, <code>basalt</code>
+(<code>"api": "openai-completions"</code>), with one model: Qwen&nbsp;4 35B, reasoning-capable, text
+and image input, a 262,144-token context window and 65,536 output tokens. The file is
+machine-local, so basalt exists only where it has been copied. Its API key is written literally in
+the file. pi also accepts <code>"$NAME"</code> (an environment variable) or
+<code>"!command"</code> (a command's output) for <code>apiKey</code>, which would let the file be
+shared without the key.
+</p>
+
+<h2 id="config">4. Configuration: the stowed <code>home/pi</code> package</h2>
+<p>
+Everything shared lives in the GNU Stow package <span class="path">home/pi</span>, which mirrors
+<code>$HOME</code> and is restowed on every rebuild:
+</p>
+<pre><code>home/pi/
+└── .pi/
+    └── agent/
+        ├── settings.json          # user-level settings, shared by every host
+        └── extensions/
+            └── exit.ts            # the /exit command (§5)</code></pre>
+
+<div class="callout">
+<p><strong>pi edits the tracked file.</strong> <code>~/.pi/agent/settings.json</code> is a symlink
+into the checkout, and pi writes through it. <code>/model</code>, <code>/settings</code>,
+<code>pi install</code> and <code>pi remove</code> change the repo file directly, and so does pi's
+own bookkeeping after an upgrade. Review with <code>git diff home/pi</code>, commit what should
+become the fleet default, and <code>git restore</code> the rest. Every host links the same file,
+so a committed change reaches each one when it pulls.</p>
+</div>
+
+<p>The tracked file today:</p>
+<pre><code>{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.2-sol",
+  "defaultThinkingLevel": "medium",
+  "lastChangelogVersion": "1.8.0",
+  "packages": [
+    "npm:pi-open-tui"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.9"
+  },
+  "modelThinkingLevels": {
+    "basalt/qwen4-35b-openuncensored": "low"
+  },
+  "compaction": {
+    "modelOverrides": {
+      "basalt/qwen4-35b-openuncensored": {
+        "reserveTokens": 73728,
+        "keepRecentTokens": 40000
+      }
+    }
+  }
+}</code></pre>
+<table>
+<colgroup><col style="width:30%"><col></colgroup>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>defaultProvider</code>, <code>defaultModel</code>, <code>defaultThinkingLevel</code></td><td>The startup model: Codex <code>gpt-6.2-sol</code> at medium thinking.</td></tr>
+<tr><td><code>packages</code></td><td>Addon packages pi installs and loads (<a href="#addons">§5</a>).</td></tr>
+<tr><td><code>modelThinkingLevels</code></td><td>The thinking level to start a given model at, keyed by exact <code>provider/modelId</code>. Qwen starts at <code>low</code>.</td></tr>
+<tr><td><code data-wrap>compaction.modelOverrides</code></td><td>Compaction thresholds for one model, also keyed by <code>provider/modelId</code> (below).</td></tr>
+<tr><td><code>lastChangelogVersion</code>, <code data-wrap>extensionChangelogVersions</code></td><td>pi's bookkeeping: the last changelog it showed for itself and for each addon. pi writes these; they record no decision.</td></tr>
+<tr><td><code>$schema</code></td><td>Editor validation and completion.</td></tr>
+</tbody>
+</table>
+
+<h3 id="qwen">Tuning for Qwen 4</h3>
+<p>
+By default, automatic compaction starts once free context drops below <code>reserveTokens</code>
+(16,384) and leaves the most recent <code>keepRecentTokens</code> (20,000) unsummarized. Qwen
+overrides both. Its reserve of 73,728 is the model's 65,536-token output limit plus 8,192, so
+compaction starts at 188,416 of its 262,144 tokens. It keeps the last 40,000 tokens verbatim. A
+test on 2026-12-05 recorded three compactions at 189,042, 193,940 and 191,317 tokens, right at that
+threshold.
+</p>
+<p>
+<span class="path">home/zsh/.config/zsh/aliases.zsh</span> adds two shortcuts:
+</p>
+<pre><code>alias q4='pi --model basalt/qwen4-35b-openuncensored:minimal'
+alias q4h='pi --model basalt/qwen4-35b-openuncensored:high'</code></pre>
+<p>
+A <code>:level</code> suffix overrides <code>modelThinkingLevels</code>, so <code>q4</code> starts at
+<code>minimal</code> and <code>q4h</code> at <code>high</code>. Picking Qwen with a bare
+<code>--model</code> or with <code>/model</code> starts it at <code>low</code>.
+</p>
+
+<h3 id="stow-hosts">Which hosts link it</h3>
+<p>
+nebula always stows <code>home/pi</code>. On a Mac,
+<span class="path">modules/darwin/dotfiles-stow.nix</span> appends <code>pi</code> to the skip list
+unless <code>programs.pi.enable</code> is set, so a Mac without pi gets no <code>~/.pi</code>. The
+skip event still gives the list's shared reason, <code>linux-only</code>, even though pi isn't
+Linux-only.
+</p>
+
+<h2 id="addons">5. Addons and extension points</h2>
+<p>
+pi is extended in four ways. This setup uses one package, one local extension, the shared skill
+directories and the usual context files:
+</p>
+<table>
+<colgroup><col style="width:20%"><col style="width:36%"><col></colgroup>
+<thead><tr><th>Kind</th><th>In use</th><th>Loaded from</th></tr></thead>
+<tbody>
+<tr><td>Package</td><td><code>pi-open-tui</code> 0.4.9</td><td><code>packages</code> in settings.json, installed into <span class="path">~/.pi/agent/npm/</span></td></tr>
+<tr><td>Extension</td><td><code>exit.ts</code> (<code>/exit</code>)</td><td><span class="path">~/.pi/agent/extensions/</span></td></tr>
+<tr><td>Skills</td><td>User and repo skills</td><td><span class="path">~/.agents/skills</span>, the repo's <span class="path">.agents/skills</span></td></tr>
+<tr><td>Context files</td><td><code>AGENTS.md</code> / <code>CLAUDE.md</code></td><td>The working directory and its parents</td></tr>
+</tbody>
+</table>
+
+<h3 id="open-tui">pi-open-tui (package)</h3>
+<p>
+<a href="https://github.com/OldSuns/pi-open-tui"><code>pi-open-tui</code></a> (MIT) replaces pi's
+interface chrome. It adds a header showing the model, thinking level, working directory and
+command hints, and a two-row footer showing the directory, git state, runtime, context usage, tokens
+and cost. It also adds a framed editor, an end-of-turn telemetry summary (tokens per second, time
+to first token, stalls, cost), a one-line live peek at hidden reasoning, an optional compact tool
+view, and <code>[Copy]</code> buttons in fullscreen mode.
+</p>
+<ul>
+<li><strong>Installed automatically.</strong> pi installs every declared package at startup, so a
+new machine fetches it the first time pi runs, using the <code>npm</code> on PATH. If npm can't
+reach the registry, pi warns, skips the package and tries again on the next start.</li>
+<li><strong>Not version-pinned.</strong> The spec <code>npm:pi-open-tui</code> carries no version,
+so <code>pi update --extensions</code> moves it to the latest release.
+<code>npm:pi-open-tui@0.4.9</code> would pin it.</li>
+<li><strong>Configured per machine.</strong> <code>/open-tui</code> opens its settings dialog
+(General, Appearance, Footer and Telemetry tabs), which saves to
+<span class="path">~/.pi/agent/open-tui.json</span>. That file is not tracked, so each machine
+keeps its own layout. On <code>k</code> the footer shows the directory, git branch and status,
+runtime, context bar, tokens, cost and live tokens per second. Hostname, session name and commit
+are off, all telemetry is on, and the tool view is pi's native one.</li>
+</ul>
+
+<h3 id="exit-ext">exit.ts (local extension)</h3>
+<p>
+pi auto-discovers <code>*.ts</code> files (and <code>*/index.ts</code>) in
+<span class="path">~/.pi/agent/extensions/</span>, and <code>/reload</code> hot-reloads them. The
+repo ships one, which registers <code>/exit</code> to quit gracefully:
+</p>
+<pre><code>import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+export default function (pi: ExtensionAPI) {
+  pi.registerCommand("exit", {
+    description: "Quit Pi gracefully",
+    handler: async (_args, ctx) => {
+      ctx.shutdown();
+    },
+  });
+}</code></pre>
+<p>
+To add another, put the file in <span class="path">home/pi/.pi/agent/extensions/</span>. The
+package is stowed with <code>--no-folding</code>, so <code>extensions/</code> is a real directory
+holding one link per file, and a new file needs a restow before pi sees it: the next
+<code>nrs</code>, or <code>stow -d ~/src/dotfiles/home -t ~ --no-folding pi</code> right away.
+</p>
+
+<h3 id="builtins">Built-in extensions</h3>
+<p>
+pi also ships <code>builtin:mcp</code>, <code>builtin:llama.cpp</code>,
+<code>builtin:codemode</code> and <code>builtin:tool-search</code>, which load by default. None
+is configured here. There is no <span class="path">~/.pi/agent/mcp.json</span> and no project
+<span class="path">.pi/mcp.json</span>, so pi starts no MCP servers. <code>pi config</code> lists
+them, and an entry like <code>"-builtin:mcp"</code> in the <code>extensions</code> setting turns
+one off.
+</p>
+
+<h3 id="skills">Skills</h3>
+<p>
+pi implements Agent Skills and reads them from <span class="path">~/.agents/skills</span> (user
+skills) and from <span class="path">.agents/skills</span> in the working directory and its ancestors
+up to the repo root (project skills). Project skills load only after you trust the project. The
+dotfiles checkout is trusted on <code>k</code> (recorded in <code>trust.json</code>), so sessions
+there see the repo's skills (<code>boot-triage</code>, <code>dotfiles-memory</code>,
+<code>knowledge-bundle</code>, …). pi lists each skill's name and description in the system prompt
+and reads the full <code>SKILL.md</code> only when a task matches. <code>/skill:name</code> loads one
+explicitly.
+</p>
+<p>
+pi parses skill frontmatter as strict YAML, unlike Claude Code. A <code>description:</code>
+containing <code>": "</code> must be quoted or written as a <code>&gt;-</code> block, or pi drops the
+skill with a warning (<span class="path">memory/notes/pi-strict-skill-frontmatter.md</span>).
+</p>
+
+<h3 id="context-files">Context files</h3>
+<p>
+pi reads <code>AGENTS.md</code> or <code>CLAUDE.md</code> from the agent directory, the working
+directory and every parent directory, with no trust prompt. It does not read the ones in
+subdirectories below where it starts, so the nested <code>AGENTS.md</code> under
+<span class="path">modules/</span> or <span class="path">flakes/</span> applies only when pi starts
+there or the agent reads it on purpose. The memory policy in
+<span class="path">memory/README.md</span> applies to pi sessions as it does to any other agent.
+</p>
+
+<h2 id="local">6. Per-machine state (<code>~/.pi/agent</code>)</h2>
+<p>
+Only <code>settings.json</code> and <code>extensions/exit.ts</code> come from the repo. Everything
+else in <code>~/.pi/agent</code> is owned by pi on each machine:
+</p>
+<table>
+<colgroup><col style="width:32%"><col></colgroup>
+<thead><tr><th>Path</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>settings.json</code></td><td>Symlink to the repo copy (<a href="#config">§4</a>).</td></tr>
+<tr><td><code>extensions/exit.ts</code></td><td>Symlink to the repo's extension (<a href="#addons">§5</a>).</td></tr>
+<tr><td><code>auth.json</code></td><td>Provider sign-ins, such as the Codex token. Mode <code>0600</code>. Holds just <code>{}</code> until <code>/login</code> runs.</td></tr>
+<tr><td><code>models.json</code></td><td>Custom providers (<code>basalt</code>), including its API key. Mode <code>0600</code>.</td></tr>
+<tr><td><code>trust.json</code></td><td>Project-trust decisions. <code>k</code> trusts <span class="path">~/src/dotfiles</span>.</td></tr>
+<tr><td><code>open-tui.json</code></td><td>pi-open-tui's settings, written by <code>/open-tui</code>.</td></tr>
+<tr><td><code>npm/</code></td><td>Installed packages: <code>pi-open-tui</code> and its dependency <code>diff</code>.</td></tr>
+<tr><td><code>models-store.json</code></td><td>pi's cached copy of the model catalog.</td></tr>
+<tr><td><code>sessions/&lt;dir&gt;/&lt;id&gt;.jsonl</code></td><td>Session transcripts, one directory per working directory (for example <code>--Users-k-src-dotfiles--</code>).</td></tr>
+</tbody>
+</table>
+
+<h2 id="learned">7. Learned behaviours</h2>
+<dl class="learned">
+<dt>A slow or hung model is usually the provider <span class="when">(2026-12-04)</span></dt>
+<dd>Neon's long waits came from Vertex's shared pool, not from pi or its credentials. Before
+blaming pi, run <span class="path">scripts/pi-bench.ts</span> against another model on the same
+harness (<a href="#providers">§3</a>).</dd>
+
+<dt>The bash tool keeps only the tail of long output <span class="when">(2026-12-05)</span></dt>
+<dd>Each call's output is capped at 100&nbsp;KB and 2,000 lines, and the result is cut again to
+50&nbsp;KB in context. Both cuts keep the end and drop the start, which collapses to
+"… (N earlier lines)". The full text goes to a <code>pi-bash-*.log</code> temp file. To get text in
+front of the model, keep chunks under 2,000 lines and about 50&nbsp;KB
+(<span class="path">memory/notes/pi-bash-output-tail-in-context.md</span>).</dd>
+
+<dt>Check compaction in the session file, not by asking the agent <span class="when">(2026-12-05)</span></dt>
+<dd>Asked to report compaction, a pi agent answered "never fired" three times while its session
+recorded three. Each summary carries the previous summary's conclusions forward, so the agent can't
+see the event that erased its evidence. Ground truth is
+<code>grep '"type": *"compaction"'</code> on
+<span class="path">~/.pi/agent/sessions/&lt;dir&gt;/&lt;id&gt;.jsonl</span>
+(<span class="path">memory/notes/pi-compaction-self-report-unreliable.md</span>).</dd>
+
+<dt><code>PI_PROVIDER</code>, <code>PI_MODEL</code> and <code>PI_REASONING_LEVEL</code> are outputs</dt>
+<dd>pi sets them for commands its <code>bash</code> tool runs, to tell those commands which model
+the session is on. Exporting them before starting pi changes nothing. To choose a model, use
+<code>--model provider/id[:level]</code>, <code>--thinking</code>, <code>/model</code> or the
+settings keys.</dd>
+
+<dt>Skills that Claude Code accepts can fail in pi <span class="when">(2026-12-03)</span></dt>
+<dd>See the strict-YAML note under <a href="#skills">Skills</a>.</dd>
+</dl>
+
+<h2 id="maintenance">8. Maintenance</h2>
+<h3 id="bumping">Bumping pi</h3>
+<ol>
+<li>Change the tag in the <code>pi-src</code> URL in <span class="path">flakes/pi/flake.nix</span>,
+run <code>nix flake update pi-src --flake ./flakes/pi</code>, then <code>nix flake update pi</code>
+in the root. The root's <code>flake.lock</code> carries its own copy of the <code>pi-src</code>
+node.</li>
+<li>Diff upstream's packaging at the new tag against ours, and port whatever isn't an
+<code>Ours:</code> change:
+<pre><code>src=$(nix flake prefetch --json github:earendil-works/pi/v&lt;tag&gt; | jq -r .storePath)
+nixfmt - &lt; "$src/nix/package.nix" | diff - flakes/pi/nix/package.nix</code></pre></li>
+<li>Check upstream's <code>scripts/build-binaries.sh</code> against
+<span class="path">flakes/pi/nix/binary.nix</span>: the <code>bun build --compile</code> flags,
+the entry points, and the files copied beside the executable.</li>
+<li>Rebase or drop each patch, then run <code>nix build ./flakes/pi#pi</code> and
+<code>./result/bin/pi --version</code>. The install check already asserts the version and loads
+the native TUI and photon modules.</li>
+</ol>
+
+<h3 id="patches">Carrying a local patch</h3>
+<p>
+Write the change in a pi checkout at the pinned tag, export it with
+<code>git format-patch --no-signature v&lt;tag&gt;..HEAD</code>, put the file beside
+<span class="path">flakes/pi/flake.nix</span> and list it in <code>patches</code>. Drop each patch
+once upstream has the change.
+</p>
+
+<h3 id="new-machine">Adding a machine</h3>
+<ol>
+<li>Enable it: <code>programs.pi.enable = true</code> in the host file on a Mac, or a host module
+like <span class="path">modules/hosts/nebula/pi.nix</span> on NixOS.</li>
+<li>Add the host's age key to the <code>pi-vertex.json</code> rule in
+<span class="path">.sops.yaml</span> and run
+<code>sops updatekeys modules/hosts/pi-vertex.json</code>.</li>
+<li>Remove any older pi first: a global npm or bun install, and a plain-file
+<code>~/.pi/agent/settings.json</code>, which would make the restow skip the package as a conflict.
+<code>k</code> had <code>@mariozechner/pi-coding-agent</code> 0.73.0 in
+<span class="path">~/.bun/bin</span> until 2026-12-04.</li>
+<li>Run <code>nrs</code>. The restow links the settings and the extension, and the first
+<code>pi</code> start installs pi-open-tui.</li>
+<li>In pi, run <code>/login openai-codex</code> for the default model. Copy
+<code>models.json</code> over if the machine should reach basalt.</li>
+</ol>
+
+<h2 id="references">9. References</h2>
+<ul>
+<li><span class="path">flakes/pi/README.md</span>: packaging rationale, layout and flake outputs.</li>
+<li>Knowledge bundle: <span class="path">knowledge/packages/pi.md</span>,
+<span class="path">knowledge/modules/pi.md</span> (darwin),
+<span class="path">knowledge/modules/nebula-pi.md</span>.</li>
+<li>Decisions: <span class="path">knowledge/decisions/pi-upstream-nix-on-vertex.md</span>,
+<span class="path">knowledge/decisions/pi-bun-compiled-binary.md</span>,
+<span class="path">knowledge/decisions/pi-vertex-service-account.md</span>.</li>
+<li>Memory notes: <span class="path">memory/notes/pi-*.md</span>.</li>
+<li>pi's own documentation ships in the package under <span class="path">lib/pi/docs/</span>:
+<code>settings.md</code>, <code>packages.md</code>, <code>extensions.md</code>,
+<code>skills.md</code>, <code>compaction.md</code> and <code>environment-variables.md</code> cover
+everything above.</li>
+</ul>
+
+</main>
+</body>
+</html>
