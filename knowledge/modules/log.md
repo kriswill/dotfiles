@@ -2,6 +2,7 @@
 
 ## 2026-12-06
 
+- **Update**: [Helium](helium.md) on nebula moves from 0.20.1.1 to 0.22.7.1 (Chromium 158.0.8127.107). The package lives in the kriswill/snowglobe-factory fork (`fe755ad1`), and `flake.lock` follows it; both tarball hashes equal the release's published digests. The lock update also brings the fork's other new commits (an nsxiv module, a snowglobe-updater reboot-cookie check) and its unfollowed `disko` and `nixpkgs-stable`.
 - **Update**: [pi](pi.md) and [pi (nebula)](nebula-pi.md) render the aidc provider's key from `modules/hosts/pi-aidc.yaml` (sops, k/mini/nebula) at `/run/secrets/pi-aidc-api-key`, which the now-stowed `home/pi/.pi/agent/models.json` reads with `"apiKey": "!cat …"`, so nebula and mini get the provider too. The provider is renamed from `basalt` to `aidc` (settings.json, the `q4`/`q4h` aliases, `docs/pi.html`) ([decision](../decisions/pi-aidc-key-in-sops.md)).
 
 ## 2026-12-05

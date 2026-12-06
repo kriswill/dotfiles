@@ -11,9 +11,9 @@ real gotchas in **Learned behaviours & workarounds** at the bottom.
 
 ```
 $ helium --version
-Helium 0.20.1.1 (Chromium 156.0.8078.47)
+Helium 0.22.7.1 (Chromium 158.0.8127.107)
 $ readlink -f $(command -v helium)
-/nix/store/zwg4b211v4qphq3r6ww05phr8cq4i896-helium-0.20.1.1/bin/helium
+/nix/store/bmv5h63ki72fwwdqkmd32yvq5cwaka7y-helium-0.22.7.1/bin/helium
 $ ls -la /etc/chromium/policies/managed/
 lrwxrwxrwx root root helium.json -> /etc/static/chromium/policies/managed/helium.json
 $ ls /etc/helium
@@ -34,20 +34,32 @@ it must be root-owned and not world-writable, and it is.
   ELF, and grep for any `/etc/*helium*` rebrand path comes up EMPTY). This is THE
   fact the whole manual hinges on (verified 2026-06-20).
 - **Install:** upstream `programs.helium.enable = true` (the nixpkgs NixOS
-  module), set in `modules/nixos/helium/default.nix`. helium 0.20.1.1 / Chromium
-  156.0.8078.47 at the pinned flake rev (bumped 2026-10-23 in
-  kriswill/snowglobe-factory@4af47f78); re-verify after `nix flake update`.
+  module), set in `modules/nixos/helium/default.nix`. helium 0.22.7.1 / Chromium
+  158.0.8127.107 at the pinned flake rev (bumped 2026-12-06 in
+  kriswill/snowglobe-factory@fe755ad1; the version block above is the built
+  store path's own `--version`, the one nebula's closure references); re-verify
+  after `nix flake update`.
 - **Pinned rev / bump:** the `helium` derivation is a prebuilt-tarball package in
   the kriswill/snowglobe-factory fork (`packages/helium/package.nix`); the pin
   lives in `flake.lock`. Bump: check `gh release list -R imputnet/helium-linux`,
   set `version` + both hashes (`nix store prefetch-file --json <url> | jq -r .hash`
-  for the `x86_64_linux` and `arm64_linux` tarballs), commit + push the fork, then
-  `nix flake update snowglobe-factory` here and re-verify the version line above.
+  for the `x86_64_linux` and `arm64_linux` tarballs; each must equal the asset's
+  `digest` in `gh release view <tag> -R imputnet/helium-linux --json assets`,
+  after `nix hash convert --to base16`), build it before pushing with
+  `nix build --no-link --override-input snowglobe-factory path:<worktree>
+  .#nixosConfigurations.nebula.pkgs.helium` and run its `bin/helium --version`,
+  commit + push the fork, then `nix flake update snowglobe-factory` here and
+  re-verify the version line above. That update also moves the fork's own
+  unfollowed inputs (`disko`, `nixpkgs-stable`).
   The fork's `unstable` history gets rewritten by upstream merges, so a local
   checkout can sit stale and diverged (seen 2026-10-23: 26 ahead / 47 behind,
   every local commit superseded on origin) — do the bump in a
   `git worktree add --detach <dir> origin/unstable` and `git push origin
-  HEAD:unstable`, rather than on the local branch.
+  HEAD:unstable`, rather than on the local branch. The checkout's `origin` is
+  an SSH URL, which an agent's shell on nebula is refused (`Permission denied
+  (publickey)`, 2026-12-06). Fetch and push by the HTTPS URL instead
+  (`https://github.com/kriswill/snowglobe-factory.git`), which git
+  authenticates through gh's credential helper.
 - **Live on the running system (2026-06-20):** the policy file
   (`/etc/chromium/policies/managed/helium.json`, root-owned symlink dated Jun 20
   10:49), `programs.helium.enable` (→ `true`), and `helium-config` on `k`'s PATH
