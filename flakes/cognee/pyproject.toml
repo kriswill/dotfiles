@@ -2,12 +2,12 @@
 name = "cognee-runtime"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["cognee[postgres-binary]==1.6.11"]
+dependencies = ["cognee[postgres-binary]==1.6.12"]
 
 [tool.uv]
 environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
 
 [tool.uv.sources]
-# A release of the fork's custom branch: upstream 1.6.11 plus the fixes and
+# A release of the fork's custom branch: upstream 1.6.12 plus the fixes and
 # features its FORK.md lists. uv.lock records the tag's commit.
-cognee = { git = "https://github.com/kriswill/cognee.git", tag = "v1.6.11+custom.2" }
+cognee = { git = "https://github.com/kriswill/cognee.git", tag = "v1.6.12+custom.1" }

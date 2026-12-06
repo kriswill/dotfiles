@@ -50,7 +50,7 @@
           touch "$out"
         '';
         # Ladybug 0.22.3's macOS wheel loads its JSON extension at run time; the
-        # fork ships the binary (v1.6.11+custom.2), so a fresh home loads it from
+        # fork ships the binary (since v1.6.11+custom.2), so a fresh home loads it from
         # the package instead of downloading it. Fails when a ladybug bump asks
         # for a binary the package does not carry.
         checks.cognee-ladybug-json = pkgs.runCommand "cognee-ladybug-json" { } ''

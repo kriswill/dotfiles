@@ -323,7 +323,7 @@ nowhere else. All run under `nix flake check` from this directory.
 
 The Python backend runs a release of `kriswill/cognee`, a fork whose default
 branch, `custom`, is upstream's latest release plus the fixes and features mini
-needs first. `pyproject.toml` pins the release tag (`v1.6.11+custom.2`), and
+needs first. `pyproject.toml` pins the release tag (`v1.6.12+custom.1`), and
 `uv.lock` records the commit it resolved to. The fork's `FORK.md` lists what
 each release changes and how a release is cut
 ([decision](../../knowledge/decisions/cognee-fork-releases.md)). To deploy a

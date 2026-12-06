@@ -7,8 +7,8 @@ tags: [sub-flake, agent-memory, darwin]
 generated: { by: codex/gpt-6, at: 2026-11-26T12:00:00-08:00 }
 sources:
   - id: dependencies
-    resource: https://github.com/topoteretes/cognee/blob/v1.6.11/pyproject.toml
-    title: Cognee 1.6.11 dependency metadata
+    resource: https://github.com/topoteretes/cognee/blob/v1.6.12/pyproject.toml
+    title: Cognee 1.6.12 dependency metadata
   - id: dashboard
     resource: https://github.com/topoteretes/cognee/tree/v1.6.11/cognee-frontend
     title: Cognee 1.6.11 frontend source
@@ -19,10 +19,10 @@ The root also re-exports it as `packages.aarch64-darwin.cognee`.
 The package uses uv2nix and a dedicated lockfile, following the
 [Hermes packaging](hermes-agent.md) pattern.
 
-The 1.6.11 Python backend runs a release of the `kriswill/cognee` fork,
+The 1.6.12 Python backend runs a release of the `kriswill/cognee` fork,
 pinned by its tag in the [sub-flake](../../flakes/cognee/README.md#updating)
-(`v1.6.11+custom.2`; `uv.lock` records the commit) without moving the
-dashboard, Hermes plugin, or other Python dependencies. The fork's default
+(`v1.6.12+custom.1`; `uv.lock` records the commit) without moving the
+dashboard (still upstream 1.6.11), Hermes plugin, or other Python dependencies. The fork's default
 branch, `custom`, is upstream's release plus its own commits, and its
 `FORK.md` lists each release's changes
 ([decision](../decisions/cognee-fork-releases.md)). Among them:
