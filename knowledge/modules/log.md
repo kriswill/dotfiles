@@ -2,6 +2,8 @@
 
 ## 2026-12-05
 
+- **Update**: [Dotfiles Cognee](dotfiles-cognee.md): both twins install `pkgs.python3`, which the cognee-memory plugin's hooks run from PATH. Removing the herdr TUI's module dropped the Python that had been on the system PATH. On mini every hook then fell through to macOS's `/usr/bin/python3` stub, which fails inside a Nix dev shell ("tool 'python3' not found").
+
 - **Update**: [Hermes Agent](hermes-agent.md), [Hermes on nebula](nebula-hermes-agent.md): `herdr.enable` is for the Herdr app only; the TUI session report is gone.
 - **Update**: [Herdr](herdr.md): the TUI is gone from both class modules, and the darwin one enables herdr-md on every Mac ([decision](../decisions/drop-herdr-tui.md)). [Herdr on nebula](nebula-herdr.md) follows.
 - **Creation**: [dotbar](dotbar.md): its own module twin for the Claude Code statuslines, out of the user-package lists.

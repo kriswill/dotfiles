@@ -48,6 +48,12 @@ modes) is plain text in the project settings.
   until the ciphertext is tracked (`builtins.pathExists`), like the
   [git signing key](../decisions/git-signing-key-in-sops.md). Deleting the
   file withdraws the key from every host.
+- **Python.** The hooks run `python3 …/hook_runner.py` from PATH, so both
+  twins install `pkgs.python3` system-wide. macOS's `/usr/bin/python3` is an
+  Xcode stub that resolves through `DEVELOPER_DIR`, and inside a Nix dev
+  shell that points at the Nix Apple SDK. Every hook then failed with
+  "tool 'python3' not found". The herdr TUI's module used to install Python,
+  until it was removed on 2026-12-05.
 - **TLS.** The hooks are stdlib Python HTTP clients. Without `certifi`
   they verify against the system bundle, so each host needs
   [Cognee's client trust](cognee.md) for `https://cognee.mini.home.lan`.
