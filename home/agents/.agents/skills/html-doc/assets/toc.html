@@ -1,0 +1,453 @@
+<!--
+  Contents rail for standalone HTML documents that need one (SKILL.md says
+  which ones). Builds on assets/theme.html: it uses that palette, including
+  --panel and --shadow, and its corner-button geometry.
+
+  Fragments 1 to 3 are copied VERBATIM, like the theme's. Fragment 4 is the
+  markup skeleton, the only part filled in per document. scripts/verify.ts
+  checks that 1 to 3 match this file and that the skeleton is wired correctly.
+
+  What the reader gets:
+
+    * A fixed rail on the left listing the sections, headed by the page title,
+      which links back to the top. A toggle in the top-left corner (the theme
+      toggle's mirror image) opens and closes it; the choice persists.
+    * Below 1100px, where the rail can't sit beside the column, it starts
+      closed and opens over the page. Choosing an entry or pressing Escape
+      closes it there, and that close is not remembered as a preference.
+    * The entry for the section in view is marked as the reader scrolls.
+      Top-level entries are numbered 01, 02 ... by CSS.
+    * A jump to a section (rail, in-page link, Back/Forward, or opening the
+      page at #id) ends with a "you are here" marker: a pin pops into the left
+      margin level with the heading, ripples twice, and a beam draws down
+      along the section: an h2's whole section, subsections included; an h3's
+      own stretch; the title's introduction. It stays while the reader is in
+      that section, moving between its subsections included, and pulls back
+      when they scroll out of it.
+
+  Design, so it is clear what breaks if a fragment is edited:
+
+    * The tracking line is a FIXED 96px, just below where a jump lands a
+      heading (scroll-margin-top). A line a fraction of the window down lets
+      the NEXT heading cross it too whenever a subsection is shorter than the
+      gap, so clicking the last item of a section marked the section after it.
+    * A jump HOLDS the tracker until scrolling settles: 150ms after the last
+      scroll event, or 600ms if nothing scrolls. Without the hold, an entry the
+      page can't scroll to the top (one near the end) is taken by the
+      bottom-of-page rule, which marks the last section.
+    * At the bottom of the page, a section the reader jumped to keeps the mark
+      while its heading is on screen. A resize or stray scroll event there
+      must not hand it to the last section.
+    * The landing plays when the hold releases, so it happens on screen, not
+      mid-scroll. #here is replaced by a fresh clone each time, which restarts
+      its animations, and turned on after a forced style flush. Do not switch
+      that to requestAnimationFrame: it waits indefinitely in a background tab.
+    * The pin is placed inside the heading's top border and padding, level with
+      its first line of text: a heading ruled off above its text would
+      otherwise get the pin on the rule.
+    * The rail width is a literal 17rem in three places (.toc, the body
+      gutter), not a custom property: scripts/verify.ts treats every custom
+      property as a palette colour and would flag it as undefined.
+    * Every colour goes through the theme palette. --panel (the rail) and
+      --shadow (the overlay's edge) are in theme.html's three palette blocks.
+    * prefers-reduced-motion turns off smooth scrolling and every animation;
+      the marker then simply appears. Print hides the rail, toggle and marker.
+-->
+
+
+<!-- ===================================================================== -->
+<!-- TOC FRAGMENT 1 of 4 -- into <style>, right after theme fragment 1,    -->
+<!-- before the document's own rules (which may override .page width).    -->
+<!-- ===================================================================== -->
+
+  /* ===== contents rail: layout ===== */
+  html { scroll-behavior: smooth; }
+  body { margin: 0; transition: padding-left .18s ease; }
+  /* The column. Its top padding clears the two fixed corner buttons. A
+     document can widen it with its own .page rule after this fragment. */
+  .page { position: relative; max-width: 56rem; margin: 0 auto; padding: 3.5rem 1.25rem 4rem; }
+  h2[id], h3[id] { scroll-margin-top: 1.25rem; }
+
+  /* ===== contents rail ===== */
+  .toc {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 9;
+    width: 17rem;
+    margin: 0;
+    padding: 4.25rem .9rem 2rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--panel);
+    border-right: 1px solid var(--rule);
+    transition: transform .18s ease, visibility .18s;
+  }
+  .toc h4 {
+    margin: 0 0 .7rem .6rem;
+    font-size: .72rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+  /* The page's own title heads the rail and is its way back to the top. It is
+     the marked entry while the reader is above the first section. */
+  .toc a.toc-title {
+    align-items: flex-start;
+    margin: 0 0 1.1rem;
+    padding: .45rem .6rem;
+    color: var(--ink);
+    font-size: .95rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  .toc a.toc-title svg {
+    flex: none;
+    width: .95rem;
+    height: .95rem;
+    margin-top: .12rem;
+    color: var(--muted);
+  }
+  .toc a.toc-title:hover svg, .toc a.toc-title.active svg { color: var(--accent); }
+  .toc ol { margin: 0; padding: 0; list-style: none; font-size: .86rem; counter-reset: toc; }
+  .toc li { margin: 0; }
+  .toc > ol > li { counter-increment: toc; }
+  .toc a {
+    display: flex;
+    gap: .5rem;
+    padding: .34rem .6rem;
+    border-left: 2px solid transparent;
+    border-radius: 0 6px 6px 0;
+    color: var(--muted);
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .toc > ol > li > a::before {
+    content: counter(toc, decimal-leading-zero);
+    min-width: 1.35rem;
+    font-variant-numeric: tabular-nums;
+    opacity: .75;
+  }
+  .toc a:hover { color: var(--ink); background: var(--bg); }
+  .toc a.active { color: var(--ink); font-weight: 650; border-left-color: var(--accent); background: var(--bg); }
+  .toc ol ol { margin: 0 0 .2rem 1.85rem; font-size: .8rem; }
+  .toc ol ol a { padding: .2rem .6rem; }
+  :root[data-toc="closed"] .toc { transform: translateX(-100%); visibility: hidden; }
+  @media (min-width: 1100px) { :root[data-toc="open"] body { padding-left: 17rem; } }
+  @media (max-width: 1099px) { :root[data-toc="open"] .toc { box-shadow: 6px 0 24px var(--shadow); } }
+
+  /* Same geometry as the theme toggle, in the opposite corner. */
+  #toc-toggle {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    color: var(--muted);
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  #toc-toggle:hover { color: var(--ink); border-color: var(--muted); }
+  #toc-toggle svg { width: 1.05rem; height: 1.05rem; display: block; }
+
+  /* ===== "you are here": the landing marker =====
+     When a jump to a section settles, a pin pops into the left margin beside
+     the heading and sends out a ripple, and a beam draws down from it along the
+     section. Both stay while the reader is in that section and pull back up
+     when they scroll out of it. The script places #here; it is a twin of the
+     rail's active mark, in the same accent. */
+  #here {
+    position: absolute;
+    left: .2rem;
+    width: 3px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  #here.on { opacity: 1; }
+  #here .bar {
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    background: linear-gradient(to bottom, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent));
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform .35s ease;
+  }
+  #here.on .bar { transform: scaleY(1); transition: transform .75s cubic-bezier(.2, .8, .2, 1) .12s; }
+  #here .pin {
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+  #here.on .pin { animation: here-pop .45s cubic-bezier(.3, 1.6, .5, 1) both, here-ripple 1.1s ease-out .3s 2; }
+  @keyframes here-pop {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+  @keyframes here-ripple {
+    from { box-shadow: 0 0 0 3px var(--bg), 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
+    to { box-shadow: 0 0 0 3px var(--bg), 0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    #here, #here .bar, #here.on .bar { transition: none; }
+    #here.on .pin { animation: none; }
+  }
+
+  @media print {
+    .toc, #toc-toggle, #here { display: none; }
+    body { padding-left: 0 !important; }
+    .page { max-width: none; padding: 0; }
+  }
+
+
+<!-- ===================================================================== -->
+<!-- TOC FRAGMENT 2 of 4 -- into <head>, right after theme fragment 2.     -->
+<!-- ===================================================================== -->
+
+<script>
+  // The contents rail, resolved before paint for the same reason as the theme.
+  // A saved choice only applies where the rail fits beside the page; a narrow
+  // screen always starts closed, because there an open rail covers the text.
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("toc"); } catch (e) { /* ignore */ }
+    var wide = window.matchMedia && window.matchMedia("(min-width: 1100px)").matches;
+    document.documentElement.setAttribute("data-toc", wide && saved !== "closed" ? "open" : "closed");
+  })();
+</script>
+
+
+<!-- ===================================================================== -->
+<!-- TOC FRAGMENT 3 of 4 -- into <body>, right after theme fragment 3.     -->
+<!-- ===================================================================== -->
+
+<button id="toc-toggle" type="button" title="Hide contents" aria-label="Hide contents" aria-expanded="true" aria-controls="toc">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+    <line x1="9" y1="4" x2="9" y2="20"></line>
+  </svg>
+</button>
+<script>
+  // The contents rail: the toggle, which entry is current, and the landing
+  // marker. The rail is further down the body, so this runs once it has parsed.
+  (function () {
+    var root = document.documentElement;
+    var narrow = window.matchMedia("(max-width: 1099px)");
+
+    document.addEventListener("DOMContentLoaded", function () {
+      var toc = document.getElementById("toc");
+      var button = document.getElementById("toc-toggle");
+      if (!toc) return;
+
+      function isOpen() { return root.getAttribute("data-toc") === "open"; }
+      function describe() {
+        button.title = isOpen() ? "Hide contents" : "Show contents";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-expanded", String(isOpen()));
+      }
+      function set(open, persist) {
+        root.setAttribute("data-toc", open ? "open" : "closed");
+        // Only a choice made where the rail fits is remembered; closing the
+        // overlay on a phone is not a preference for the desktop.
+        if (persist && !narrow.matches) {
+          try { localStorage.setItem("toc", open ? "open" : "closed"); } catch (e) { /* ignore */ }
+        }
+        describe();
+      }
+      button.addEventListener("click", function () { set(!isOpen(), true); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && narrow.matches && isOpen()) set(false, false);
+      });
+      describe();
+
+      // Every rail link, the page title (#top) first, paired with its target.
+      var links = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+      var pairs = links.map(function (a) {
+        return { a: a, el: document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))) };
+      }).filter(function (p) { return p.el; });
+      var byId = {};
+      pairs.forEach(function (p) { byId[p.el.id] = p; });
+      function pairFor(hash) { return byId[decodeURIComponent((hash || "").replace(/^#/, ""))]; }
+
+      // The landing marker. #here (pin and beam) stands beside the section a
+      // jump arrived at: for an h2 the whole section, subsections included, up
+      // to the next h2; for an h3 up to the next tracked heading. For the title
+      // (#top, the whole page) the heading is the h1, and the beam runs through
+      // the introduction to the first section.
+      var page = document.querySelector("main.page");
+      var here = document.getElementById("here");
+      var landed = null;
+      function level(p) { return p.el.tagName === "H3" ? 3 : 2; } // the title ranks as an h2
+      // Index of the first entry past p's section.
+      function endOf(p) {
+        for (var j = pairs.indexOf(p) + 1; j < pairs.length; j++) if (level(pairs[j]) <= level(p)) return j;
+        return pairs.length;
+      }
+      function place(p) {
+        var base = page.getBoundingClientRect().top;
+        var head = p.el === page ? page.querySelector("h1") : p.el;
+        var r = head.getBoundingClientRect(), cs = getComputedStyle(head);
+        var lh = parseFloat(cs.lineHeight) || r.height;
+        // Level with the first line of text, inside any top border and padding
+        // (a heading ruled off above its text would otherwise get the pin on the rule).
+        var inset = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.paddingTop) || 0);
+        var top = r.top - base + inset + Math.min(r.height - inset, lh) / 2;
+        var next = pairs[endOf(p)];
+        var end = next ? next.el.getBoundingClientRect().top - base - 20
+                       : page.lastElementChild.getBoundingClientRect().bottom - base;
+        here.style.top = top + "px";
+        here.style.height = Math.max(end - top, 24) + "px";
+      }
+      function unland() { landed = null; here.classList.remove("on"); }
+      function land(p) {
+        // A fresh copy restarts the pin's pop and ripple and the beam's draw.
+        var fresh = here.cloneNode(true);
+        fresh.classList.remove("on");
+        here.replaceWith(fresh);
+        here = fresh;
+        place(p);
+        landed = p;
+        // Flush styles so the copy is drawn "off" first, then turn it on: the
+        // change is what runs the transitions. (No requestAnimationFrame: it
+        // waits indefinitely in a background tab.)
+        void here.getBoundingClientRect();
+        here.classList.add("on");
+      }
+
+      var active = null;
+      function mark(current) {
+        if (!current || current === active) return;
+        if (active) { active.a.classList.remove("active"); active.a.removeAttribute("aria-current"); }
+        current.a.classList.add("active");
+        current.a.setAttribute("aria-current", "location");
+        active = current;
+        // Moving out of the section the marker stands in pulls it back; moving
+        // between its own subsections does not.
+        var at = pairs.indexOf(current);
+        if (landed && (at < pairs.indexOf(landed) || at >= endOf(landed))) unland();
+        // Keep the marked entry visible in a rail taller than the window.
+        var r = current.a.getBoundingClientRect(), t = toc.getBoundingClientRect();
+        if (r.top < t.top + 48 || r.bottom > t.bottom - 16) toc.scrollTop += r.top - t.top - t.height / 3;
+      }
+
+      // The current entry is the last one whose heading has reached a line just
+      // below where a jump lands it (scroll-margin-top). A line further down
+      // would let the NEXT heading cross it too whenever a subsection is shorter
+      // than the gap, and a click would light up the section after the one
+      // clicked. Above the first section it is the title. At the very bottom it
+      // is the last section, which may be too short ever to reach the line.
+      var LINE = 96;
+      function track() {
+        var current = pairs[0];
+        for (var i = 0; i < pairs.length; i++) {
+          if (pairs[i].el.getBoundingClientRect().top <= LINE) current = pairs[i];
+        }
+        if (window.innerHeight + window.scrollY >= root.scrollHeight - 2) {
+          // At the bottom, a section the reader jumped to keeps the mark while
+          // its heading is on screen; a resize or a stray scroll event there
+          // must not hand it to the last section.
+          var lt = landed && landed.el.getBoundingClientRect().top;
+          current = landed && lt >= 0 && lt < window.innerHeight ? landed : pairs[pairs.length - 1];
+        }
+        mark(current);
+      }
+
+      // A jump names the section outright: mark it, and hold off tracking until
+      // the scrolling settles. Otherwise an entry the page can't scroll to the
+      // top (one near the end) is overruled by the bottom-of-page rule. The
+      // landing waits for the same moment, so it plays where the reader can see it.
+      var held = false, settle = null, pending = null;
+      function release() {
+        held = false;
+        if (pending) { var p = pending; pending = null; land(p); }
+      }
+      function go(p) {
+        mark(p);
+        held = true;
+        pending = p;
+        clearTimeout(settle);
+        settle = setTimeout(release, 600); // released early if nothing scrolls
+      }
+      // Every same-page link to a tracked heading: the rail and the page's own links.
+      document.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (!a) return;
+        var p = pairFor(a.getAttribute("href"));
+        if (p) go(p);
+        if (narrow.matches && toc.contains(a)) set(false, false);
+      });
+      // Back and forward between sections arrive without a click.
+      window.addEventListener("hashchange", function () {
+        if (held) return; // the click that changed it is already landing
+        var p = pairFor(location.hash);
+        if (p) go(p);
+      });
+      window.addEventListener("scroll", function () {
+        if (held) { clearTimeout(settle); settle = setTimeout(release, 150); return; }
+        track();
+      }, { passive: true });
+      window.addEventListener("resize", function () {
+        if (!held) track();
+        if (landed) place(landed);
+      });
+      track();
+      // Opened at a section's address: land there once the page has settled.
+      var initial = pairFor(location.hash);
+      if (initial) go(initial);
+    });
+  })();
+</script>
+
+
+<!-- ===================================================================== -->
+<!-- TOC FRAGMENT 4 of 4 -- the markup skeleton, after fragment 3. The one -->
+<!-- part filled in per document: the title, one entry per section, and   -->
+<!-- <main class="page" id="top"> around ALL the content, with #here first.-->
+<!-- ===================================================================== -->
+
+<nav class="toc" id="toc" aria-label="Contents">
+  <a class="toc-title" href="#top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="12" y1="19" x2="12" y2="5"></line>
+      <polyline points="5 12 12 5 19 12"></polyline>
+    </svg>
+    <span>Document title</span>
+  </a>
+  <h4>Contents</h4>
+  <ol>
+    <li><a href="#first-section">First section</a></li>
+    <li><a href="#second-section">Second section</a>
+      <ol>
+        <li><a href="#a-subsection">A subsection</a></li>
+      </ol>
+    </li>
+  </ol>
+</nav>
+
+<main class="page" id="top">
+<div id="here" aria-hidden="true"><span class="bar"></span><span class="pin"></span></div>
+<h1>Document title</h1>
+<!-- the introduction, then one h2 per rail entry: -->
+<h2 id="first-section">First section</h2>
+<h2 id="second-section">Second section</h2>
+<h3 id="a-subsection">A subsection</h3>
+</main>
