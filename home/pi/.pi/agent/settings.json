@@ -11,14 +11,20 @@
     "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.9"
   },
   "modelThinkingLevels": {
-    "aidc/qwen4-35b-openuncensored": "low"
+    "aidc/qwen4-35b-openuncensored": "low",
+    "openai-codex/gpt-6.2-sol": "low"
   },
   "compaction": {
+    "enabled": true,
     "modelOverrides": {
       "aidc/qwen4-35b-openuncensored": {
         "reserveTokens": 73728,
         "keepRecentTokens": 40000
       }
     }
+  },
+  "theme": "dark",
+  "terminal": {
+    "imageWidthCells": 120
   }
 }
