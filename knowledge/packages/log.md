@@ -15,6 +15,7 @@
 
 ## 2026-12-04
 
+- **Update**: [pi](pi.md) shows a blue directory name, an unparenthesized green branch, and an orange model name without the provider. Token arrows stay colored, with muted counts and the stock context warning thresholds.
 - **Update**: [Herdr](herdr.md) pins the desktop app at 0.1.20 from upstream's release manifest; herdr-core remains at 0.1.23.
 - **Update**: [pi](pi.md) is installed as a bun-compiled executable (`nix/binary.nix`); upstream's Node packaging stays as `pi-node` ([decision](../decisions/pi-bun-compiled-binary.md)).
 

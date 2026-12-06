@@ -41,7 +41,7 @@
               # Local changes to pi's TypeScript go here as patch files
               # (`git format-patch --no-signature v<tag>..HEAD` from a pi
               # checkout); they apply to the workspace build, see README.md.
-              patches = [ ];
+              patches = [ ./footer-colors.patch ];
             };
             # What hosts install: the standalone executable upstream ships
             # in its releases, compiled with bun (nix/binary.nix).
