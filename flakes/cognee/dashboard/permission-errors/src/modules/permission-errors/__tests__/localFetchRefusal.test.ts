@@ -33,10 +33,15 @@ test("a refused read is an HttpError too, but shows nothing", async () => {
   expect(notifications.show).not.toHaveBeenCalled();
 });
 
-test("a 401 still takes the sign-in path", async () => {
+test("a 401 the login can't be renewed from still takes the sign-in path", async () => {
   jest.mocked(handleServerErrors).mockRejectedValueOnce(new Error("Session expired"));
-  fetchMock.mockResponseOnce("", { status: 401, statusText: "Unauthorized" });
+  // A 401 first tries the refresh cookie (upstream 1.6.12); here the backend refuses that too.
+  fetchMock.mockResponses(["", { status: 401, statusText: "Unauthorized" }], ["", { status: 401, statusText: "Unauthorized" }]);
   await expect(localFetch("/v1/datasets", { method: "DELETE" })).rejects.toThrow("Session expired");
+  expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+    expect.stringMatching(/\/v1\/datasets$/),
+    expect.stringMatching(/\/api\/v1\/auth\/refresh$/),
+  ]);
   expect(handleServerErrors).toHaveBeenCalledTimes(1);
   expect(notifications.show).not.toHaveBeenCalled();
 });

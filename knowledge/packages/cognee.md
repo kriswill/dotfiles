@@ -10,8 +10,8 @@ sources:
     resource: https://github.com/topoteretes/cognee/blob/v1.6.12/pyproject.toml
     title: Cognee 1.6.12 dependency metadata
   - id: dashboard
-    resource: https://github.com/topoteretes/cognee/tree/v1.6.11/cognee-frontend
-    title: Cognee 1.6.11 frontend source
+    resource: https://github.com/topoteretes/cognee/tree/v1.6.12/cognee-frontend
+    title: Cognee 1.6.12 frontend source
 ---
 
 The [Cognee module](../modules/cognee.md) consumes the runtime directly.
@@ -22,7 +22,7 @@ The package uses uv2nix and a dedicated lockfile, following the
 The 1.6.12 Python backend runs a release of the `kriswill/cognee` fork,
 pinned by its tag in the [sub-flake](../../flakes/cognee/README.md#updating)
 (`v1.6.12+custom.1`; `uv.lock` records the commit) without moving the
-dashboard (still upstream 1.6.11), Hermes plugin, or other Python dependencies. The fork's default
+dashboard (upstream 1.6.12, pinned in `frontend.nix`), Hermes plugin, or other Python dependencies. The fork's default
 branch, `custom`, is upstream's release plus its own commits, and its
 `FORK.md` lists each release's changes
 ([decision](../decisions/cognee-fork-releases.md)). Among them:

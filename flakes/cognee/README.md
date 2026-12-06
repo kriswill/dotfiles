@@ -1,6 +1,6 @@
 # Cognee on Apple Silicon
 
-This flake packages Cognee 1.6.11 for Apple Silicon Macs running macOS 15 or
+This flake packages Cognee 1.6.12 for Apple Silicon Macs running macOS 15 or
 newer. The `cognee` and `default` package outputs provide a Python 3.12
 environment with `cognee-cli`, `uvicorn`, FastEmbed, and the Postgres drivers.
 Graph extraction requires a configured LLM provider. The offline GLiNER
@@ -341,8 +341,10 @@ check dashboard access and an authenticated remember and recall. Back up
 existing state before activating a new version because Cognee can migrate
 data on startup.
 
-For 1.6.11, `mini` keeps its explicit FastEmbed provider and
+Since 1.6.11, `mini` keeps its explicit FastEmbed provider and
 `BAAI/bge-small-en-v1.5` model. The migration to the new default local embedding
 model is for installs that leave the provider and model unconfigured; do not
-drop the existing pins during the upgrade. The 1.6.11 frontend uses the same
-npm lockfile and accepts the existing downstream changes.
+drop the existing pins during the upgrade. The 1.6.12 frontend uses the same
+npm lockfile as 1.6.11. Its sign-out became a page that calls the backend and
+then opens the login page by a relative path, so the substitution that fixed
+the old `/api/local-signout` route's absolute redirect is gone.

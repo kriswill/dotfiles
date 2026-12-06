@@ -8,13 +8,13 @@
 }:
 buildNpmPackage (finalAttrs: {
   pname = "cognee-frontend";
-  version = "1.6.11";
+  version = "1.6.12";
 
   src = fetchFromGitHub {
     owner = "topoteretes";
     repo = "cognee";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-/ZqNENrZAG02TTvW8CkVStUrNCaXyGSi7TvaiwNCrKQ=";
+    hash = "sha256-6RjldbJ9PyUjdwakwJTVW3OEQGdQazYHiIc3HxiiqOU=";
   };
   sourceRoot = "${finalAttrs.src.name}/cognee-frontend";
   npmDepsHash = "sha256-UDUVo15T5lUuqJ3013On2BMKUdVOMP9t1xIUwwlVJyg=";
@@ -156,9 +156,6 @@ buildNpmPackage (finalAttrs: {
     # The browser uses Caddy's HTTPS origin. Server-side routes use loopback.
     substituteInPlace src/modules/config/serverRuntimeConfig.ts \
       --replace-fail '  return (' $'  return (\n    normalizeBackendUrl(process.env.COGNEE_INTERNAL_BACKEND_URL, "COGNEE_INTERNAL_BACKEND_URL") ??'
-    substituteInPlace src/app/api/local-signout/route.ts \
-      --replace-fail 'NextResponse.redirect(new URL("/local-login", request.url))' \
-        'new NextResponse(null, { status: 307, headers: { Location: "/local-login" } })'
 
     # Serve original images from the immutable bundle without a writable cache.
     substituteInPlace next.config.ts --replace-fail '  images: {' '  images: { unoptimized: true,'
