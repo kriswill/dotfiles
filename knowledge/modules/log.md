@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-06
+
+- **Update**: [pi](pi.md) and [pi (nebula)](nebula-pi.md) render the aidc provider's key from `modules/hosts/pi-aidc.yaml` (sops, k/mini/nebula) at `/run/secrets/pi-aidc-api-key`, which the now-stowed `home/pi/.pi/agent/models.json` reads with `"apiKey": "!cat …"`, so nebula and mini get the provider too. The provider is renamed from `basalt` to `aidc` (settings.json, the `q4`/`q4h` aliases, `docs/pi.html`) ([decision](../decisions/pi-aidc-key-in-sops.md)).
+
 ## 2026-12-05
 
 - **Update**: [Dotfiles Cognee](dotfiles-cognee.md): both twins install `pkgs.python3`, which the cognee-memory plugin's hooks run from PATH. Removing the herdr TUI's module dropped the Python that had been on the system PATH. On mini every hook then fell through to macOS's `/usr/bin/python3` stub, which fails inside a Nix dev shell ("tool 'python3' not found").

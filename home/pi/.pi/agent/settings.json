@@ -11,11 +11,11 @@
     "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.9"
   },
   "modelThinkingLevels": {
-    "basalt/qwen4-35b-openuncensored": "low"
+    "aidc/qwen4-35b-openuncensored": "low"
   },
   "compaction": {
     "modelOverrides": {
-      "basalt/qwen4-35b-openuncensored": {
+      "aidc/qwen4-35b-openuncensored": {
         "reserveTokens": 73728,
         "keepRecentTokens": 40000
       }

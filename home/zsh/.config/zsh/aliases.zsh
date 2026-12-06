@@ -18,12 +18,12 @@ alias gv='NVIM_APPNAME=gman nvim'
 alias claude-yolo='claude --dangerously-skip-permissions'
 alias cyolo='claude --dangerously-skip-permissions'
 
-## Pi on the local Qwen 4 35B (the `basalt` provider in ~/.pi/agent/models.json,
-## machine-local and not stowed). pi's --model fuzzy-matches the id, so `q4`
+## Pi on Qwen 4 35B (the `aidc` provider in the stowed ~/.pi/agent/models.json,
+## its key from sops at /run/secrets/pi-aidc-api-key). pi's --model fuzzy-matches the id, so `q4`
 ## already works without the alias; this pins the thinking level that
-## settings.json's modelThinkingLevels sets for basalt/qwen4-35b-openuncensored.
-alias q4='pi --model basalt/qwen4-35b-openuncensored:minimal'
-alias q4h='pi --model basalt/qwen4-35b-openuncensored:high'
+## settings.json's modelThinkingLevels sets for aidc/qwen4-35b-openuncensored.
+alias q4='pi --model aidc/qwen4-35b-openuncensored:minimal'
+alias q4h='pi --model aidc/qwen4-35b-openuncensored:high'
 
 ## `open` everywhere: macOS has it natively; Linux gets xdg-open
 ## (the xdg-open-journal wrapper diverts tty stdout to the journal).

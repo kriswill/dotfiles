@@ -166,3 +166,12 @@ creation_rules:
           - *k
           - *mini
           - *nebula
+  # pi's aidc provider key (the Qwen 4 35B endpoint), read at request time by
+  # the stowed home/pi/.pi/agent/models.json (`"apiKey": "!cat …"`). The same
+  # hosts as pi-vertex: those that install pi and stow home/pi.
+  - path_regex: ^modules/hosts/pi-aidc\.yaml$
+    key_groups:
+      - age:
+          - *k
+          - *mini
+          - *nebula

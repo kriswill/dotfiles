@@ -614,7 +614,7 @@
       <ol>
         <li><a href="#vertex">Vertex AI through the wrapper</a></li>
         <li><a href="#why-codex">Why Codex is the default</a></li>
-        <li><a href="#basalt">basalt</a></li>
+        <li><a href="#aidc">aidc</a></li>
       </ol>
     </li>
     <li><a href="#config">Configuration: home/pi</a>
@@ -739,7 +739,7 @@ hosts' own bun. To fall back to Node, point that overlay at <code>pi-node</code>
 <tbody>
 <tr><td><code>openai-codex</code><br>(the default)</td><td><code>gpt-6.2-sol</code>, medium thinking</td><td>ChatGPT-plan sign-in: run <code>/login openai-codex</code> once per machine. pi stores and renews the token in <code>auth.json</code>.</td><td>Per machine</td></tr>
 <tr><td><code>google-vertex</code></td><td><code>gemini-4-neon</code>, plus anything else on Vertex</td><td>The pi-vertex service-account key, rendered by sops-nix. No login.</td><td>Nix, per host</td></tr>
-<tr><td><code>basalt</code></td><td><code data-wrap>qwen4-35b-openuncensored</code> (Qwen&nbsp;4 35B)</td><td>An API key in <code>models.json</code>.</td><td>Per machine, untracked</td></tr>
+<tr><td><code>aidc</code></td><td><code data-wrap>qwen4-35b-openuncensored</code> (Qwen&nbsp;4 35B)</td><td>An API key, rendered by sops-nix. The stowed <code>models.json</code> reads it at request time. No login.</td><td>Nix, per host</td></tr>
 </tbody>
 </table>
 
@@ -780,15 +780,25 @@ a <code>/model</code> choice. The finding is recorded in
 <span class="path">memory/notes/pi-neon-call-latency-looks-like-hang.md</span>.
 </p>
 
-<h3 id="basalt">basalt: a custom OpenAI-compatible endpoint</h3>
+<h3 id="aidc">aidc: a custom OpenAI-compatible endpoint</h3>
 <p>
-<span class="path">~/.pi/agent/models.json</span> defines one provider, <code>basalt</code>
-(<code>"api": "openai-completions"</code>), with one model: Qwen&nbsp;4 35B, reasoning-capable, text
-and image input, a 262,144-token context window and 65,536 output tokens. The file is
-machine-local, so basalt exists only where it has been copied. Its API key is written literally in
-the file. pi also accepts <code>"$NAME"</code> (an environment variable) or
-<code>"!command"</code> (a command's output) for <code>apiKey</code>, which would let the file be
-shared without the key.
+<span class="path">~/.pi/agent/models.json</span> defines one provider, <code>aidc</code>
+(<code>"api": "openai-completions"</code>, display name <em>AI Digital Creations</em>), with one
+model: Qwen&nbsp;4 35B, reasoning-capable, text
+and image input, a 262,144-token context window and 65,536 output tokens. The file is stowed from
+<span class="path">home/pi</span> (<a href="#config">§4</a>), so every host that installs pi has
+the provider.
+</p>
+<p>
+The key isn't in the file. It sits in <span class="path">modules/hosts/pi-aidc.yaml</span>,
+encrypted with sops to <code>k</code>, <code>mini</code> and <code>nebula</code>. Each of those
+hosts declares it as <code>sops.secrets.pi-aidc-api-key</code> in its pi module, and sops-nix
+writes it to <span class="path">/run/secrets/pi-aidc-api-key</span>, owned by the primary user,
+mode <code>0400</code>. The tracked file reads it with
+<code>"apiKey": "!cat /run/secrets/pi-aidc-api-key"</code>. pi runs a <code>!command</code> on
+each request and doesn't cache the result, so a rotated key works after the next
+<code>nrs</code> without restarting pi. To rotate the key, run
+<code>sops modules/hosts/pi-aidc.yaml</code>, then <code>nrs</code> on each host.
 </p>
 
 <h2 id="config">4. Configuration: the stowed <code>home/pi</code> package</h2>
@@ -800,6 +810,7 @@ Everything shared lives in the GNU Stow package <span class="path">home/pi</span
 └── .pi/
     └── agent/
         ├── settings.json          # user-level settings, shared by every host
+        ├── models.json            # the aidc provider; its key comes from sops (§3)
         └── extensions/
             └── exit.ts            # the /exit command (§5)</code></pre>
 
@@ -826,11 +837,11 @@ so a committed change reaches each one when it pulls.</p>
     "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.9"
   },
   "modelThinkingLevels": {
-    "basalt/qwen4-35b-openuncensored": "low"
+    "aidc/qwen4-35b-openuncensored": "low"
   },
   "compaction": {
     "modelOverrides": {
-      "basalt/qwen4-35b-openuncensored": {
+      "aidc/qwen4-35b-openuncensored": {
         "reserveTokens": 73728,
         "keepRecentTokens": 40000
       }
@@ -862,8 +873,8 @@ threshold.
 <p>
 <span class="path">home/zsh/.config/zsh/aliases.zsh</span> adds two shortcuts:
 </p>
-<pre><code>alias q4='pi --model basalt/qwen4-35b-openuncensored:minimal'
-alias q4h='pi --model basalt/qwen4-35b-openuncensored:high'</code></pre>
+<pre><code>alias q4='pi --model aidc/qwen4-35b-openuncensored:minimal'
+alias q4h='pi --model aidc/qwen4-35b-openuncensored:high'</code></pre>
 <p>
 A <code>:level</code> suffix overrides <code>modelThinkingLevels</code>, so <code>q4</code> starts at
 <code>minimal</code> and <code>q4h</code> at <code>high</code>. Picking Qwen with a bare
@@ -981,8 +992,8 @@ there or the agent reads it on purpose. The memory policy in
 
 <h2 id="local">6. Per-machine state (<code>~/.pi/agent</code>)</h2>
 <p>
-Only <code>settings.json</code> and <code>extensions/exit.ts</code> come from the repo. Everything
-else in <code>~/.pi/agent</code> is owned by pi on each machine:
+Only <code>settings.json</code>, <code>models.json</code> and <code>extensions/exit.ts</code> come
+from the repo. Everything else in <code>~/.pi/agent</code> is owned by pi on each machine:
 </p>
 <table>
 <colgroup><col style="width:32%"><col></colgroup>
@@ -991,7 +1002,7 @@ else in <code>~/.pi/agent</code> is owned by pi on each machine:
 <tr><td><code>settings.json</code></td><td>Symlink to the repo copy (<a href="#config">§4</a>).</td></tr>
 <tr><td><code>extensions/exit.ts</code></td><td>Symlink to the repo's extension (<a href="#addons">§5</a>).</td></tr>
 <tr><td><code>auth.json</code></td><td>Provider sign-ins, such as the Codex token. Mode <code>0600</code>. Holds just <code>{}</code> until <code>/login</code> runs.</td></tr>
-<tr><td><code>models.json</code></td><td>Custom providers (<code>basalt</code>), including its API key. Mode <code>0600</code>.</td></tr>
+<tr><td><code>models.json</code></td><td>Symlink to the repo copy: the <code>aidc</code> provider, which reads its key from <span class="path">/run/secrets/pi-aidc-api-key</span> (<a href="#aidc">§3</a>).</td></tr>
 <tr><td><code>trust.json</code></td><td>Project-trust decisions. <code>k</code> trusts <span class="path">~/src/dotfiles</span>.</td></tr>
 <tr><td><code>open-tui.json</code></td><td>pi-open-tui's settings, written by <code>/open-tui</code>.</td></tr>
 <tr><td><code>npm/</code></td><td>Installed packages: <code>pi-open-tui</code> and its dependency <code>diff</code>.</td></tr>
@@ -1063,17 +1074,19 @@ once upstream has the change.
 <ol>
 <li>Enable it: <code>programs.pi.enable = true</code> in the host file on a Mac, or a host module
 like <span class="path">modules/hosts/nebula/pi.nix</span> on NixOS.</li>
-<li>Add the host's age key to the <code>pi-vertex.json</code> rule in
-<span class="path">.sops.yaml</span> and run
-<code>sops updatekeys modules/hosts/pi-vertex.json</code>.</li>
+<li>Add the host's age key to the <code>pi-vertex.json</code> and <code>pi-aidc.yaml</code> rules
+in <span class="path">.sops.yaml</span> and run
+<code>sops updatekeys modules/hosts/pi-vertex.json</code> and
+<code>sops updatekeys modules/hosts/pi-aidc.yaml</code>.</li>
 <li>Remove any older pi first: a global npm or bun install, and a plain-file
-<code>~/.pi/agent/settings.json</code>, which would make the restow skip the package as a conflict.
+<code>~/.pi/agent/settings.json</code> or <code>models.json</code>, either of which would make the
+restow skip the package as a conflict.
 <code>k</code> had <code>@mariozechner/pi-coding-agent</code> 0.73.0 in
 <span class="path">~/.bun/bin</span> until 2026-12-04.</li>
-<li>Run <code>nrs</code>. The restow links the settings and the extension, and the first
-<code>pi</code> start installs pi-open-tui.</li>
-<li>In pi, run <code>/login openai-codex</code> for the default model. Copy
-<code>models.json</code> over if the machine should reach basalt.</li>
+<li>Run <code>nrs</code>. The restow links the settings, <code>models.json</code> and the
+extension, sops-nix writes both keys, and the first <code>pi</code> start installs
+pi-open-tui.</li>
+<li>In pi, run <code>/login openai-codex</code> for the default model.</li>
 </ol>
 
 <h2 id="references">9. References</h2>

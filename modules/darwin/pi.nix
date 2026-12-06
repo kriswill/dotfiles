@@ -32,6 +32,14 @@
           owner = config.system.primaryUser;
           mode = "0400";
         };
+        # The aidc provider's key. The stowed home/pi/.pi/agent/models.json
+        # reads it with `"apiKey": "!cat /run/secrets/pi-aidc-api-key"`, so
+        # the name (and with it the path) must match that file.
+        sops.secrets.pi-aidc-api-key = {
+          sopsFile = ../hosts/pi-aidc.yaml;
+          owner = config.system.primaryUser;
+          mode = "0400";
+        };
         environment.systemPackages = [
           (import ../../lib/pi-vertex.nix {
             inherit pkgs;

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-06
+
+- **Creation**: [Stow pi's models.json and Read the aidc Key from sops](pi-aidc-key-in-sops.md): the untracked per-machine `models.json`, which held the key in plain text, becomes a stowed file whose `apiKey` is `!cat /run/secrets/pi-aidc-api-key`. Before the change, `git log --all --reflog -S<key>` found the key in no commit.
+
 ## 2026-12-05
 
 - **Creation**: [Write Memory Notes with YAML Front Matter](memory-notes-front-matter.md): the notes in `memory/notes/` move their `id`, `kind`, `date` and `source` into front matter above the title. Cognee stores the file as written and takes nothing from it; the recall hook shows only a session's first `---`. The whole store re-syncs.

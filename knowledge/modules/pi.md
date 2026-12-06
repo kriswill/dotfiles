@@ -39,6 +39,11 @@ on [k](../hosts/k.md) and [mini](../hosts/mini.md). The packaging and provider r
   The first setup that day used a per-machine
   `gcloud auth application-default login`;[^gcp-adc] that login is no longer
   read, since Google's client takes the variable first.
+- **The aidc key comes from sops too.** This module also renders
+  `pi-aidc-api-key` from `modules/hosts/pi-aidc.yaml` (same recipients as
+  `pi-vertex.json`) at `/run/secrets/pi-aidc-api-key`, which the stowed
+  `models.json` reads with `"apiKey": "!cat …"`
+  ([decision](../decisions/pi-aidc-key-in-sops.md)).
 - **The stow skip follows the option.** `home/pi` is no longer on the darwin
   skip list outright: [dotfiles-stow](dotfiles-stow.md) appends it only when
   `programs.pi.enable` is off. On k the restow links
@@ -54,8 +59,9 @@ on [k](../hosts/k.md) and [mini](../hosts/mini.md). The packaging and provider r
 
 - Module: [`modules/darwin/pi.nix`](../../modules/darwin/pi.nix)
 - Wrapper: [`lib/pi-vertex.nix`](../../lib/pi-vertex.nix)
-- Key: `modules/hosts/pi-vertex.json` ([sops](sops.md))
+- Keys: `modules/hosts/pi-vertex.json`, `modules/hosts/pi-aidc.yaml` ([sops](sops.md))
 - Settings: [`home/pi/.pi/agent/settings.json`](../../home/pi/.pi/agent/settings.json)
+- Providers: [`home/pi/.pi/agent/models.json`](../../home/pi/.pi/agent/models.json)
 
 [^pi-providers]: pi docs: Providers
 [^gcp-adc]: Google Cloud: Set up ADC for a local development environment

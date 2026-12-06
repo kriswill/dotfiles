@@ -1,0 +1,24 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "aidc": {
+      "name": "AI Digital Creations",
+      "baseUrl": "https://llm.aidigitalcreations.com/v1",
+      "api": "openai-completions",
+      "apiKey": "!cat /run/secrets/pi-aidc-api-key",
+      "models": [
+        {
+          "id": "qwen4-35b-openuncensored",
+          "name": "Qwen 4 35B",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 65536
+        }
+      ]
+    }
+  }
+}

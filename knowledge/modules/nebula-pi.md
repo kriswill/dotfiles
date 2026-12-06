@@ -43,6 +43,12 @@ Macs get the same setup through the host-selective [pi](pi.md) module.
   ignored once the host has switched, since Google's client reads the
   variable first. The key path has not been exercised on nebula yet: it was
   unreachable when the change was made.
+- **The aidc provider: stowed file, key from sops.** The stowed
+  `~/.pi/agent/models.json` defines `aidc` (Qwen 4 35B, the `q4`/`q4h`
+  aliases) and reads its key with `"apiKey": "!cat
+  /run/secrets/pi-aidc-api-key"`; this module renders that secret for k from
+  `modules/hosts/pi-aidc.yaml`
+  ([decision](../decisions/pi-aidc-key-in-sops.md)).
 - **Default model via stow.** The `home/pi` package
   ([stow tree](../patterns/stow-tree.md)) links
   `~/.pi/agent/settings.json`: `openai-codex`, `gpt-6.2-sol`, thinking
@@ -71,8 +77,9 @@ Macs get the same setup through the host-selective [pi](pi.md) module.
 
 - Module: [`modules/hosts/nebula/pi.nix`](../../modules/hosts/nebula/pi.nix)
 - Wrapper: [`lib/pi-vertex.nix`](../../lib/pi-vertex.nix)
-- Key: `modules/hosts/pi-vertex.json` ([sops](sops.md))
+- Keys: `modules/hosts/pi-vertex.json`, `modules/hosts/pi-aidc.yaml` ([sops](sops.md))
 - Settings: [`home/pi/.pi/agent/settings.json`](../../home/pi/.pi/agent/settings.json)
+- Providers: [`home/pi/.pi/agent/models.json`](../../home/pi/.pi/agent/models.json)
 
 [^pi-providers]: pi docs: Providers
 [^pi-settings]: pi docs: Settings Reference
