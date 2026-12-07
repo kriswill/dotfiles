@@ -3,8 +3,15 @@
 
   Copy the three fragments below into the document VERBATIM. Do not retype or
   "improve" them -- the point of this asset is that every document produced
-  this way behaves identically. The only thing you should change is the
-  palette values, and only when a document has a deliberate house style.
+  this way behaves identically. The only part a document may change is the
+  house style at the top of fragment 1 (font import, palette, type rule),
+  and only when the document has a deliberate style of its own.
+
+  House style: a dark dashboard look. Near-black ground, grey hairlines,
+  blue / orange / aqua accents; the light theme is derived from it with the
+  accents darkened to keep text contrast at 4.5:1 or more. Type: Inter for
+  prose, IBM Plex Mono for code, figures and labels, loaded from Google
+  Fonts; offline, the system fonts stand in.
 
   Design, so it is clear what breaks if a fragment is edited:
 
@@ -36,49 +43,59 @@
 <!-- the themes drift apart. Add new colours here, not inline.             -->
 <!-- ===================================================================== -->
 
+  /* House style, the part a document may change: fonts, palette, type rule.
+     @import must stay the first rule in the stylesheet. */
+  @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap");
+
   :root {
     color-scheme: light;
     --bg: #ffffff;
-    --ink: #1b1f24;
-    --muted: #57606a;
-    --rule: #d0d7de;
-    --code-bg: #f6f8fa;
-    --accent: #0969da;
-    --warn-bg: #fff8c5;
-    --warn-border: #d4a72c;
-    --danger-bg: #ffebe9;
-    --danger-border: #cf222e;
-    --ok-bg: #dafbe1;
-    --ok-border: #1a7f37;
-    --manual-bg: #ddf4ff;
-    --manual-fg: #0969da;
-    --config-bg: #fbefff;
-    --config-fg: #8250df;
-    --panel: #f6f8fa;
-    --shadow: rgba(31, 35, 40, 0.08);
+    --ink: #121316;
+    --muted: #5c5f66;
+    --rule: #e1e2e5;
+    --code-bg: #f1f2f4;
+    --accent: #1f6fd6;
+    --orange: #b8440f;
+    --aqua: #007a62;
+    --grey: #c4c6ca;
+    --warn-bg: #fff6d6;
+    --warn-border: #b7791f;
+    --danger-bg: #fdecec;
+    --danger-border: #c62828;
+    --ok-bg: #e3f5ef;
+    --ok-border: #007a62;
+    --manual-bg: #e8f0fc;
+    --manual-fg: #1f6fd6;
+    --config-bg: #f3ecfd;
+    --config-fg: #7c4dce;
+    --panel: #f6f6f7;
+    --shadow: rgba(18, 19, 22, 0.08);
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --bg: #0d1117;
-      --ink: #e6edf3;
-      --muted: #9198a1;
-      --rule: #3d444d;
-      --code-bg: #151b23;
-      --accent: #4493f8;
-      --warn-bg: #2b2411;
-      --warn-border: #d29922;
-      --danger-bg: #2d1214;
-      --danger-border: #f85149;
-      --ok-bg: #0f2916;
-      --ok-border: #3fb950;
-      --manual-bg: #0c2d6b;
-      --manual-fg: #79c0ff;
-      --config-bg: #2c1a45;
-      --config-fg: #d2a8ff;
-      --panel: #151b23;
-      --shadow: rgba(1, 4, 9, 0.5);
+      --bg: #121316;
+      --ink: #e6e7e9;
+      --muted: #8b8e94;
+      --rule: #26282c;
+      --code-bg: #1c1d21;
+      --accent: #4c9aff;
+      --orange: #f26b2f;
+      --aqua: #00b894;
+      --grey: #4b4e53;
+      --warn-bg: #2a2213;
+      --warn-border: #d9a032;
+      --danger-bg: #2c1416;
+      --danger-border: #ff5c5c;
+      --ok-bg: #0e2620;
+      --ok-border: #00b894;
+      --manual-bg: #15233a;
+      --manual-fg: #4c9aff;
+      --config-bg: #231a33;
+      --config-fg: #b48cff;
+      --panel: #17181b;
+      --shadow: rgba(0, 0, 0, 0.5);
     }
   }
 
@@ -86,25 +103,31 @@
      lets an explicit "dark" win on a light system. */
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0d1117;
-    --ink: #e6edf3;
-    --muted: #9198a1;
-    --rule: #3d444d;
-    --code-bg: #151b23;
-    --accent: #4493f8;
-    --warn-bg: #2b2411;
-    --warn-border: #d29922;
-    --danger-bg: #2d1214;
-    --danger-border: #f85149;
-    --ok-bg: #0f2916;
-    --ok-border: #3fb950;
-    --manual-bg: #0c2d6b;
-    --manual-fg: #79c0ff;
-    --config-bg: #2c1a45;
-    --config-fg: #d2a8ff;
-    --panel: #151b23;
-    --shadow: rgba(1, 4, 9, 0.5);
+    --bg: #121316;
+    --ink: #e6e7e9;
+    --muted: #8b8e94;
+    --rule: #26282c;
+    --code-bg: #1c1d21;
+    --accent: #4c9aff;
+    --orange: #f26b2f;
+    --aqua: #00b894;
+    --grey: #4b4e53;
+    --warn-bg: #2a2213;
+    --warn-border: #d9a032;
+    --danger-bg: #2c1416;
+    --danger-border: #ff5c5c;
+    --ok-bg: #0e2620;
+    --ok-border: #00b894;
+    --manual-bg: #15233a;
+    --manual-fg: #4c9aff;
+    --config-bg: #231a33;
+    --config-fg: #b48cff;
+    --panel: #17181b;
+    --shadow: rgba(0, 0, 0, 0.5);
   }
+
+  body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  code, pre, kbd, samp { font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
   /* body MUST set both, or dark text lands on the browser's white default. */
   body {

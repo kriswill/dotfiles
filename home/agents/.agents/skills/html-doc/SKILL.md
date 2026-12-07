@@ -19,13 +19,37 @@ This is not optional and not something to ask about -- apply it by default.
 
 1. Read `assets/theme.html`.
 2. Copy its three fragments into the document **verbatim**:
-   - **Fragment 1** into `<style>`, at the top.
+   - **Fragment 1** into `<style>`, at the top. It opens with the house style
+     (font import, palette, type rule; see "House style" below): the only part
+     a document may change.
    - **Fragment 2** into `<head>`, after `</style>`. It must be in `<head>`.
    - **Fragment 3** as the first thing inside `<body>`.
 3. Make every colour in the document resolve through a `var(--...)` from
    fragment 1. A hardcoded hex anywhere else is the bug this skill exists to
    prevent -- it will look correct in one theme and wrong in the other.
 4. Decide whether the document gets a contents rail (next section).
+
+## House style
+
+A dark dashboard look; the light theme is derived from it. The fragments carry
+the fonts and colours. Use them by role:
+
+| Role | Variable |
+| --- | --- |
+| links, the main series, a path to follow | `--accent` (blue) |
+| now, attention, the one figure that matters | `--orange` |
+| done, passing, good | `--aqua` |
+| inactive marks, background bars | `--grey` |
+| secondary text, axis and table labels | `--muted` |
+
+Type: Inter for prose; IBM Plex Mono for code, figures, labels and table heads.
+These complete the look, in the document's own rules:
+
+1. `h1` states the finding in one sentence: Inter 600, about 36px, `text-wrap: balance`.
+2. `h2` is a label over a hairline: Plex Mono 500, 14px, uppercase, `letter-spacing: .12em`.
+3. Big figures: Plex Mono 500, `font-variant-numeric: tabular-nums`.
+4. Table heads: Plex Mono 400, 13px, `--muted`; rows split by `--rule` hairlines.
+5. No logo, no gradients, no shadows on content.
 
 Do not retype the fragments from memory or reimplement the toggle. Copying is
 the entire point: it is what makes two documents written months apart behave
