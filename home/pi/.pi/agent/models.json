@@ -17,6 +17,17 @@
           ],
           "contextWindow": 262144,
           "maxTokens": 65536
+        },
+        {
+          "id": "qwen4-35b-shockem",
+          "name": "Qwen 4 35B Shockem",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 65536
         }
       ]
     }
