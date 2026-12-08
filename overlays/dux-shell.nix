@@ -12,8 +12,8 @@
 # on those two edges. It covers the icons on the bar itself; the overflow
 # popout and the island have their own callers, left as they are.
 #
-# The patch is cut against 2.1.0 and still applies to 2.1.1, nixpkgs' version
-# since the 2026-11-10 lock update. It is applied by hand in postPatch, not through `patches`: the package
+# The patch is cut against 2.1.0 and still applies to 2.1.1 and 2.1.2
+# (nixpkgs' version on 2026-12-08). It is applied by hand in postPatch, not through `patches`: the package
 # builds from core/ (sourceRoot), and the QML lives beside it in
 # ../quickshell, read-only until made writable. Only nebula builds dux-shell.
 # Drop this once upstream fixes it.
@@ -26,7 +26,7 @@
 # from /proc/PID/cmdline, and looks for a desktop entry whose StartupWMClass
 # is "wow-<edition>.exe" before the plain app id's. flakes/battlenet ships
 # the entries. Hyprland only, and only the dock: the bar's running-apps
-# widget and the window switcher still go by app id. Cut against 2.1.1.
+# widget and the window switcher still go by app id. Cut against 2.1.1, still applies to 2.1.2.
 _final: prev: {
   dux-shell = prev.dux-shell.overrideAttrs (old: {
     postPatch = (old.postPatch or "") + ''
