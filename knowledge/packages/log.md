@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-08
+
+- **Update**: [Herdr](herdr.md) pins the desktop app at 0.1.21 from upstream's release manifest (the Linux build runs and reports 0.1.21); herdr-core remains at 0.1.23.
+
 ## 2026-12-05
 
 - **Update**: [Cognee](cognee.md): the dashboard moves to upstream 1.6.12 (same npm lockfile; both patches still apply). 1.6.12 renews an expired sign-in with the refresh cookie and signs out from a page of its own (`/local-signout`). That page calls the backend's `/api/v1/auth/logout` and then opens the login page by a relative path, so the substitution that made the old `/api/local-signout` route redirect relatively is dropped with the route. The `permission-errors` test of a 401 now queues the refused refresh explicitly. All 22 feature suites pass.
