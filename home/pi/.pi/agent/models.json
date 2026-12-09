@@ -28,6 +28,17 @@
           ],
           "contextWindow": 262144,
           "maxTokens": 65536
+        },
+        {
+          "id": "cyber-frost-35b-q8",
+          "name": "Cyber Frost 35B Q8",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 65536
         }
       ]
     }
