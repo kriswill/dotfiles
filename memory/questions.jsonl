@@ -47,3 +47,4 @@
 {"id":"q-73c064f0","set":"note","src":"real k 2026-12-05","question":"How much of a pi bash tool output reaches the model's context when the output is truncated?","expect":["n-pending-bash"]}
 {"id":"q-28727fb3","set":"note","src":"real k 2026-12-05","question":"A pi agent says compaction never fired but the session log shows compaction entries. Which do I trust?","expect":["n-pending-selfreport"]}
 {"id":"q-5e89048c","set":"note","src":"real k 2026-12-05","question":"A headless Helium screenshot of my page comes out blank or shows the top instead of the section I scrolled to, and an element that fades in never appears. Why?","expect":["n-4d5b64e561"]}
+{"id":"q-73dd9ccf","set":"note","src":"real nebula 2026-12-09","question":"nrs says stow pi conflicted, skipped: cannot stow models.json over existing target, neither a link nor a directory. What happened and how do I fix it?","expect":["n-b13365552b"]}
