@@ -52,7 +52,7 @@ these commands still show the derivations for comparison:
 ```sh
 nix eval --raw --apply 'p: (p.override { version = "0.0.0"; }).drvPath' \
   ./flakes/hermes-agent#packages.x86_64-linux.hermes-agent
-nix eval --raw github:NousResearch/hermes-agent/v0.23.4#packages.x86_64-linux.default.drvPath
+nix eval --raw github:NousResearch/hermes-agent/v1.0.0#packages.x86_64-linux.default.drvPath
 ```
 
 ## Flake outputs
@@ -309,7 +309,7 @@ release was not tested with.
 1. Read upstream's `nix/` changes since the current tag, and port them into
    `nix/` (only the files copied here):
    ```sh
-   git -C <hermes-agent checkout> diff v0.23.4 v<new> -- nix/
+   git -C <hermes-agent checkout> diff v1.0.0 v<new> -- nix/
    ```
 2. Point `hermes-agent-src` at the new tag. Set `version` in
    `nix/packages.nix` to match.

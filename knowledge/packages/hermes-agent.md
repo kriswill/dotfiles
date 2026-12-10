@@ -1,7 +1,7 @@
 ---
 type: Sub-flake
 title: hermes-agent
-description: 'Sub-flake that builds Nous Research''s Hermes Agent (the hermes CLI and its messaging/cron gateway) from a trimmed, path-rewritten copy of upstream''s nix/ against the v0.23.4 source for Linux and aarch64-darwin, plus single-owner services.hermes-agent modules for NixOS (wrapped CLI, 2750 state, Herdr integration option) and nix-darwin (launchd agent inside a Seatbelt sandbox); enabled on nebula and mini.'
+description: 'Sub-flake that builds Nous Research''s Hermes Agent (the hermes CLI and its messaging/cron gateway) from a trimmed, path-rewritten copy of upstream''s nix/ against the v1.0.0 source for Linux and aarch64-darwin, plus single-owner services.hermes-agent modules for NixOS (wrapped CLI, 2750 state, Herdr integration option) and nix-darwin (launchd agent inside a Seatbelt sandbox); enabled on nebula and mini.'
 resource: flakes/hermes-agent/
 tags: [sub-flake, package, ai-agent]
 generated: { by: antigravity/gemini-4-neon, at: 2026-11-27T12:13:00-08:00 }
@@ -9,8 +9,8 @@ sources:
   - id: subflake-readme
     resource: ../../flakes/hermes-agent/README.md
     title: 'flakes/hermes-agent/README.md (layout, outputs, module changes, bumping the tag)'
-  - id: upstream-nix-v0-23-4
-    resource: https://github.com/NousResearch/hermes-agent/tree/v0.23.4/nix
+  - id: upstream-nix-v1-0-0
+    resource: https://github.com/NousResearch/hermes-agent/tree/v1.0.0/nix
     title: 'Upstream nix/ at the pinned tag (the files the copy started from)'
   - id: patchelf-674
     resource: https://github.com/NixOS/patchelf/issues/674
@@ -25,7 +25,7 @@ Each changed file explains itself in a comment marked
 [hermes-agent-vendored-nix](../decisions/hermes-agent-vendored-nix.md).
 
 - **The source is a `flake = false` input**, `hermes-agent-src`, at
-  `v0.23.4`. `nix/packages.nix` turns it into `hermesSrc`, a path value at its
+  `v1.0.0`. `nix/packages.nix` turns it into `hermesSrc`, a path value at its
   root, and a `lib.makeScope` hands it to every `callPackage`. Upstream's
   `../x` becomes `hermesSrc + "/x"`. It has to be a path: `lib.fileset`
   rejects strings, and copying a path is what reproduces upstream's filtered
@@ -48,6 +48,18 @@ Each changed file explains itself in a comment marked
   store. Linux reads upstream's `nix/pnpm-deps-hash` verbatim (preserving
   `x86_64-linux` drv parity with upstream CI); `aarch64-darwin` pins its own
   deterministic hash in `nix/lib.nix`.
+- **Extras are sealed into the venv (v1.0.0+).** `extraPythonPackages` (mini's
+  Cognee plugin) join the uv2nix venv as prebuilt members named
+  `nixpkgs-extra-<pname>`, and the wrappers no longer append them to
+  `PYTHONPATH`. The install stamp's `pythonPath` names the venv's
+  site-packages, which PM admits plugins against. A package's
+  `passthru.hermesVenv` is the venv that holds the extras only after the
+  module's override, so test against the system's package, not the bare
+  `services.hermes-agent.package` default.
+- **Left core in v1.0.0.** DingTalk (with Feishu/Lark, Weixin, QQ Bot, WeCom,
+  Yuanbao) became plugins, so the `dingtalk` group and its alibabacloud
+  build overrides are gone; Linux adds `matrix-e2ee`. The bundled
+  `optional-mcps` catalog is no longer shipped.
 - **No nixpkgs follow.** The other inputs (nixpkgs, pyproject-nix, uv2nix,
   pyproject-build-systems) are locked to the revs in the tag's own
   `flake.lock`. Up to v0.22.5 a follow was impossible: the package
@@ -84,7 +96,7 @@ Each changed file explains itself in a comment marked
 - **Bumping** means reading upstream's `nix/` diff between tags, porting it
   into the copies, re-locking those inputs to the new tag's lock, refreshing
   the `aarch64-darwin` `pnpmDeps` hash when `pnpm-lock.yaml` changes, and
-  re-checking parity.[^upstream-nix-v0-23-4]
+  re-checking parity.[^upstream-nix-v1-0-0]
 
 Enabled on [nebula](../hosts/nebula.md) by
 [nebula-hermes-agent](../modules/nebula-hermes-agent.md) and on
@@ -99,5 +111,5 @@ root flake as a relative-path input. See the
 - README: [`flakes/hermes-agent/README.md`](../../flakes/hermes-agent/README.md)
 
 [^subflake-readme]: flakes/hermes-agent/README.md
-[^upstream-nix-v0-23-4]: Upstream nix/ at the pinned tag
+[^upstream-nix-v1-0-0]: Upstream nix/ at the pinned tag
 [^patchelf-674]: NixOS/patchelf#674

@@ -156,6 +156,15 @@ in
         # every Nix build (it compares the pinned tag with main's tip).
         # Updates come from bumping ./flakes/hermes-agent.
         settings.updates.check = false;
+
+        # Hermes 1.0 installs its default catalog plugins into every home on
+        # first start. These two are chat platforms nobody here uses. A default
+        # that is listed as disabled is recorded without being fetched. This
+        # list replaces the live one on every rebuild (configMergeScript.nix).
+        settings.plugins.disabled = [
+          "qqbot"
+          "weixin"
+        ];
       };
     };
 }

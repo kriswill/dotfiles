@@ -170,12 +170,10 @@ let
             # This keeps SKILL.md edits from rebuilding the Python venv.
             "skills"
             "optional-skills"
-            # locales/ and optional-mcps/ are bare data dirs (no
-            # __init__.py) shipped via symlinks + HERMES_BUNDLED_LOCALES
-            # / HERMES_OPTIONAL_MCPS, not via the wheel. Excluding them
-            # keeps catalog edits from rebuilding the Python venv.
+            # locales/ is a bare data dir (no __init__.py) shipped via
+            # symlink + HERMES_BUNDLED_LOCALES, not via the wheel; excluding it
+            # keeps locale edits from rebuilding the Python venv.
             "locales"
-            "optional-mcps"
           ];
         excludedFiles = [
           # JS root manifests
@@ -262,7 +260,7 @@ let
     # Keep upstream's hash on Linux so nebula matches upstream CI.
     hash =
       if stdenv.hostPlatform.isDarwin then
-        "sha256-W5V/4xsKZKolR2MQL5GN9GBa7844IPNmKVTTcLaZnvI="
+        "sha256-1vjeGjq9WRgVFvdCnkXhMfb5apuwP9tTDPlswMxtF+w="
       else
         lib.fileContents (repoRoot + "/nix/pnpm-deps-hash");
   };

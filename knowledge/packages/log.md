@@ -1,5 +1,16 @@
 # Log
 
+## 2026-12-10
+
+- **Update**: [hermes-agent](hermes-agent.md): bumped `v0.23.4` → `v1.0.0`
+  (ported upstream's `nix/` changes: `extraPythonPackages` sealed into the
+  venv instead of `PYTHONPATH`, the `dingtalk` group and `optional-mcps`
+  catalog dropped, `matrix-e2ee` added on Linux; upstream's `flake.lock` is
+  unchanged, so only `hermes-agent-src` moved; new `aarch64-darwin`
+  `fetchPnpmDeps` hash; rebased `tui-terminal-breadcrumbs.patch`,
+  `external-cua-socket.patch` and `subagent-cognee-recall.patch`, the last
+  onto `agent/subagents/spawn.py`, where `tools/delegate_tool.py` moved).
+
 ## 2026-12-08
 
 - **Update**: [Herdr](herdr.md) pins the desktop app at 0.1.21 from upstream's release manifest (the Linux build runs and reports 0.1.21); herdr-core remains at 0.1.23.

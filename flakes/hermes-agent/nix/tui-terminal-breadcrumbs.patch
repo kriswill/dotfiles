@@ -1,16 +1,16 @@
 diff --git a/ui-tui/src/app/useSessionLifecycle.ts b/ui-tui/src/app/useSessionLifecycle.ts
-index 62870429d2..54a9ca2e42 100644
+index fbcc42fdc3..f69da697e0 100644
 --- a/ui-tui/src/app/useSessionLifecycle.ts
 +++ b/ui-tui/src/app/useSessionLifecycle.ts
-@@ -24,6 +24,7 @@ import { t } from '../i18n/runtime.js'
- import { launchRouteServes, localCreationOptions } from '../launchOptions.js'
+@@ -25,6 +25,7 @@ import { launchRouteServes, localCreationOptions } from '../launchOptions.js'
  import { migratePendingInputs } from '../lib/pendingInputs.js'
+ import { markSessionPersisted } from '../lib/programResume.js'
  import { asRpcResult } from '../lib/rpc.js'
 +import { watchTerminalBreadcrumbs } from '../lib/terminalBreadcrumbs.js'
  import type { Msg, PanelSection } from '../types.js'
  
  import { noteBackgroundHandoff } from './backgroundSessionNotices.js'
-@@ -35,7 +36,7 @@ import { renameCanonicalSession } from './slash/canonicalSessionCommands.js'
+@@ -36,7 +37,7 @@ import { renameCanonicalSession } from './slash/canonicalSessionCommands.js'
  import { captureDestination } from './submissionDestination.js'
  import { turnController } from './turnController.js'
  import { patchTurnState } from './turnStore.js'
@@ -19,7 +19,7 @@ index 62870429d2..54a9ca2e42 100644
  import { describeCredentialWarning } from './userMessages.js'
  
  export { refreshSessionView, scheduleResumeScrollToBottom } from './sessionResumeView.js'
-@@ -189,6 +190,10 @@ export function useSessionLifecycle(opts: UseSessionLifecycleOptions) {
+@@ -190,6 +191,10 @@ export function useSessionLifecycle(opts: UseSessionLifecycleOptions) {
      sys
    } = opts
  
