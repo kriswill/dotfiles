@@ -56,7 +56,13 @@ const cardMeters = (a) => {
   const bars = measured(a);
   return bars.length ? bars : billedUsd(a);
 };
-const fullest = (bars) => bars.reduce((x, m) => (!x || m.percent > x.percent ? m : x), null);
+// The headline figure is the fullest plan limit. A dollar meter (extra usage:
+// pay-as-you-go spend against a monthly cap) is money, not how much of the plan
+// is gone, so it counts only when it is all the account has.
+const fullest = (bars) => {
+  const limits = bars.filter((m) => typeof m.usedUsd !== "number");
+  return (limits.length ? limits : bars).reduce((x, m) => (!x || m.percent > x.percent ? m : x), null);
+};
 
 // Copy each logo to a real file under .logos/, rewriting only on change.
 async function syncLogos() {
