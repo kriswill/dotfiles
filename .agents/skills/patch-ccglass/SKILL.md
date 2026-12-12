@@ -122,3 +122,9 @@ hardcoded `VERSION` in the patch) to the new version, then re-run `verify`.
   cosmetically from a hand-written patch. Both apply; prefer the regenerated form.
 - **`regen-patch` refuses an empty diff** — if it says "clone has no changes," your edits didn't land
   in that clone (or you pointed it at the wrong dir).
+- **Two more patches stack on `fork.patch`**: `request-capture.patch` (capture features), then
+  `auth-command.patch` (`--auth-command`, `--client-key-env`); see the README. `prepare` doesn't
+  check them and `regen-patch` would fold them into `fork.patch` if the clone holds their edits. On
+  a bump, apply `fork.patch` in the clone, then `git apply --check -p1` each in that order (apply
+  the first before checking the second); a failed build names the patch. To regenerate one, commit
+  each layer in the clone and write `git diff <previous layer> <this layer>`.

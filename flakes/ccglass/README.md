@@ -17,7 +17,7 @@ executable** with `bun build --compile`, so nothing depends on a global `bun -g 
 
 ## How it builds
 
-1. `buildNpmPackage` fetches the source from the `v<version>` GitHub tag and populates
+1. `buildNpmPackage` fetches the source from GitHub (the `v<version>` tag, or a pinned `rev` of main between releases) and populates
    `node_modules` **offline** from the upstream `package-lock.json` (pinned by `npmDepsHash`).
    This runs in `configurePhase`, before our build.
 2. `fork.patch` is applied (`patches = [ ./fork.patch ]`).
@@ -40,6 +40,70 @@ reads). The patch makes three behaviors survive compilation:
 
 This is a **maintained fork** — the patch is pinned to upstream's source shape and must be
 re-checked on every version bump.
+
+## Capture features (`request-capture.patch`)
+
+A second patch, applied after `fork.patch`, adds three features to what the proxy stores. They are
+not compile fixes and could go upstream; drop the patch when upstream has them.
+
+- **Compressed request bodies are decoded for the log** (`src/decode-body.js`, used by both
+  proxies): `gzip`, `deflate`, `br` and `zstd`, including stacked codings. pi on the ChatGPT
+  (Codex) sign-in posts `/backend-api/codex/responses` with `content-encoding: zstd`, which used to
+  be stored as `request.rawBody`, a string of mangled bytes. The original bytes still go upstream
+  unchanged. A body that cannot be decoded is stored as a short placeholder.
+- **Responses `instructions` are stored as `request.system`** (`src/blobs.js`), the slot Anthropic
+  and chat-completions requests already use, so one reader works for every provider. The manifest
+  records `systemKey: "instructions"` and `unpackRecord` rebuilds the body as it was sent; captures
+  written before this still read back (their instructions stay under `request.meta`).
+- **Cookie values are masked** (`src/store.js`): `cookie` on requests and `set-cookie` on
+  responses keep their names and attributes and lose their values, as `authorization` already
+  did. Upstream stored them whole; chatgpt.com answers with `__oailb`, a signed load-balancer
+  cookie. Response headers were not masked at all before. The client still receives the real
+  headers, and `--no-redact` keeps them. Captures written earlier still hold their cookies.
+
+The patch carries its own tests (`test/decode-body.test.js`, `test/redact-cookies.test.js`; the Nix build does not run them). In
+an upstream checkout with the patch applied: `node --test test/decode-body.test.js test/blobs.test.js`.
+The `patch-ccglass` driver's `prepare` only checks `fork.patch`, so on a bump also run
+`git apply --check -p1` for `request-capture.patch` and then `auth-command.patch` in the clone after
+applying `fork.patch` (each builds on the one before). To change
+this patch, edit a clean clone that holds only these edits and `git diff` into it: `regen-patch`
+writes the clone's whole diff to `fork.patch`.
+
+## Supplying the upstream token (`auth-command.patch`)
+
+A third patch, applied last, for clients that refuse to send their sign-in to a local address
+(FreeHand on the ChatGPT sign-in does, correctly): the request reaches the proxy without a usable
+token and the upstream answers 401. Both options are off unless given, and work with
+`ccglass proxy` and the wrapping commands (not the forward-proxy providers).
+
+```bash
+export CCGLASS_CLIENT_KEY=$(openssl rand -hex 24)
+ccglass proxy --provider openai --upstream https://chatgpt.com \
+  --client-key-env CCGLASS_CLIENT_KEY \
+  --auth-command 'pi auth print-bearer-token --provider openai-codex'
+```
+
+- `--client-key-env NAME`: every proxy request must present the key held in env var `NAME`
+  (16 characters or more), as `x-ccglass-key`, as `x-api-key`, or as the bearer token (so setting
+  the client's API key to the client key is enough). Anything else gets a 401 from ccglass and is
+  neither forwarded nor recorded. Usable on its own to close a proxy to other local processes.
+- `--auth-command CMD`: the proxy sets `Authorization: Bearer <stdout of CMD>` on what it forwards.
+  `CMD` runs through the shell, its result is cached for four minutes, and it runs again when the
+  upstream answers 401 (the request is retried once).
+
+What makes this safe to leave in the package:
+
+- `--auth-command` refuses to start without `--client-key-env`, with `--no-redact`, or with an
+  upstream that is neither https nor loopback. Loopback is not a boundary by itself: sandboxed
+  workers share it.
+- The token exists only in the proxy's memory and the outgoing request. Captures store
+  `authorization: "[set by --auth-command]"`; the client key is dropped from captures and never
+  sent upstream; a failing command's output is not logged (only its exit status).
+- Not built: a unix-socket listener (`--proxy-socket`). The client key covers the same risk, and
+  the clients in question take an http base URL.
+
+The dashboard port stays open on loopback as before: it shows captured prompts, not credentials.
+Tests: `test/upstream-auth.test.js` in the patch.
 
 ## Flake outputs
 
@@ -99,7 +163,7 @@ The parent repo's `patch-ccglass` skill automates this end to end. Manually:
 nix build .#ccglass
 
 # Edit A — must not crash on launch:
-./result/bin/ccglass --version            # -> 1.0.0
+./result/bin/ccglass --version            # -> 1.1.2
 
 # Edit D — dashboard serves embedded assets (start live mode, then probe the port it prints):
 ./result/bin/ccglass run --no-open -- sleep 10

@@ -1,0 +1,303 @@
+diff --git a/src/blobs.js b/src/blobs.js
+index 07bf9b2..792dab4 100644
+--- a/src/blobs.js
++++ b/src/blobs.js
+@@ -65,16 +65,26 @@ export function packRecord(root, rec) {
+   }
+ 
+   const historyKey = HISTORY_KEYS.find((k) => Array.isArray(body[k])) || null;
++  // The Responses API carries the system prompt as `instructions`. Store it in
++  // the same `system` slot as Anthropic / chat-completions, and remember the
++  // original key so unpackRecord rebuilds the body as it was sent.
++  const systemKey = body.system != null ? "system" : body.instructions != null ? "instructions" : null;
+   const meta = { ...body };
+   delete meta.system;
++  if (systemKey === "instructions") delete meta.instructions;
+   delete meta.tools;
+   for (const k of HISTORY_KEYS) delete meta[k];
+ 
+-  const system = body.system != null ? writeBlob(root, body.system) : null;
++  const system = systemKey ? writeBlob(root, body[systemKey]) : null;
+   const tools = Array.isArray(body.tools) ? writeBlob(root, body.tools) : null;
+   const messages = historyKey ? body[historyKey].map((m) => writeBlob(root, m)) : [];
+ 
+-  return { ...base, request: { ...reqEnvelope, meta, historyKey, system, tools, messages } };
++  return { ...base, request: {
++      ...reqEnvelope, meta, historyKey,
++      ...(systemKey === "instructions" ? { systemKey } : {}),
++      system, tools, messages,
++    },
++  };
+ }
+ 
+ function safeBlob(root, ref) {
+@@ -152,13 +162,13 @@ export function unpackRecord(root, manifest) {
+       response: manifest.response ?? null,
+     };
+   }
+-  const { meta, historyKey, system, tools, messages, ...envelope } = r;
++  const { meta, historyKey, systemKey, system, tools, messages, ...envelope } = r;
+   // Key order is normalized here: the reconstructed body lists meta scalars first,
+   // then system/tools/history — not the original insertion order. This is deepEqual-safe,
+   // but do NOT JSON.stringify-fingerprint the reconstructed body expecting byte-identical
+   // key order to the original.
+   const body = { ...(meta || {}) };
+-  if (system != null) body.system = safeBlob(root, system);
++  if (system != null) body[systemKey || "system"] = safeBlob(root, system);
+   if (tools != null) body.tools = safeBlob(root, tools);
+   if (historyKey) body[historyKey] = (messages || []).map((ref) => safeBlob(root, ref));
+   return {
+diff --git a/src/decode-body.js b/src/decode-body.js
+new file mode 100644
+index 0000000..681e229
+--- /dev/null
++++ b/src/decode-body.js
+@@ -0,0 +1,48 @@
++// Decode a captured request body for logging. Some clients compress what they
++// send (pi on the ChatGPT sign-in posts `content-encoding: zstd`); the proxy
++// forwards the original bytes untouched and only the stored copy is decoded.
++
++import zlib from "node:zlib";
++
++const DECODERS = {
++  gzip: zlib.gunzipSync,
++  "x-gzip": zlib.gunzipSync,
++  deflate: zlib.inflateSync,
++  br: zlib.brotliDecompressSync,
++  zstd: zlib.zstdDecompressSync, // Node >= 22.15, Bun >= 1.2.9; absent on older runtimes
++};
++
++// Returns the decoded Buffer, or null when a coding is unknown or the bytes
++// don't decode. `encoding` is the Content-Encoding header value: a comma list
++// of codings in the order they were applied, so they are undone in reverse.
++export function decodeBody(buf, encoding) {
++  const codings = String(encoding || "")
++    .split(",")
++    .map((c) => c.trim().toLowerCase())
++    .filter((c) => c && c !== "identity");
++  let out = buf;
++  for (const coding of codings.reverse()) {
++    const decode = DECODERS[coding];
++    if (typeof decode !== "function") return null;
++    try {
++      out = decode(out);
++    } catch {
++      return null;
++    }
++  }
++  return out;
++}
++
++// The value stored as request.body: parsed JSON, else the decoded text, else a
++// short placeholder (never the compressed bytes read as text), else null.
++export function parseRequestBody(buf, encoding) {
++  if (!buf.length) return null;
++  const decoded = decodeBody(buf, encoding);
++  if (decoded == null) return `[${String(encoding).trim()} body, ${buf.length} bytes, not decoded]`;
++  const text = decoded.toString("utf8");
++  try {
++    return JSON.parse(text);
++  } catch {
++    return text;
++  }
++}
+diff --git a/src/forward-proxy.js b/src/forward-proxy.js
+index d115b2e..4feef9b 100644
+--- a/src/forward-proxy.js
++++ b/src/forward-proxy.js
+@@ -9,7 +9,7 @@
+ import http from "node:http";
+ import net from "node:net";
+ import tls from "node:tls";
+-import zlib from "node:zlib";
++import { parseRequestBody } from "./decode-body.js";
+ import { signHost } from "./ca.js";
+ import { ResponseParser } from "./http-response-parser.js";
+ 
+@@ -114,15 +114,9 @@ function forwardRequest(host, port, reqBuf, headers, bodyStart, tlsClient, store
+ 
+   const bodyBuf = reqBuf.slice(bodyStart);
+ 
+-  // Decode body for logging (handle gzip)
+-  let body;
+-  const isGzip = /content-encoding:\s*gzip/i.test(headers);
+-  try {
+-    const raw = isGzip ? zlib.gunzipSync(bodyBuf) : bodyBuf;
+-    body = JSON.parse(raw.toString("utf8"));
+-  } catch {
+-    body = bodyBuf.length ? (isGzip ? "[gzip binary]" : bodyBuf.toString("utf8")) : null;
+-  }
++  // Decode body for logging (gzip, deflate, br, zstd)
++  const encoding = headers.match(/^content-encoding:[ \t]*(.*)$/im)?.[1];
++  const body = parseRequestBody(bodyBuf, encoding);
+ 
+   // Parse request headers into object
+   const reqHeaders = {};
+diff --git a/src/proxy.js b/src/proxy.js
+index 24fe82d..11d56b8 100644
+--- a/src/proxy.js
++++ b/src/proxy.js
+@@ -4,6 +4,7 @@
+ 
+ import http from "node:http";
+ import https from "node:https";
++import { parseRequestBody } from "./decode-body.js";
+ 
+ export function createProxy({ upstream, store }) {
+   const up = new URL(upstream);
+@@ -14,12 +15,8 @@ export function createProxy({ upstream, store }) {
+     req.on("data", (c) => chunks.push(c));
+     req.on("end", () => {
+       const bodyBuf = Buffer.concat(chunks);
+-      let body;
+-      try {
+-        body = JSON.parse(bodyBuf.toString("utf8"));
+-      } catch {
+-        body = bodyBuf.length ? bodyBuf.toString("utf8") : null;
+-      }
++      // Decoded for the log only; the original bytes go upstream unchanged.
++      const body = parseRequestBody(bodyBuf, req.headers["content-encoding"]);
+ 
+       const rec = store.add({
+         request: {
+diff --git a/src/store.js b/src/store.js
+index 684d5bb..4722117 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -14,6 +14,11 @@ const mask = (v) =>
+     .replace(/(Bearer\s+\S{6})\S+(\S{4})/g, "$1…REDACTED…$2")
+     .replace(/(sk-ant-[\w-]{6})\S+(\S{4})/g, "$1…REDACTED…$2");
+ 
++// Cookies are credentials too (session and signed load-balancer cookies). Keep
++// the names and, for Set-Cookie, the attributes; drop every value.
++const maskCookie = (v) => String(v).split(";").map((p) => p.replace(/=.*$/s, "=…REDACTED…")).join(";");
++const maskSetCookie = (v) => String(v).replace(/^([^=;]*)=[^;]*/, "$1=…REDACTED…");
++
+ const pad = (n) => String(n).padStart(4, "0");
+ 
+ function localSessionId() {
+@@ -46,7 +51,9 @@ export class Store extends EventEmitter {
+     const c = { ...h };
+     for (const k of Object.keys(c)) {
+       const lk = k.toLowerCase();
+-      if (lk === "authorization" || lk === "x-api-key") c[k] = mask(c[k]);
++      if (lk === "authorization" || lk === "proxy-authorization" || lk === "x-api-key") c[k] = mask(c[k]);
++      else if (lk === "cookie") c[k] = maskCookie(c[k]);
++      else if (lk === "set-cookie") c[k] = Array.isArray(c[k]) ? c[k].map(maskSetCookie) : maskSetCookie(c[k]);
+     }
+     return c;
+   }
+@@ -74,6 +81,8 @@ export class Store extends EventEmitter {
+   }
+ 
+   update(rec) {
++    // Response headers arrive here; mask them like the request's (idempotent).
++    if (rec.response?.headers) rec.response.headers = this._maskHeaders(rec.response.headers);
+     this._persist(rec);
+     this.emit("update", rec);
+   }
+diff --git a/test/decode-body.test.js b/test/decode-body.test.js
+new file mode 100644
+index 0000000..3837fd1
+--- /dev/null
++++ b/test/decode-body.test.js
+@@ -0,0 +1,54 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import os from "node:os";
++import path from "node:path";
++import zlib from "node:zlib";
++import { decodeBody, parseRequestBody } from "../src/decode-body.js";
++import { packRecord, unpackRecord, readBlob } from "../src/blobs.js";
++
++const payload = { model: "m", instructions: "be brief", input: [{ role: "user", content: "hi" }] };
++const json = Buffer.from(JSON.stringify(payload));
++
++test("parseRequestBody parses plain, gzip, deflate and br JSON bodies", () => {
++  assert.deepEqual(parseRequestBody(json, undefined), payload);
++  assert.deepEqual(parseRequestBody(zlib.gzipSync(json), "gzip"), payload);
++  assert.deepEqual(parseRequestBody(zlib.deflateSync(json), "deflate"), payload);
++  assert.deepEqual(parseRequestBody(zlib.brotliCompressSync(json), "br"), payload);
++});
++
++test("parseRequestBody parses a zstd JSON body", { skip: typeof zlib.zstdCompressSync !== "function" }, () => {
++  assert.deepEqual(parseRequestBody(zlib.zstdCompressSync(json), "ZSTD"), payload);
++});
++
++test("stacked codings are undone in reverse order", () => {
++  const stacked = zlib.brotliCompressSync(zlib.gzipSync(json));
++  assert.deepEqual(parseRequestBody(stacked, "gzip, br"), payload);
++});
++
++test("an undecodable body becomes a placeholder, never mangled bytes", () => {
++  assert.equal(decodeBody(json, "snappy"), null);
++  assert.equal(parseRequestBody(json, "gzip"), `[gzip body, ${json.length} bytes, not decoded]`);
++  assert.equal(parseRequestBody(Buffer.alloc(0), "gzip"), null);
++  assert.equal(parseRequestBody(Buffer.from("not json"), undefined), "not json");
++});
++
++test("Responses `instructions` are stored in the system slot and round-trip", () => {
++  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ccglass-instr-"));
++  try {
++    const rec = { id: "s/1", session: "s", seq: 1, ts: 1, format: "openai",
++      request: { method: "POST", url: "/backend-api/codex/responses", headers: {}, body: payload } };
++    const manifest = packRecord(root, rec);
++    assert.equal(manifest.request.systemKey, "instructions");
++    assert.equal(readBlob(root, manifest.request.system), "be brief");
++    assert.equal("instructions" in manifest.request.meta, false);
++    assert.deepEqual(unpackRecord(root, manifest).request.body, payload);
++
++    // Anthropic-shaped bodies are unchanged: no systemKey, body.system restored.
++    const anth = packRecord(root, { ...rec, request: { ...rec.request, body: { system: "s", messages: [] } } });
++    assert.equal("systemKey" in anth.request, false);
++    assert.deepEqual(unpackRecord(root, anth).request.body, { system: "s", messages: [] });
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
+diff --git a/test/redact-cookies.test.js b/test/redact-cookies.test.js
+new file mode 100644
+index 0000000..a8bbbcb
+--- /dev/null
++++ b/test/redact-cookies.test.js
+@@ -0,0 +1,39 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import os from "node:os";
++import path from "node:path";
++import { Store } from "../src/store.js";
++
++const mk = (redact) => {
++  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ccglass-cookie-"));
++  return { root, store: new Store({ root, redact, format: "openai" }) };
++};
++const request = () => ({ method: "POST", url: "/v1/responses", body: {}, headers: { cookie: "sid=AAA.secret1; theme=dark", authorization: "Bearer sk-abcdefghijklmnopqrstuvwxyz" } });
++const response = () => ({ status: 200, raw: "{}", headers: { "content-type": "application/json", "set-cookie": ["__oailb=eyJ.secret2.sig; Path=/; HttpOnly", "b=secret3"] } });
++
++test("cookie and set-cookie values are masked in memory and on disk", () => {
++  const { root, store } = mk(true);
++  try {
++    const rec = store.add({ request: request() });
++    rec.response = response();
++    store.update(rec);
++    store.update(rec); // idempotent
++    assert.equal(rec.request.headers.cookie, "sid=…REDACTED…; theme=…REDACTED…");
++    assert.deepEqual(rec.response.headers["set-cookie"], ["__oailb=…REDACTED…; Path=/; HttpOnly", "b=…REDACTED…"]);
++    assert.equal(rec.response.headers["content-type"], "application/json");
++    const disk = fs.readdirSync(root, { recursive: true }).map((f) => path.join(root, f)).filter((f) => fs.statSync(f).isFile()).map((f) => fs.readFileSync(f, "utf8")).join("\n");
++    for (const s of ["secret1", "secret2", "secret3"]) assert.equal(disk.includes(s), false);
++  } finally { fs.rmSync(root, { recursive: true, force: true }); }
++});
++
++test("--no-redact keeps cookies as sent", () => {
++  const { root, store } = mk(false);
++  try {
++    const rec = store.add({ request: request() });
++    rec.response = response();
++    store.update(rec);
++    assert.equal(rec.request.headers.cookie, "sid=AAA.secret1; theme=dark");
++    assert.equal(rec.response.headers["set-cookie"][0], "__oailb=eyJ.secret2.sig; Path=/; HttpOnly");
++  } finally { fs.rmSync(root, { recursive: true, force: true }); }
++});

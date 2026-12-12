@@ -1,0 +1,501 @@
+diff --git a/src/cli.js b/src/cli.js
+index 31692f9..b9b4e34 100644
+--- a/src/cli.js
++++ b/src/cli.js
+@@ -12,6 +12,7 @@ import { spawnCommand } from "./spawn-command.js";
+ import { Store, hasCapturedLogs } from "./store.js";
+ import { exportEntry, migrate, repack, rmCmd, usageCmd } from "./log-cli.js";
+ import { createProxy } from "./proxy.js";
++import { createUpstreamAuth, MIN_CLIENT_KEY_LENGTH } from "./upstream-auth.js";
+ import { createForwardProxy } from "./forward-proxy.js";
+ import { ensureCA } from "./ca.js";
+ import { createServer } from "./server.js";
+@@ -57,6 +58,12 @@ OPTIONS
+   --dir <path>        Log directory (default: ~/.ccglass/sessions/<full-path>-<hash>)
+   --no-open           Do NOT open the dashboard in your browser (opens by default)
+   --no-redact         Do NOT mask auth tokens in saved logs
++  --client-key-env <NAME>  Refuse proxy requests that don't present the key held in
++                           env var NAME (as x-ccglass-key, x-api-key or Bearer token)
++  --auth-command <cmd>     Set the upstream Authorization header to "Bearer <stdout of cmd>"
++                           (re-run every few minutes and on 401). For clients that won't
++                           send their sign-in to a local address. Needs --client-key-env
++                           and an https upstream; not with --no-redact. Never recorded.
+   --no-mcp            Do NOT inject ccglass's inspection tools into Claude Code
+   --no-settings-override   Do NOT force Claude Code onto the proxy via --settings
+                            (use if a provider switcher set ANTHROPIC_BASE_URL)
+@@ -96,6 +103,8 @@ function parseArgs(argv) {
+     else if (a === "--open") opts.open = true;
+     else if (a === "--no-open") opts.open = false;
+     else if (a === "--no-redact") opts.redact = false;
++    else if (a === "--auth-command") opts.authCommand = argv[++i];
++    else if (a === "--client-key-env") opts.clientKeyEnv = argv[++i];
+     else if (a === "--no-mcp") opts.mcp = false;
+     else if (a === "--no-settings-override") opts.settingsOverride = false;
+     else if (a === "--env-var") opts.envVar = argv[++i];
+@@ -107,6 +116,36 @@ function parseArgs(argv) {
+   return { opts, rest };
+ }
+ 
++// --auth-command / --client-key-env → the proxy's auth gate, or null when
++// neither is set. Exits on any combination that would leave the account
++// behind the auth command open to other local processes or written to disk.
++function resolveUpstreamAuth(opts, upstream) {
++  if (!opts.authCommand && !opts.clientKeyEnv) return null;
++  const die = (msg) => { process.stderr.write(`ccglass: ${msg}\n`); process.exit(1); };
++
++  let clientKey = null;
++  if (opts.clientKeyEnv) {
++    clientKey = process.env[opts.clientKeyEnv];
++    if (!clientKey) die(`--client-key-env: ${opts.clientKeyEnv} is not set in the environment.`);
++    if (clientKey.length < MIN_CLIENT_KEY_LENGTH) {
++      die(`--client-key-env: the key in ${opts.clientKeyEnv} must be at least ${MIN_CLIENT_KEY_LENGTH} characters.`);
++    }
++  }
++  if (opts.authCommand) {
++    if (!clientKey) die("--auth-command needs --client-key-env <NAME>: without a client key any local process could use the account.");
++    if (!opts.redact) die("--auth-command cannot be combined with --no-redact.");
++    const u = new URL(upstream);
++    const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname);
++    if (u.protocol !== "https:" && !loopback) die(`--auth-command needs an https upstream (got ${u.protocol}//${u.host}).`);
++  }
++  return createUpstreamAuth({ command: opts.authCommand || null, clientKey });
++}
++
++const authNote = (auth, opts) =>
++  !auth ? "" :
++  `    \x1b[33mauth:\x1b[0m clients must present the key in ${opts.clientKeyEnv}` +
++  (auth.replacesAuth ? "; upstream Authorization comes from --auth-command" : "") + "\n";
++
+ function listen(server, port) {
+   return new Promise((resolve, reject) => {
+     server.once("error", reject);
+@@ -334,7 +373,8 @@ async function wrap(command, args, opts) {
+   maybeLegacyHint(process.cwd(), opts.dir);
+ 
+   const store = new Store({ root: opts.dir, redact: opts.redact, format: provider.format });
+-  const proxy = createProxy({ upstream, store });
++  const auth = resolveUpstreamAuth(opts, upstream);
++  const proxy = createProxy({ upstream, store, auth });
+   const dashboard = createServer({ roots: opts.readRoots, store });
+ 
+   const proxyPort = await listen(proxy, opts.proxyPort);
+@@ -343,7 +383,7 @@ async function wrap(command, args, opts) {
+   const proxyUrl = `http://127.0.0.1:${proxyPort}`;
+   args = proxyArgs(args, provider.envVar, proxyUrl, process.env, upstream);
+ 
+-  process.stderr.write(banner(dashUrl, provider, upstream));
++  process.stderr.write(banner(dashUrl, provider, upstream) + authNote(auth, opts));
+   // OpenCode reads its upstream from opencode.json, not OPENAI_BASE_URL. Even
+   // though ccglass injects OPENAI_BASE_URL into the child process, OpenCode
+   // ignores it when a provider baseURL is set in its config. Warn early so
+@@ -438,6 +478,10 @@ async function wrap(command, args, opts) {
+ }
+ 
+ async function wrapForward(provider, opts) {
++  if (opts.authCommand || opts.clientKeyEnv) {
++    process.stderr.write("ccglass: --auth-command / --client-key-env are not supported for forward-proxy providers.\n");
++    process.exit(1);
++  }
+   const caDir = path.join(opts.dir, "ca");
+   const ca = ensureCA(caDir);
+   const targets = provider.targets || [];
+@@ -517,7 +561,8 @@ async function wrapProxyOnly(provider, opts) {
+   }
+ 
+   const store = new Store({ root: opts.dir, redact: opts.redact, format: provider.format });
+-  const proxy = createProxy({ upstream, store });
++  const auth = resolveUpstreamAuth(opts, upstream);
++  const proxy = createProxy({ upstream, store, auth });
+   const dashboard = createServer({ roots: opts.readRoots, store });
+ 
+   const proxyPort = await listen(proxy, opts.proxyPort);
+@@ -534,6 +579,7 @@ async function wrapProxyOnly(provider, opts) {
+     `\n    Set your tool's API base URL (${provider.envVar}) to: \x1b[1m${proxyUrl}\x1b[0m` +
+     `\n    Point your IDE / client there, then watch every request in the dashboard.` +
+     `\n` +
++    (auth ? "\n" + authNote(auth, opts) : "") +
+     (provider.note ? `\n    \x1b[33mnote:\x1b[0m ${provider.note}\n` : "") +
+     `\n    Press Ctrl-C to stop.\n\n`
+   );
+diff --git a/src/proxy.js b/src/proxy.js
+index 11d56b8..8ea548e 100644
+--- a/src/proxy.js
++++ b/src/proxy.js
+@@ -6,11 +6,21 @@ import http from "node:http";
+ import https from "node:https";
+ import { parseRequestBody } from "./decode-body.js";
+ 
+-export function createProxy({ upstream, store }) {
++// `auth` (optional, see upstream-auth.js) gates the proxy behind a client key
++// and can supply the upstream Authorization header itself.
++export function createProxy({ upstream, store, auth = null }) {
+   const up = new URL(upstream);
+   const client = up.protocol === "http:" ? http : https;
+ 
+   return http.createServer((req, res) => {
++    // Refused requests are neither forwarded nor recorded.
++    if (auth && !auth.authorize(req.headers)) {
++      req.resume();
++      res.writeHead(401, { "content-type": "application/json" });
++      res.end(JSON.stringify({ error: { type: "ccglass_client_key", message: "ccglass: missing or wrong client key" } }));
++      return;
++    }
++
+     const chunks = [];
+     req.on("data", (c) => chunks.push(c));
+     req.on("end", () => {
+@@ -22,59 +32,76 @@ export function createProxy({ upstream, store }) {
+         request: {
+           method: req.method,
+           url: req.url,
+-          headers: { ...req.headers },
++          headers: auth ? auth.recorded(req.headers) : { ...req.headers },
+           body,
+         },
+       });
+       const startedAt = Date.now();
+       rec.startedAt = startedAt;
+ 
++      const fail = (message) => {
++        if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
++        res.end(`ccglass: upstream error: ${message}`);
++        rec.response = { error: message, finishedAt: Date.now() };
++        store.update(rec);
++      };
++
+       // Forward upstream. Strip accept-encoding so the captured response is
+       // plain text (no gzip/br to decode) — Claude Code handles uncompressed fine.
+-      const headers = { ...req.headers, host: up.host };
+-      delete headers["accept-encoding"];
+-
+-      const proxyReq = client.request(
+-        {
+-          protocol: up.protocol,
+-          hostname: up.hostname,
+-          port: up.port || (up.protocol === "http:" ? 80 : 443),
+-          path: (up.pathname === "/" ? "" : up.pathname) + req.url,
+-          method: req.method,
+-          headers,
+-        },
+-        (proxyRes) => {
+-          res.writeHead(proxyRes.statusCode, proxyRes.headers);
+-          const respChunks = [];
+-          let firstByteAt;
+-          proxyRes.on("data", (c) => {
+-            if (firstByteAt == null) firstByteAt = Date.now();
+-            respChunks.push(c);
+-            res.write(c);
+-          });
+-          proxyRes.on("end", () => {
+-            res.end();
+-            const doneAt = Date.now();
+-            rec.response = {
+-              status: proxyRes.statusCode,
+-              headers: proxyRes.headers,
+-              raw: Buffer.concat(respChunks).toString("utf8"),
+-              firstByteAt: firstByteAt ?? doneAt,
+-              finishedAt: doneAt,
+-            };
+-            store.update(rec);
+-          });
++      const send = async (attempt) => {
++        let headers = { ...req.headers, host: up.host };
++        delete headers["accept-encoding"];
++        if (auth) {
++          try {
++            headers = await auth.outgoing(headers, { refresh: attempt > 0 });
++          } catch (e) {
++            return fail(e.message);
++          }
+         }
+-      );
+ 
+-      proxyReq.on("error", (e) => {
+-        if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
+-        res.end(`ccglass: upstream error: ${e.message}`);
+-        rec.response = { error: e.message, finishedAt: Date.now() };
+-        store.update(rec);
+-      });
++        const proxyReq = client.request(
++          {
++            protocol: up.protocol,
++            hostname: up.hostname,
++            port: up.port || (up.protocol === "http:" ? 80 : 443),
++            path: (up.pathname === "/" ? "" : up.pathname) + req.url,
++            method: req.method,
++            headers,
++          },
++          (proxyRes) => {
++            // The supplied token was rejected: fetch a fresh one and retry once.
++            if (proxyRes.statusCode === 401 && auth?.replacesAuth && attempt === 0) {
++              proxyRes.resume();
++              return void send(1);
++            }
++            res.writeHead(proxyRes.statusCode, proxyRes.headers);
++            const respChunks = [];
++            let firstByteAt;
++            proxyRes.on("data", (c) => {
++              if (firstByteAt == null) firstByteAt = Date.now();
++              respChunks.push(c);
++              res.write(c);
++            });
++            proxyRes.on("end", () => {
++              res.end();
++              const doneAt = Date.now();
++              rec.response = {
++                status: proxyRes.statusCode,
++                headers: proxyRes.headers,
++                raw: Buffer.concat(respChunks).toString("utf8"),
++                firstByteAt: firstByteAt ?? doneAt,
++                finishedAt: doneAt,
++              };
++              store.update(rec);
++            });
++          }
++        );
++
++        proxyReq.on("error", (e) => fail(e.message));
++        proxyReq.end(bodyBuf);
++      };
+ 
+-      proxyReq.end(bodyBuf);
++      send(0);
+     });
+   });
+ }
+diff --git a/src/upstream-auth.js b/src/upstream-auth.js
+new file mode 100644
+index 0000000..d0d2c8a
+--- /dev/null
++++ b/src/upstream-auth.js
+@@ -0,0 +1,107 @@
++// Optional upstream credentials for the reverse proxy.
++//
++// Some clients refuse to send their sign-in token to a local address, so the
++// request reaches the proxy without one and the upstream answers 401. With
++// `--auth-command CMD` the proxy sets `Authorization: Bearer <stdout of CMD>`
++// itself. That turns the proxy into a way to spend the account behind CMD, so
++// it is only allowed together with a client key (`--client-key-env NAME`):
++// every request must present the key or it is refused before anything is
++// forwarded or recorded. Loopback alone is not a boundary: other local
++// processes, sandboxed ones included, share it.
++//
++// The token lives only in this module's memory and in the outgoing request.
++// It is never recorded: the proxy stores scrubbed headers (see `recorded`).
++
++import { exec } from "node:child_process";
++import { createHash, timingSafeEqual } from "node:crypto";
++
++export const CLIENT_KEY_HEADER = "x-ccglass-key";
++export const MIN_CLIENT_KEY_LENGTH = 16;
++const TOKEN_MAX_AGE_MS = 4 * 60 * 1000;
++const COMMAND_TIMEOUT_MS = 30 * 1000;
++
++const sha = (s) => createHash("sha256").update(String(s)).digest();
++const sameSecret = (a, b) => timingSafeEqual(sha(a), sha(b));
++
++// Run CMD through the shell and return its stdout as the token. Errors never
++// carry the command's output: it may hold the token or part of it.
++function runAuthCommand(command) {
++  return new Promise((resolve, reject) => {
++    exec(command, { timeout: COMMAND_TIMEOUT_MS, maxBuffer: 1024 * 1024, windowsHide: true }, (err, stdout) => {
++      if (err) {
++        const why = err.killed ? "timed out" : `exit ${err.code ?? "unknown"}`;
++        return reject(new Error(`auth command failed (${why})`));
++      }
++      const token = String(stdout).trim().replace(/^Bearer\s+/i, "");
++      if (!token) return reject(new Error("auth command printed nothing"));
++      if (/\s/.test(token)) return reject(new Error("auth command printed more than one token"));
++      resolve(token);
++    });
++  });
++}
++
++// Where a client may put the key: the dedicated header, or the place its
++// normal API key goes (so `api_key = <client key>` works in any client).
++function presentedKeys(headers) {
++  const out = [];
++  if (headers[CLIENT_KEY_HEADER]) out.push(String(headers[CLIENT_KEY_HEADER]));
++  if (headers["x-api-key"]) out.push(String(headers["x-api-key"]));
++  const bearer = /^Bearer\s+(\S+)\s*$/i.exec(String(headers.authorization || ""));
++  if (bearer) out.push(bearer[1]);
++  return out;
++}
++
++// `command` and `clientKey` are each optional here; the CLI enforces that a
++// command never runs without a client key (see resolveUpstreamAuth in cli.js).
++export function createUpstreamAuth({ command = null, clientKey = null, maxAgeMs = TOKEN_MAX_AGE_MS, run = runAuthCommand, now = Date.now } = {}) {
++  let token = null;
++  let fetchedAt = 0;
++  let pending = null;
++
++  const isClientKey = (v) => clientKey != null && sameSecret(v, clientKey);
++
++  return {
++    replacesAuth: Boolean(command),
++
++    // True when the request may use the proxy.
++    authorize(headers) {
++      if (clientKey == null) return true;
++      return presentedKeys(headers).some(isClientKey);
++    },
++
++    // Headers as written to the capture: no client key, and no client
++    // Authorization when the proxy supplies its own.
++    recorded(headers) {
++      const out = { ...headers };
++      delete out[CLIENT_KEY_HEADER];
++      if (command) out.authorization = "[set by --auth-command]";
++      for (const k of ["authorization", "x-api-key"]) {
++        if (out[k] != null && presentedKeys({ [k]: out[k] }).some(isClientKey)) out[k] = "[ccglass client key]";
++      }
++      return out;
++    },
++
++    // Headers as sent upstream: the client key never leaves the proxy.
++    async outgoing(headers, { refresh = false } = {}) {
++      const out = { ...headers };
++      delete out[CLIENT_KEY_HEADER];
++      for (const k of ["authorization", "x-api-key"]) {
++        if (out[k] != null && presentedKeys({ [k]: out[k] }).some(isClientKey)) delete out[k];
++      }
++      if (command) out.authorization = `Bearer ${await this.token({ refresh })}`;
++      return out;
++    },
++
++    // Cached token; re-run the command when it is stale or `refresh` is set.
++    // Concurrent callers share one run.
++    token({ refresh = false } = {}) {
++      if (!refresh && token && now() - fetchedAt < maxAgeMs) return Promise.resolve(token);
++      if (!pending) {
++        pending = run(command)
++          .then((t) => { token = t; fetchedAt = now(); return t; })
++          .finally(() => { pending = null; });
++      }
++      return pending;
++    },
++  };
++}
+diff --git a/test/upstream-auth.test.js b/test/upstream-auth.test.js
+new file mode 100644
+index 0000000..6cbcf9c
+--- /dev/null
++++ b/test/upstream-auth.test.js
+@@ -0,0 +1,117 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import http from "node:http";
++import { EventEmitter } from "node:events";
++import { createProxy } from "../src/proxy.js";
++import { createUpstreamAuth } from "../src/upstream-auth.js";
++
++const KEY = "client-key-0123456789";
++
++class MockStore extends EventEmitter {
++  entries = [];
++  add({ request }) { const rec = { request, response: null }; this.entries.push(rec); return rec; }
++  update(rec) { this.emit("update", rec); }
++}
++
++const listen = (srv) => new Promise((r) => srv.listen(0, "127.0.0.1", () => r(srv.address().port)));
++
++// Upstream that accepts only `good` as bearer token and records what it saw.
++async function setup({ tokens, good, clientKey = KEY, command = "CMD" }) {
++  const seen = [];
++  const upstream = http.createServer((req, res) => {
++    seen.push({ ...req.headers });
++    const ok = req.headers.authorization === `Bearer ${good}`;
++    res.writeHead(ok ? 200 : 401, { "content-type": "application/json" });
++    res.end(JSON.stringify({ ok }));
++  });
++  const upPort = await listen(upstream);
++  let runs = 0;
++  const auth = createUpstreamAuth({ command, clientKey, run: async () => tokens[Math.min(runs++, tokens.length - 1)] });
++  const store = new MockStore();
++  const proxy = createProxy({ upstream: `http://127.0.0.1:${upPort}`, store, auth });
++  const port = await listen(proxy);
++  const post = async (headers) => {
++    const done = new Promise((r) => store.once("update", r));
++    const res = await fetch(`http://127.0.0.1:${port}/v1/responses`, { method: "POST", headers, body: "{}" });
++    const text = await res.text();
++    if (res.status !== 401 || seen.length) await Promise.race([done, new Promise((r) => setTimeout(r, 200))]);
++    return { status: res.status, text };
++  };
++  const close = () => { proxy.close(); upstream.close(); };
++  return { seen, store, post, close, runs: () => runs };
++}
++
++test("a request without the client key is refused, not forwarded, not recorded", async () => {
++  const t = await setup({ tokens: ["tok-A"], good: "tok-A" });
++  try {
++    for (const headers of [{}, { authorization: "Bearer wrong-key-000000000" }, { "x-ccglass-key": "nope" }]) {
++      const r = await t.post(headers);
++      assert.equal(r.status, 401);
++      assert.match(r.text, /client key/);
++    }
++    assert.equal(t.seen.length, 0);
++    assert.equal(t.store.entries.length, 0);
++    assert.equal(t.runs(), 0);
++  } finally { t.close(); }
++});
++
++test("the client key is swapped for the command's token and neither is recorded", async () => {
++  const t = await setup({ tokens: ["tok-SECRET-A"], good: "tok-SECRET-A" });
++  try {
++    for (const headers of [{ authorization: `Bearer ${KEY}` }, { "x-ccglass-key": KEY }, { "x-api-key": KEY }]) {
++      assert.equal((await t.post(headers)).status, 200);
++    }
++    assert.equal(t.runs(), 1); // cached between requests
++    for (const h of t.seen) {
++      assert.equal(h.authorization, "Bearer tok-SECRET-A");
++      assert.equal(h["x-ccglass-key"], undefined);
++      assert.equal(h["x-api-key"], undefined);
++    }
++    const recorded = JSON.stringify(t.store.entries);
++    assert.equal(recorded.includes("tok-SECRET-A"), false);
++    assert.equal(recorded.includes(KEY), false);
++    assert.equal(t.store.entries[0].request.headers.authorization, "[set by --auth-command]");
++  } finally { t.close(); }
++});
++
++test("a 401 from upstream re-runs the command and retries once", async () => {
++  const t = await setup({ tokens: ["tok-stale", "tok-fresh"], good: "tok-fresh" });
++  try {
++    assert.equal((await t.post({ "x-ccglass-key": KEY })).status, 200);
++    assert.equal(t.runs(), 2);
++    assert.deepEqual(t.seen.map((h) => h.authorization), ["Bearer tok-stale", "Bearer tok-fresh"]);
++    assert.equal(t.store.entries.length, 1);
++    assert.equal(t.store.entries[0].response.status, 200);
++  } finally { t.close(); }
++  const bad = await setup({ tokens: ["tok-bad"], good: "tok-other" });
++  try {
++    assert.equal((await bad.post({ "x-ccglass-key": KEY })).status, 401); // upstream's 401, after one retry
++    assert.equal(bad.seen.length, 2);
++  } finally { bad.close(); }
++});
++
++test("a failing auth command gives 502 without leaking output", async () => {
++  const auth = createUpstreamAuth({ command: "echo tok-LEAK; exit 3", clientKey: KEY });
++  await assert.rejects(auth.token(), (e) => /exit 3/.test(e.message) && !e.message.includes("tok-LEAK"));
++  const ok = createUpstreamAuth({ command: "echo 'Bearer tok-shell'", clientKey: KEY });
++  assert.equal(await ok.token(), "tok-shell");
++});
++
++test("the token is re-fetched once it is older than maxAgeMs", async () => {
++  let t = 0, runs = 0;
++  const auth = createUpstreamAuth({ command: "CMD", clientKey: KEY, maxAgeMs: 100, now: () => t, run: async () => `tok-${++runs}` });
++  assert.equal(await auth.token(), "tok-1");
++  t = 99; assert.equal(await auth.token(), "tok-1");
++  t = 100; assert.equal(await auth.token(), "tok-2");
++});
++
++test("a client key alone gates the proxy and leaves the client's own credentials in place", async () => {
++  const t = await setup({ tokens: [], good: "client-own-token", command: null });
++  try {
++    assert.equal((await t.post({ authorization: "Bearer client-own-token" })).status, 401);
++    assert.equal(t.seen.length, 0);
++    assert.equal((await t.post({ authorization: "Bearer client-own-token", "x-ccglass-key": KEY })).status, 200);
++    assert.equal(t.seen[0].authorization, "Bearer client-own-token");
++    assert.equal(t.seen[0]["x-ccglass-key"], undefined);
++  } finally { t.close(); }
++});

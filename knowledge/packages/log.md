@@ -1,5 +1,49 @@
 # Log
 
+## 2026-12-12
+
+- **Update**: [ccglass](ccglass.md): moved from the `v1.1.2` tag to upstream
+  main (`aebfed3`, 2026-10-11), as `1.1.2-unstable-2026-10-11`. Upstream has
+  cut no release since June, and main adds the `proxy` subcommand
+  (proxy-only mode), `usage --by-timestamp`, session names in
+  `usage --by-session`, a qoder provider, and full tool descriptions in the
+  live tools row. `fork.patch` applies unchanged; `package.json` still says
+  1.1.2, so the hardcoded `VERSION` and `npmDepsHash` stay. `package.nix`
+  pins `rev`; go back to `tag` at the next release.
+
+- **Update**: [ccglass](ccglass.md): new `request-capture.patch` after
+  `fork.patch`, asked for by the coordinator-improvements session to capture
+  the OpenAI-side harnesses. The proxy now decodes `gzip`, `deflate`, `br`
+  and `zstd` request bodies for the log (pi on the ChatGPT sign-in sends
+  zstd, which was stored as a mangled `rawBody`) and forwards the original
+  bytes; Responses `instructions` are stored as `request.system` with
+  `systemKey: "instructions"` so the body round-trips. Checked with the built
+  binary against a local upstream: zstd, gzip, br and plain posts all store
+  `system`, `tools` and `messages`, and upstream receives identical bytes.
+  Not done: a bearer token from a command (not decided), and two argument
+  quirks of `ccglass codex` / `run --provider codex`.
+
+- **Update**: [ccglass](ccglass.md): new `auth-command.patch` (third, after
+  `request-capture.patch`), which Kris approved the same day.
+  `--auth-command CMD` makes the proxy set the upstream bearer token from a
+  command (cached four minutes, re-run on 401), for clients that will not send
+  their sign-in to a local address; `--client-key-env NAME` makes every proxy
+  request present a key. The first refuses to start without the second, with
+  `--no-redact`, or with a non-https remote upstream. Checked with the built
+  binary against a local upstream: the five start-up refusals, 401 without the
+  key and nothing forwarded or recorded, the token swapped in and refreshed
+  after a 401, and neither token nor client key in the capture files or on
+  stderr. Not checked against chatgpt.com or FreeHand. A unix-socket listener
+  was not built. The coordinator session then passed the real test: FreeHand
+  0.1.5 through the keyed proxy to chatgpt.com, with
+  `pi auth print-bearer-token`.
+
+- **Update**: [ccglass](ccglass.md): `request-capture.patch` also masks
+  `cookie` and `set-cookie` values in stored headers (found by the
+  coordinator session: chatgpt.com's signed `__oailb` cookie was stored whole
+  in response headers, which upstream never masks). Checked with the built
+  binary: the client receives the real cookies, the capture holds names only.
+
 ## 2026-12-10
 
 - **Update**: [hermes-agent](hermes-agent.md): bumped `v0.23.4` → `v1.0.0`

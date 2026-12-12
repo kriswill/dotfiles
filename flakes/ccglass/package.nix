@@ -17,18 +17,28 @@
 # Re-check the patch on every version bump (see Risks in the plan).
 buildNpmPackage (finalAttrs: {
   pname = "ccglass";
-  version = "1.1.2";
+  version = "1.1.2-unstable-2026-10-11";
 
   src = fetchFromGitHub {
     owner = "jianshuo";
     repo = "ccglass";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-SC2MnBKoT0wcjzB3IEs5ZvUZ5um6QKY8ZSb6xBQ8nTY=";
+    # No tag past v1.1.2 yet: pinned to upstream main. Go back to
+    # `tag = "v${finalAttrs.version}"` at the next release.
+    rev = "aebfed32d1e9e36425f3c99fcfd6218aebe3eed7";
+    hash = "sha256-SgRUJDN7Mz2wpMp/PpqFf1h3sXbtUigt1Con9z5oaNI=";
   };
 
   npmDepsHash = "sha256-wAs46NnewSWJn40WdXuNOd3xeEs96oPF1S325qhPwxQ=";
 
-  patches = [ ./fork.patch ];
+  patches = [
+    ./fork.patch
+    # Features, not compile fixes (upstreamable): decode zstd/gzip/br request
+    # bodies for the log, and store Responses `instructions` as request.system.
+    ./request-capture.patch
+    # Off unless asked for: --auth-command (the proxy supplies the upstream bearer
+    # token) and --client-key-env (requests must present a key). See the README.
+    ./auth-command.patch
+  ];
 
   nativeBuildInputs = [ bun ];
   dontNpmBuild = true; # upstream has no build script; we compile with bun instead
