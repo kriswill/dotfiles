@@ -8,6 +8,17 @@
       "apiKey": "!cat /run/secrets/pi-aidc-api-key",
       "models": [
         {
+          "id": "cyber-frost-35b-q8",
+          "name": "Cyber Frost 35B Q8",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 65536
+        },
+        {
           "id": "qwen4-35b-openuncensored",
           "name": "Qwen 4 35B",
           "reasoning": true,
@@ -30,8 +41,8 @@
           "maxTokens": 65536
         },
         {
-          "id": "cyber-frost-35b-q8",
-          "name": "Cyber Frost 35B Q8",
+          "id": "qwen4-35b-unbound-v13-q8",
+          "name": "Qwen4 35B Unbound v13 Q8",
           "reasoning": true,
           "input": [
             "text",
