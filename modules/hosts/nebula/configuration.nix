@@ -226,6 +226,16 @@
       programs.thunderbird.enable = false; # snowglobe's office profile turns it on; unused
       programs.stoat-desktop.enable = true; # snowglobe: Stoat (Revolt) chat client
       programs.gthumb.enable = true;
+      # GUI file manager (yazi stays the default directory handler): a drag
+      # source for apps like Discord. Its file-chooser portal backend and
+      # session service (portal.enable, systemd.enable) stay off. gvfs gives
+      # it network locations and, through udisks2, removable drives.
+      programs.dux-files.enable = true;
+      services.gvfs.enable = true;
+      # Both are D-Bus-activated only on demand, and Dux Files reports them as
+      # "not running" instead of activating them: start them with the session.
+      systemd.services.udisks2.wantedBy = [ "graphical.target" ];
+      systemd.user.services.gvfs-daemon.wantedBy = [ "graphical-session.target" ];
     }
 
   ;

@@ -2,6 +2,8 @@
 
 ## 2026-12-11
 
+- **Update**: nebula gains Dux Files (`programs.dux-files`, launched as `dfiles`) as its graphical file manager; yazi stays the default directory handler. gvfs is on for network locations and, through udisks2, removable drives. Both are started with the session, since Dux Files reports them as not running instead of activating them over D-Bus.
+
 - **Update**: nebula installs `discord-phoenix` 2.0.101321, Discord's native client, beside the Electron `discord`. It is built by our nixpkgs from the package files of the open PR [NixOS/nixpkgs#600743](https://github.com/NixOS/nixpkgs/pull/600743), pinned at its head commit as the `nixpkgs-discord-phoenix` input and surfaced by an overlay in `modules/overlays.nix`. Drop the input and overlay once nixos-unstable carries the package.
 
 ## 2026-12-05
