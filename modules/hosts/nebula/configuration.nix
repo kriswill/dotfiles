@@ -125,6 +125,7 @@
         # git + gh/delta/diffnav/difftastic/git-lfs come from modules/nixos/git.nix
         pkgs.nvtop # GPU monitor (one build for every GPU family, NVIDIA included)
         pkgs.cliphist # clipboard history (used with fuzzel --dmenu)
+        pkgs.discord-phoenix # Discord's native client, from nixpkgs PR #600743 (overlay; drop the pin once merged)
         pkgs.dnsutils # dig/nslookup/host (kept from the dropped hacker-mode profile)
         pkgs.fd # fast file finder
         pkgs.gimp # raster image editor

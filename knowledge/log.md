@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-11
+
+- **Update**: nebula installs `discord-phoenix` 2.0.101321, Discord's native client, beside the Electron `discord`. It is built by our nixpkgs from the package files of the open PR [NixOS/nixpkgs#600743](https://github.com/NixOS/nixpkgs/pull/600743), pinned at its head commit as the `nixpkgs-discord-phoenix` input and surfaced by an overlay in `modules/overlays.nix`. Drop the input and overlay once nixos-unstable carries the package.
+
 ## 2026-12-05
 
 - **Update**: the [html-doc skill](../home/agents/.agents/skills/html-doc/SKILL.md) gains a contents rail for long and reference documents: `assets/toc.html` (a collapsible left rail headed by the page title, current-section tracking, and a "you are here" pin and beam on every jump) and rules for when a document gets one. `scripts/verify.ts` replaces the inline verifier and also checks that fragments are copied verbatim and that the rail's skeleton is wired. `theme.html`'s palette adds `--panel` and `--shadow`; [system-update-report](packages/system-update-report.md) still parses it unchanged. `docs/pi.html` is the first document built on the rail.

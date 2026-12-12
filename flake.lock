@@ -1147,6 +1147,23 @@
         "type": "github"
       }
     },
+    "nixpkgs-discord-phoenix": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797009900,
+        "narHash": "sha256-pcvTOydR2rD1XZ/lq2naXFKrsUQI9KwQnNvnetKwvDU=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d121d06e335b2a3dc3f88f26687da931616754ac",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d121d06e335b2a3dc3f88f26687da931616754ac",
+        "type": "github"
+      }
+    },
     "nixpkgs-regression": {
       "locked": {
         "lastModified": 1643052045,
@@ -1522,6 +1539,7 @@
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_5",
+        "nixpkgs-discord-phoenix": "nixpkgs-discord-phoenix",
         "nixploit": "nixploit",
         "noctalia": "noctalia",
         "okf": "okf",

@@ -69,6 +69,14 @@
         inherit (final) bun;
       };
     };
+    # discord-phoenix (TEMPORARY): the package from the open nixpkgs PR
+    # NixOS/nixpkgs#600743 (input pinned in flake.nix), called with our pkgs.
+    # Drop once nixos-unstable carries it. Unfree: nebula only.
+    discord-phoenix = final: _prev: {
+      discord-phoenix =
+        final.callPackage "${inputs.nixpkgs-discord-phoenix}/pkgs/by-name/di/discord-phoenix/package.nix"
+          { };
+    };
     # tomato's source is a flake input (not a flake itself), so close over
     # `inputs` here like ccglass above.
     tomato = _final: prev: {
