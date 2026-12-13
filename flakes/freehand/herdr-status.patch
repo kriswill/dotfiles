@@ -1,5 +1,5 @@
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 93ec412..b45209a 100644
+index 93ec412..231ee2f 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
 @@ -1261,6 +1261,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
@@ -38,7 +38,7 @@ index 93ec412..b45209a 100644
                      return self.loop(patch_stdout)
                  finally:
                      self.terminal_theme.close()
-@@ -1876,6 +1898,14 @@ class Interactive:
+@@ -1876,16 +1898,26 @@ class Interactive:
      def start_turn(self, text: str, images: list[tuple[str, bytes]] | None = None) -> None:
          self.agent.reset_cancel()
          self.busy, self.stopping, self.quit_requested = True, False, False
@@ -53,13 +53,26 @@ index 93ec412..b45209a 100644
          self.turns_started += 1
          self.turn_t0 = time.time()
          self.renderer.stream_chars = 0
-@@ -1900,6 +1930,9 @@ class Interactive:
+ 
+         def work() -> None:
++            failed = False
+             try:
+                 message: str | None = text
+                 attached = images or []
+                 while message:
+                     if not self.send(message, attached):
++                        failed = not self.stopping       # stopped by the person is not an error
+                         break
+                     attached = []
+                     with self.queue_lock:
+@@ -1900,6 +1932,10 @@ class Interactive:
                      self.return_pending()
                      self.stopping = False
                      self.renderer.close_line()
-+                    # Done means the busy interval ended, not that the response succeeded.
++                    # Error: the turn ended on its own without a reply (the provider, a full context, a busy
++                    # session). Done: it replied, or the person stopped it.
 +                    # Report before a new submission can acquire queue_lock and start another turn.
-+                    _herdr_status("done")
++                    _herdr_status("error" if failed else "done")
                      self.busy = False
                  self.refresh()
  

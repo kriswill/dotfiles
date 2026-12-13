@@ -24,14 +24,18 @@ output and can miss cancellations on the post-turn path.
 
 Carry a [small package patch](../../flakes/freehand/herdr-status.patch) until upstream
 offers equivalent terminal reporting. The interactive loop reports idle;
-`start_turn` reports working and its cleanup reports done once per busy
-interval, even when input is queued. Done is not a claim of success. No
+`start_turn` reports working and its cleanup reports once per busy
+interval, even when input is queued: done when the model replied or the
+person stopped the turn, error when the turn ended on its own without a
+reply (Kris, 2026-12-13; the first version reported done for both). No
 prompts, filenames or model output enter the status. Do not report for
 redirected output or a coordinator worker: its supervisor owns reporting.
 A worker is one with `COORD_LAUNCHED_BY` or `SUITE_LAUNCHED_BY` set: the
 coordinator uses the second name on hosts that keep its older variables,
 nebula's among them. The patch is optional
-(`programs.freehand.herdrStatus.enable`, off by default; nebula sets it).
+(`programs.freehand.herdrStatus.enable`). The sub-flake's default is off;
+this repo's module twins default it to `programs.herdr-core.enable`, so a
+host that runs Herdr gets the patch with FreeHand and can still override it.
 
 The original periodic 120 ms redraw caused `hc send` to report that output
 had not settled at startup. Use a one-second periodic redraw on reporting
@@ -44,7 +48,7 @@ On Unix Herdr clears status when the interactive shell takes the foreground.
 ## Verification on upgrades
 
 Build the package and check the idle desktop entry, then send two messages
-from another terminal. Expect working followed by done, turn counts one
-and two, and no agent status on return to Zsh. Use a disposable home and a
+from another terminal. Expect working followed by done (error when the
+provider cannot be reached), turn counts one and two, and no agent status on return to Zsh. Use a disposable home and a
 local test provider. Recheck when upstream changes its UI or hook API;
 remove the patch before enabling another reporter for the same terminal.

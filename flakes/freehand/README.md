@@ -22,7 +22,8 @@ Systems: `aarch64-darwin`, `aarch64-linux`, `x86_64-linux`.
 ```nix
 programs.freehand = {
   enable = true;              # FreeHand on the system PATH
-  herdrStatus.enable = true;  # build with the Herdr status patch (default: false)
+  herdrStatus.enable = true;  # build with the Herdr status patch (default: false;
+                              # a consumer can tie it to its Herdr option)
   # package = …;              # default: ./package.nix built from the host's pkgs
 };
 ```
@@ -49,9 +50,11 @@ with OSC 7501. FreeHand 0.1.5 reports none, and its user hooks have no
 turn-start event. `herdr-status.patch` adds the reports to the interactive
 screen (`src/freehand/ui.py`):
 
-- `idle` when the screen starts, `working` when a turn starts, `done` when
-  the busy interval ends. `done` is not a claim of success: a failed or
-  stopped turn reports it too.
+- `idle` when the screen starts and `working` when a turn starts. When the
+  busy interval ends: `done` if the model replied or the person stopped the
+  turn, `error` if the turn ended on its own without a reply (the provider
+  failed, the context is full, another FreeHand holds the session). The
+  reason is on the screen. A later turn replaces the state.
 - It reports only when `HC_TERMINAL_ID` is set and standard output is a
   terminal, and never when `COORD_LAUNCHED_BY` or `SUITE_LAUNCHED_BY` is set:
   a coordinator's supervisor reports for its own workers.
@@ -68,7 +71,7 @@ provider, model or account): what is written and when, the cases that must
 stay silent, and that the 120 ms redraw runs during a turn and stops after.
 
 Not reported: `blocked` (FreeHand has no permission prompt; its own
-questions do not report) and `error`.
+questions do not report).
 
 ## Updating
 
@@ -79,7 +82,9 @@ questions do not report) and `error`.
 3. In a Herdr terminal run the patched build with `FREEHAND_HOME` pointing
    at a scratch folder. `hc get <terminal> --json` should show
    `{"app":"freehand","state":"idle"}`; after `hc send <terminal> "hi"` it
-   shows `working`, then `done`, and `turn` goes up by one.
+   shows `working`, then `done`, and `turn` goes up by one. With
+   `--api-base http://127.0.0.1:9/v1` and any `OPENAI_API_KEY` the turn
+   fails without a network call and ends in `error`.
 4. Remove the patch when upstream reports to the terminal itself.
 
 ## Using it from another flake

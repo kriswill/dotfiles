@@ -29,16 +29,28 @@ with patch.dict(ui.os.environ, herdr, clear=True), patch.object(ui.os, "isatty",
 
 
 # Use the actual UI worker thread with a scripted send: no provider, model or account.
-for outcomes in ([True], [False], [True, True]):
+# A turn that ends without a reply is an error, unless the person stopped it.
+def stopped(app):
+    def send(*_):
+        app.stopping = True
+        return False
+    return send
+
+
+for outcomes, last in (([True], "done"), ([False], "error"), ([True, True], "done"), ([True, False], "error"),
+                       (stopped, "done")):
     app = Mock(turns_started=0, queue_lock=Lock())
-    app.send.side_effect = outcomes
+    if callable(outcomes):
+        outcomes, app.send.side_effect = [False], outcomes(app)
+    else:
+        app.send.side_effect = outcomes
     app.agent.take_inbox.side_effect = [["queued"]] * (len(outcomes) - 1) + [[]]
     with patch.object(ui, "_herdr_status") as report:
         ui.Interactive.start_turn(app, "test")
         app.worker.join(5)
         assert not app.worker.is_alive() and not app.busy
         assert app.send.call_count == len(outcomes)
-        assert report.call_args_list == [call("working"), call("done")]
+        assert report.call_args_list == [call("working"), call(last)], (outcomes, report.call_args_list)
 
 # While a turn runs the screen is redrawn at the rate the idle interval gave up, and that stops with the turn.
 import threading

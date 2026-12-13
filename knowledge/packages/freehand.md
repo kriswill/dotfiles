@@ -39,8 +39,10 @@ Added per the [add-package playbook](../playbooks/add-package.md).
 - Its state is `~/.freehand`; sign in with `freehand login`.
 - The [Herdr activity patch](../decisions/freehand-herdr-status.md) reports
   interactive turns for the Agents list, separately from icon registration.
-  It is off by default (`programs.freehand.herdrStatus.enable`, or the
-  `freehand-herdr` package); nebula turns it on.
+  `programs.freehand.herdrStatus.enable` (or the `freehand-herdr` package)
+  turns it on; in this repo it defaults to `programs.herdr-core.enable`, so
+  every host that runs Herdr gets it. A turn that ends without a reply
+  reports `error`.
 
 ## Source
 
