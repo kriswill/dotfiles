@@ -2,7 +2,7 @@
 type: Nix Package
 title: Freehand
 description: 'Agent harness that leaves the decisions to the model, including what stays in its context.'
-resource: pkgs/freehand.nix
+resource: flakes/freehand
 tags: [package]
 generated: { by: okflight/0.5.0, at: 2026-12-13T05:09:07+00:00 }
 ---
@@ -14,8 +14,12 @@ Added per the [add-package playbook](../playbooks/add-package.md).
 ## Build notes
 
 - Microsoft's FreeHand (`freehand-ai` on PyPI, MIT), built from the upstream
-  tag with `buildPythonApplication`. On nebula's PATH; the overlay offers
-  `pkgs.freehand` to every host.
+  tag with `buildPythonApplication`, in its own sub-flake
+  (`flakes/freehand`). Hosts install it with `programs.freehand.enable`
+  (one module for NixOS and nix-darwin, re-exported by
+  `modules/{nixos,darwin}/freehand.nix`); nebula does, the Macs do not.
+  There is no `pkgs.freehand` overlay: the module builds it from the host's
+  pkgs.
 - FreeHand requires `anthropic>=1.13,<2` and nixpkgs ships 2.x, so the
   package builds its own `anthropic` 1.13.0 (nixpkgs' derivation with the
   version and source swapped, tests off). It is in this package's closure
@@ -30,13 +34,15 @@ Added per the [add-package playbook](../playbooks/add-package.md).
   with app 0.1.19. The name follows nixpkgs' default Python, so it needs
   changing when that moves to 3.15.
 - `freehand update` (upgrade through uv, pipx or pip) does not apply to this
-  build: bump `version` and the hash in `pkgs/freehand.nix`.
+  build: bump `version` and the hash in `flakes/freehand/package.nix`
+  (steps in the sub-flake's README).
 - Its state is `~/.freehand`; sign in with `freehand login`.
 - The [Herdr activity patch](../decisions/freehand-herdr-status.md) reports
   interactive turns for the Agents list, separately from icon registration.
+  It is off by default (`programs.freehand.herdrStatus.enable`, or the
+  `freehand-herdr` package); nebula turns it on.
 
 ## Source
 
-- Package: [`pkgs/freehand.nix`](../../pkgs/freehand.nix)
+- Sub-flake: [`flakes/freehand`](../../flakes/freehand/README.md) ([`package.nix`](../../flakes/freehand/package.nix), [`module.nix`](../../flakes/freehand/module.nix))
 - Version at last scaffold: `0.1.5`
-- Overlay: [`overlays/freehand.nix`](../../overlays/freehand.nix) — exposes/replaces `pkgs.freehand`

@@ -1277,3 +1277,4 @@
   silently broken). The `environment.shellAliases` block left core.nix —
   aliases only exist in interactive zsh, which is why `nrs` was unavailable
   from non-interactive shells.
+- 2026-12-13: freehand: new module twins `modules/{nixos,darwin}/freehand.nix` re-export the sub-flake's one `programs.freehand` module (`flakes/freehand/module.nix`: `enable`, `package`, `herdrStatus.enable`, read-only `finalPackage`); `modules/hosts/nebula/freehand.nix` enables it with the Herdr status patch, replacing `pkgs.freehand` in nebula's package list. Checked: nebula's toplevel evaluates with the patched build in `systemPackages`; `darwinConfigurations.k` evaluates with the module off, and on through `extendModules`. Docs: modules/freehand.md, modules/nebula-freehand.md, packages/freehand.md.

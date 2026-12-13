@@ -1,0 +1,65 @@
+diff --git a/src/freehand/ui.py b/src/freehand/ui.py
+index 93ec412..b45209a 100644
+--- a/src/freehand/ui.py
++++ b/src/freehand/ui.py
+@@ -1261,6 +1261,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
+     return None
+ 
+ 
++_HERDR_WORKER_MARKS = ("COORD_LAUNCHED_BY", "SUITE_LAUNCHED_BY")
++
++
++def _herdr_status(state: str) -> bool:
++    """Only the interactive foreground UI reports. A coord supervisor reports for its own workers, and marks
++    them with COORD_LAUNCHED_BY (SUITE_LAUNCHED_BY on hosts that keep the older name)."""
++    if not os.environ.get("HC_TERMINAL_ID") or any(v in os.environ for v in _HERDR_WORKER_MARKS):
++        return False
++    try:
++        # One short write, outside prompt_toolkit's stdout proxy and the conversation log.
++        if os.isatty(1):
++            os.write(1, f"\x1b]7501;state={state}:app=freehand\x07".encode("ascii"))
++            return True
++    except OSError:
++        pass  # Terminal reporting is optional, including during teardown.
++    return False
++
++
+ class Interactive:
+     """The input stays at the bottom while the model works in a background thread. Enter while it works sends a
+     message for its next step; Esc or Ctrl-C stops the turn; Ctrl-D quits when idle."""
+@@ -1664,6 +1682,10 @@ class Interactive:
+             with self.pt_input.raw_mode():
+                 try:
+                     self.terminal_theme.set_auto(self.theme_setting not in style.PALETTES)
++                    if _herdr_status("idle"):
++                        # Let hc see settled output while idle: the 120 ms periodic redraw keeps `hc send` waiting.
++                        # Keys redraw directly; start_turn redraws at the old rate while a turn runs.
++                        self.prompt.app.refresh_interval = 1.0
+                     return self.loop(patch_stdout)
+                 finally:
+                     self.terminal_theme.close()
+@@ -1876,6 +1898,14 @@ class Interactive:
+     def start_turn(self, text: str, images: list[tuple[str, bytes]] | None = None) -> None:
+         self.agent.reset_cancel()
+         self.busy, self.stopping, self.quit_requested = True, False, False
++        if _herdr_status("working"):
++            # The working dot, the light along the line and the clocks are drawn from the time of each redraw,
++            # and the idle interval above is too slow for them.
++            def pulse() -> None:
++                while self.busy:
++                    self.refresh()
++                    time.sleep(0.12)
++            threading.Thread(target=pulse, name="freehand-pulse", daemon=True).start()
+         self.turns_started += 1
+         self.turn_t0 = time.time()
+         self.renderer.stream_chars = 0
+@@ -1900,6 +1930,9 @@ class Interactive:
+                     self.return_pending()
+                     self.stopping = False
+                     self.renderer.close_line()
++                    # Done means the busy interval ended, not that the response succeeded.
++                    # Report before a new submission can acquire queue_lock and start another turn.
++                    _herdr_status("done")
+                     self.busy = False
+                 self.refresh()
+ 

@@ -22,6 +22,7 @@ assert reports(herdr) == [
 assert not reports({})
 assert not reports(herdr, tty=False)
 assert not reports({**herdr, "COORD_LAUNCHED_BY": "worker"})
+assert not reports({**herdr, "SUITE_LAUNCHED_BY": "agent:worker"})
 with patch.dict(ui.os.environ, herdr, clear=True), patch.object(ui.os, "isatty", return_value=True), \
         patch.object(ui.os, "write", side_effect=OSError("closed")):
     ui._herdr_status("done")
@@ -38,3 +39,31 @@ for outcomes in ([True], [False], [True, True]):
         assert not app.worker.is_alive() and not app.busy
         assert app.send.call_count == len(outcomes)
         assert report.call_args_list == [call("working"), call("done")]
+
+# While a turn runs the screen is redrawn at the rate the idle interval gave up, and that stops with the turn.
+import threading
+import time
+app = Mock(turns_started=0, queue_lock=Lock())
+gate = threading.Event()
+app.send.side_effect = lambda *_: gate.wait(5) and False
+app.agent.take_inbox.return_value = []
+with patch.object(ui, "_herdr_status", return_value=True):
+    ui.Interactive.start_turn(app, "test")
+    time.sleep(0.5)
+    during = app.refresh.call_count
+    gate.set()
+    app.worker.join(5)
+assert during >= 3, during
+time.sleep(0.4)
+after = app.refresh.call_count
+time.sleep(0.4)
+assert app.refresh.call_count == after and not app.busy
+
+# Outside a reporting terminal nothing redraws on a timer.
+app = Mock(turns_started=0, queue_lock=Lock())
+app.send.return_value = False
+app.agent.take_inbox.return_value = []
+with patch.object(ui, "_herdr_status", return_value=False):
+    ui.Interactive.start_turn(app, "test")
+    app.worker.join(5)
+assert app.refresh.call_count == 1

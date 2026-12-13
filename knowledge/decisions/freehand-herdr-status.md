@@ -22,16 +22,23 @@ output and can miss cancellations on the post-turn path.
 
 ## Decision
 
-Carry a [small package patch](../../pkgs/freehand-herdr.patch) until upstream
+Carry a [small package patch](../../flakes/freehand/herdr-status.patch) until upstream
 offers equivalent terminal reporting. The interactive loop reports idle;
 `start_turn` reports working and its cleanup reports done once per busy
 interval, even when input is queued. Done is not a claim of success. No
 prompts, filenames or model output enter the status. Do not report for
 redirected output or a coordinator worker: its supervisor owns reporting.
+A worker is one with `COORD_LAUNCHED_BY` or `SUITE_LAUNCHED_BY` set: the
+coordinator uses the second name on hosts that keep its older variables,
+nebula's among them. The patch is optional
+(`programs.freehand.herdrStatus.enable`, off by default; nebula sets it).
 
 The original periodic 120 ms redraw caused `hc send` to report that output
 had not settled at startup. Use a one-second periodic redraw on reporting
-terminals. Keys and the activity animation still trigger redraws directly.
+terminals. Keys trigger redraws directly. The activity line does not: its
+dot, light and clocks are drawn from the time of each redraw, so with the
+one-second interval alone they moved once a second. While a turn runs the
+patch therefore redraws every 120 ms itself (review, 2026-12-13).
 On Unix Herdr clears status when the interactive shell takes the foreground.
 
 ## Verification on upgrades

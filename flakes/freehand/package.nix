@@ -9,6 +9,9 @@
   lib,
   python3Packages,
   fetchFromGitHub,
+  # Report interactive turns to the Herdr app (OSC 7501): ./herdr-status.patch.
+  # Off, the source is upstream's, unpatched.
+  herdrStatus ? false,
 }:
 let
   anthropic = python3Packages.anthropic.overridePythonAttrs (_: rec {
@@ -35,8 +38,7 @@ python3Packages.buildPythonApplication rec {
     hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
   };
 
-  # Herdr identifies agents by OSC 7501, not the icon table. User hooks lack turn start.
-  patches = [ ./freehand-herdr.patch ];
+  patches = lib.optional herdrStatus ./herdr-status.patch;
 
   build-system = [ python3Packages.setuptools ];
 
@@ -49,9 +51,12 @@ python3Packages.buildPythonApplication rec {
   # Upstream's tests start model sessions and a browser.
   doCheck = false;
   pythonImportsCheck = [ "freehand" ];
-  postInstall = ''
+
+  # The patch's own check: what is written to the terminal and when, with a
+  # scripted turn and no provider, model or account.
+  postInstall = lib.optionalString herdrStatus ''
     PYTHONPATH="$out/${python3Packages.python.sitePackages}:$PYTHONPATH" \
-      ${python3Packages.python.interpreter} ${./freehand-herdr-test.py}
+      ${python3Packages.python.interpreter} ${./herdr-status-test.py}
   '';
 
   # The wrapper runs the real script as `.freehand-wrapped`, and that is the

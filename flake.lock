@@ -537,6 +537,25 @@
         "type": "github"
       }
     },
+    "freehand": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./flakes/freehand",
+        "type": "path"
+      },
+      "original": {
+        "path": "./flakes/freehand",
+        "type": "path"
+      },
+      "parent": []
+    },
     "ghostty": {
       "flake": false,
       "locked": {
@@ -1532,6 +1551,7 @@
         "dotbar": "dotbar",
         "fastfetch": "fastfetch",
         "flake-parts": "flake-parts_3",
+        "freehand": "freehand",
         "herdr": "herdr",
         "hermes-agent": "hermes-agent",
         "hyprland": "hyprland",

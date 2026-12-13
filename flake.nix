@@ -162,6 +162,15 @@
       inputs.flake-parts.follows = "flake-parts";
     };
 
+    # FreeHand, Microsoft's agent harness (./flakes/freehand): the package
+    # from the upstream tag, an optional patch that reports turns to the
+    # Herdr app, and one programs.freehand module for NixOS and nix-darwin.
+    freehand = {
+      url = "./flakes/freehand";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
+
     # One Caddy per Mac in front of its LAN web apps (Cognee, Hermes, the Nix
     # cache), each on its own hostname on 443, signed by the shared LAN CA.
     caddy = {

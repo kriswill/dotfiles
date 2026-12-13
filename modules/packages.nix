@@ -16,9 +16,12 @@
         # in herdr-app by the ai-usage mod. Cross-platform.
         ai-usage = pkgs.callPackage ../pkgs/ai-usage/package.nix { };
         iv = pkgs.callPackage ../pkgs/iv.nix { };
-        # freehand — Microsoft's FreeHand agent harness, from the upstream tag,
-        # with its own anthropic 1.x (nixpkgs ships 2.x). Cross-platform.
-        freehand = pkgs.callPackage ../pkgs/freehand.nix { };
+        # freehand (./flakes/freehand) — Microsoft's FreeHand agent harness from
+        # the upstream tag; freehand-herdr adds the patch that reports turns
+        # to the Herdr app. Hosts install it through programs.freehand
+        # (modules/{nixos,darwin}/freehand.nix), built from their own pkgs.
+        freehand = inputs.freehand.packages.${system}.freehand;
+        freehand-herdr = inputs.freehand.packages.${system}.freehand-herdr;
         dots-adopt = pkgs.callPackage ../pkgs/dots-adopt.nix { };
         # cbissue/cbissues — open/browse Codeberg (Forgejo) issues from the CLI;
         # token via 1Password.
@@ -116,6 +119,8 @@
   # aarch64-darwin + x86_64-linux, so perSystem doesn't produce these.
   flake.packages.aarch64-linux = {
     ccglass = inputs.ccglass.packages.aarch64-linux.ccglass;
+    freehand = inputs.freehand.packages.aarch64-linux.freehand;
+    freehand-herdr = inputs.freehand.packages.aarch64-linux.freehand-herdr;
     codebase-memory-mcp = inputs.codebase-memory-mcp.packages.aarch64-linux.codebase-memory-mcp;
     okf = inputs.okf.packages.aarch64-linux.okf;
     nixploit = inputs.nixploit.packages.aarch64-linux.nixploit;

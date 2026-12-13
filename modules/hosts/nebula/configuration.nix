@@ -129,7 +129,6 @@
         pkgs.discord-phoenix # Discord's native client, from nixpkgs PR #600743 (overlay; drop the pin once merged)
         pkgs.dnsutils # dig/nslookup/host (kept from the dropped hacker-mode profile)
         pkgs.fd # fast file finder
-        pkgs.freehand # Microsoft's FreeHand agent harness (pkgs/freehand.nix, overlay)
         pkgs.gimp # raster image editor
         pkgs.jellyfin-desktop # official Jellyfin client; mpv playback reuses the system ffmpeg 9 (no extra nixploit findings)
         pkgs.kdePackages.breeze-icons
