@@ -75,7 +75,10 @@ lines that are normal are in the README's "What WoW runs on"):[^subflake-readme]
   (Hyprland and what it starts directly) is left alone. Since 2026-10-27,
   `confineNixDaemon = true` holds `nix-daemon.service` (`nrs` and every
   other Nix build) there too
-  ([decision](../decisions/battlenet-cpu-confinement.md)). After the first
+  ([decision](../decisions/battlenet-cpu-confinement.md)). Since 2026-12-12,
+  `confineWhile = [ "Wow.exe" ]` limits both to the time the game itself
+  runs (either client): Kris keeps the launcher up for chat without playing,
+  and until then that alone held every session and build to 12 cores. After the first
   1 h 23 min session (2026-10-27), `app.slice` was released and the game had
   run in a `battlenet.slice` scope. The switch's re-execution of the user
   manager had already handed it the cpuset controller, so no new login was

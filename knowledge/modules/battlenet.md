@@ -52,6 +52,13 @@ Options under `programs.battlenet`:
   `security.polkit.enable`, and that `nix-daemon.service` doesn't set
   `AllowedCPUs` itself. Each user's launcher counts only that user's
   sessions, so it suits a machine with one player.
+- `confineWhile` (default `[]`): process names, such as `[ "Wow.exe" ]`.
+  With a non-empty list the two options above hold only while one of them
+  runs in `battlenet.slice`, so the launcher by itself confines nothing. The
+  scope upholds `battlenet-gate@TARGET:CPUS.service`, which polls every 2
+  seconds and keeps `battlenet-playing@` started while the game runs; that
+  unit upholds `battlenet-confine@`. Names match `/proc/PID/comm` without
+  regard to case.
 - `locale` (installer `--lang`, default `enUS`), `icon`, and `environment`
   (extra Proton variables, as defaults that a variable set for one run
   overrides).

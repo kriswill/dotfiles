@@ -81,6 +81,21 @@ in
       '';
     };
 
+    confineWhile = lib.mkOption {
+      type = lib.types.listOf (lib.types.strMatching "[^ ]+");
+      default = [ ];
+      example = [ "Wow.exe" ];
+      description = ''
+        Process names that turn the confinement on. With a non-empty list,
+        `confineSlices` and `confineNixDaemon` hold only while one of these
+        runs in the session, so the launcher by itself (chat, updates)
+        confines nothing. A name is matched against `/proc/PID/comm` without
+        regard to case; Wine sets that to the program's file name, cut to 15
+        characters. Empty: the confinement holds for as long as a session
+        runs. Pinning the session to `cpus` doesn't depend on this.
+      '';
+    };
+
     confineNixDaemon = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -185,6 +200,7 @@ in
           cpus
           confineSlices
           confineNixDaemon
+          confineWhile
           locale
           icon
           environment
@@ -197,7 +213,8 @@ in
     }
     (lib.mkIf cfg.enable {
       environment.systemPackages = [ cfg.package ];
-      # battlenet-confine@.service and battlenet-confine-nix@.service.
+      # battlenet-confine@.service, battlenet-gate@.service,
+      # battlenet-playing@.service and battlenet-confine-nix@.service.
       systemd.packages = [ cfg.package ];
     })
     (lib.mkIf (cfg.enable && cfg.wowBackup.enable) {

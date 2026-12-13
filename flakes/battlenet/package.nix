@@ -56,6 +56,10 @@
   # Hold nix-daemon.service there too. Needs the polkit rule the NixOS module
   # adds.
   confineNixDaemon ? false,
+  # Process names (as in /proc/PID/comm, any case) that turn the confinement
+  # on: it holds only while one of them runs in the session, such as
+  # [ "Wow.exe" ]. Empty: for as long as the session runs.
+  confineWhile ? [ ],
   # Language for Blizzard's installer (--lang).
   locale ? "enUS",
   # Icon name or absolute path for the "Battle.net" entry. "battlenet" is the
@@ -194,6 +198,7 @@ let
       BATTLENET_DEFAULT_CONFINE = lib.concatStringsSep " " (
         confineSlices ++ lib.optional confineNixDaemon "nix-daemon.service"
       );
+      BATTLENET_DEFAULT_CONFINE_WHILE = lib.concatStringsSep " " confineWhile;
     };
     text = builtins.readFile ./battlenet.sh;
   };
@@ -245,6 +250,36 @@ let
     TimeoutSec=30s
     ExecStart=${lib.getExe launcher} _confine %i
     ExecStopPost=${lib.getExe launcher} _confine %i
+  '';
+
+  # With `confineWhile`, the scopes uphold this unit in place of the one above.
+  # It watches the session for the named processes (`battlenet _gate`, see
+  # ./battlenet.sh) and starts battlenet-playing@ while one runs, which in
+  # turn upholds battlenet-confine@. BindsTo= stops battlenet-playing@ with the
+  # watcher, however that ends, so a dead watcher releases the CPUs.
+  gateUnit = writeTextDir "lib/systemd/user/battlenet-gate@.service" ''
+    [Unit]
+    Description=Battle.net CPU confinement while the game runs (%i)
+    StopWhenUnneeded=yes
+
+    [Service]
+    Type=exec
+    ExecStart=${lib.getExe launcher} _gate %i
+    Restart=on-failure
+    RestartSec=2s
+  '';
+  playingUnit = writeTextDir "lib/systemd/user/battlenet-playing@.service" ''
+    [Unit]
+    Description=Battle.net game running (%i)
+    BindsTo=battlenet-gate@%i.service
+    After=battlenet-gate@%i.service
+    Upholds=battlenet-confine@%i.service
+    Before=battlenet-confine@%i.service
+
+    [Service]
+    Type=oneshot
+    RemainAfterExit=yes
+    ExecStart=${lib.getExe' coreutils "true"}
   '';
 
   # Sets nix-daemon.service's AllowedCPUs as root, for the launcher's
@@ -334,6 +369,8 @@ symlinkJoin {
     wowForeverDesktopItem
     icons
     confineUnit
+    gateUnit
+    playingUnit
     confineNixUnit
   ];
   passthru = {

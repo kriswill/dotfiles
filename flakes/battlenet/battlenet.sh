@@ -5,7 +5,8 @@
 # ./battlenet-proton.sh), $BATTLENET_DEFAULT_PREFIX, $BATTLENET_DEFAULT_CPUS
 # and $BATTLENET_DEFAULT_CONFINE, and puts notify-send, taskset, flock,
 # systemctl and systemd-run on PATH. battlenet-confine@.service runs it too,
-# as `battlenet _confine` (see confine_target).
+# as `battlenet _confine` (see confine_target), and battlenet-gate@.service
+# as `battlenet _gate` (see gate_target), with $BATTLENET_DEFAULT_CONFINE_WHILE.
 #
 # State lives outside the store:
 #   $prefix               compat data (STEAM_COMPAT_DATA_PATH): pfx/ is the
@@ -42,7 +43,8 @@ usage: battlenet [COMMAND]
 BATTLENET_PREFIX overrides the configured prefix for one run,
 BATTLENET_CPUS the configured CPU list (empty: no pinning), and
 BATTLENET_CONFINE the user slices (and nix-daemon.service) held off those
-CPUs while the session runs (space-separated; empty: no confinement).
+CPUs while the session runs (space-separated; empty: no confinement). With
+programs.battlenet.confineWhile they are held only while the game runs.
 EOF
 }
 
@@ -128,6 +130,10 @@ cpus_allowed() {
 # start job to that stop and ran unconfined. Upholds= starts the unit again
 # once the stop is done.
 #
+# With $BATTLENET_DEFAULT_CONFINE_WHILE (programs.battlenet.confineWhile) the
+# scope upholds battlenet-gate@TARGET:CPUS.service in its place, and that unit
+# brings the confinement up only while the game runs (see gate_target).
+#
 # The scope also keeps the session out of confined slices. Started from a
 # terminal in one, it would otherwise inherit that slice's cpuset, and taskset
 # to the session's CPUs would fail with EINVAL. In --scope mode systemd-run
@@ -151,7 +157,7 @@ cpus_allowed() {
 # Only the commands that start Wine call this.
 fhs=("$BATTLENET_FHS")
 prepare_wine() {
-  local cpus confine=() scope=() status allowed own online target unit list
+  local cpus confine=() scope=() status allowed own online target unit list upheld
   local run=(systemd-run --user --scope --quiet --collect --expand-environment=no
     --slice=battlenet.slice)
   cpus=${BATTLENET_CPUS-$BATTLENET_DEFAULT_CPUS}
@@ -199,11 +205,20 @@ prepare_wine() {
     unit=battlenet-confine@$target:${allowed//,/_}.service
     # systemd's limit. The probe doesn't name these units, so past it the
     # launch itself would fail.
-    if ((${#unit} > 255)); then
+    # battlenet-playing@, the longest of the three names, is 2 longer.
+    if ((${#unit} + 2 > 255)); then
       say "Not confining $target: with CPUs $allowed, its unit's name would be too long for systemd"
       continue
     fi
-    scope+=(--property="Upholds=$unit" --property="Before=$unit")
+    upheld=$unit
+    if [[ -n $BATTLENET_DEFAULT_CONFINE_WHILE ]]; then
+      upheld=battlenet-gate@${unit#battlenet-confine@}
+      if [[ $(systemctl --user show --property=LoadState --value "$upheld") != loaded ]]; then
+        say "Confining $target for the whole session: battlenet-gate@.service isn't installed (programs.battlenet installs it)"
+        upheld=$unit
+      fi
+    fi
+    scope+=(--property="Upholds=$upheld" --property="Before=$upheld")
   done
   if ((${#scope[@]})); then
     scope+=(--)
@@ -403,6 +418,61 @@ confine_target() {
   fi
 }
 
+# `battlenet _gate TARGET:CPUS`, run by battlenet-gate@TARGET:CPUS.service for
+# as long as a session's scope upholds it. With
+# programs.battlenet.confineWhile, a session by itself confines nothing: the
+# launcher may be up for chat without the game. Every 2 seconds this looks
+# for a process with one of those names in battlenet.slice, where every
+# session runs, and starts battlenet-playing@TARGET:CPUS.service when one
+# appears and stops it when the last is gone. That unit upholds
+# battlenet-confine@TARGET:CPUS.service, so the confinement itself works as
+# without the gate. The slice, not this instance's scopes, is searched:
+# sessions with different CPU lists at once would each count the other's game.
+#
+# A name is compared with /proc/PID/comm, which Wine sets to the program's
+# file name and the kernel cuts to 15 characters, without regard to case.
+gate_target() {
+  local instance=$1 unit playing="" now dir names=() name pid comm files i
+  unit=battlenet-playing@$instance.service
+  read -ra names <<<"${BATTLENET_DEFAULT_CONFINE_WHILE,,}"
+  for i in "${!names[@]}"; do
+    names[i]=${names[i]:0:15}
+  done
+  dir=$(systemctl --user show --property=ControlGroup --value battlenet.slice) || dir=""
+  if [[ -z $dir || ${#names[@]} -eq 0 ]]; then
+    say "Can't watch for the game (${BATTLENET_DEFAULT_CONFINE_WHILE:-no names}), so $instance isn't confined"
+    exit 1
+  fi
+  dir=/sys/fs/cgroup$dir
+  shopt -s globstar nullglob
+  while :; do
+    now=0
+    files=("$dir"/**/cgroup.procs)
+    if ((${#files[@]})); then
+      while read -r pid; do
+        # Gone between the two reads: not the game.
+        { read -r comm <"/proc/$pid/comm"; } 2>/dev/null || continue
+        for name in "${names[@]}"; do
+          if [[ ${comm,,} == "$name" ]]; then
+            now=1
+            break 2
+          fi
+        done
+      done < <(cat -- "${files[@]}" 2>/dev/null)
+    fi
+    if [[ $now != "$playing" ]]; then
+      if ((now)); then
+        # Unset on failure, so the next round tries again.
+        systemctl --user start "$unit" && playing=1
+      else
+        systemctl --user stop "$unit" || true
+        playing=0
+      fi
+    fi
+    sleep 2
+  done
+}
+
 # The invocation that starts the prefix's wineserver owns the session: it
 # waits in the foreground, and Ctrl-C, SIGTERM or the terminal closing stops
 # everything in the prefix, as quitting Battle.net would. Wine puts its
@@ -506,6 +576,9 @@ case ${1:-} in
     ;;
   _confine)
     confine_target "${2:?usage: battlenet _confine TARGET:CPUS}"
+    ;;
+  _gate)
+    gate_target "${2:?usage: battlenet _gate TARGET:CPUS}"
     ;;
   -h | --help | help)
     usage

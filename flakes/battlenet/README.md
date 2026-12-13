@@ -281,6 +281,21 @@ Nix builds run. With `cpus = "0-5,12-17"` on a 24-CPU machine, each gets
   it leaves the target as it is. The launcher owns that property on its
   targets, so it clears it rather than restoring an earlier value. If the
   sessions have every online CPU, nothing is confined.
+- **`confineWhile` limits it to the game.** By default the confinement
+  lasts as long as the session, launcher included. With
+  `confineWhile = [ "Wow.exe" ]` the launcher by itself (chat, updates)
+  confines nothing. The scope then upholds
+  `battlenet-gate@TARGET:CPUS.service` in place of the confine unit. That
+  unit runs `battlenet _gate`, which looks every 2 seconds for a process
+  with one of the names in `battlenet.slice`. A name is compared with
+  `/proc/PID/comm` without regard to case (Wine sets it to the program's
+  file name, cut to 15 characters). While one runs, the gate keeps
+  `battlenet-playing@TARGET:CPUS.service` started, and that unit upholds the
+  confine unit, so the rest works as above. `battlenet-playing@` is bound to
+  the gate, so a gate that dies releases the CPUs. Both WoW clients are
+  `Wow.exe`. The whole slice is searched, so two sessions with different
+  CPU lists at once would each count the other's game. A session started
+  before the option was set keeps upholding the confine unit until it ends.
 - **A user slice needs the `cpuset` controller delegated to the user's
   systemd.** `user@.service` delegates only `pids memory cpu`, so a user
   slice's `AllowedCPUs` did nothing. A non-empty `confineSlices` sets
@@ -419,6 +434,7 @@ one. Hand-made `wow-backup` units belong in `~/.local/share/systemd/user`
     # cpus = "0-5,12-17";                   # pin the session (taskset -c list)
     # confineSlices = [ "app.slice" ];      # hold these user slices off `cpus` while it runs
     # confineNixDaemon = true;              # and Nix builds (adds a polkit rule)
+    # confineWhile = [ "Wow.exe" ];         # only while one of these runs, not for the whole session
     # locale = "enUS";                      # installer language
     # icon = "/path/to/icon.png";           # default: "battlenet", the bundled launcher logo
     # environment.PROTON_ENABLE_WAYLAND = "1";
@@ -506,8 +522,8 @@ rename, however large the WoW install.
 | File | Purpose |
 | --- | --- |
 | [`flake.nix`](flake.nix) | flake-parts flake: `packages.x86_64-linux.battlenet` (+ `default`) and `nixosModules.battlenet` (+ `default`). |
-| [`package.nix`](package.nix) | The FHS environment, both halves of the launcher, the desktop entry, and the confinement units (`battlenet-confine@.service` for the user, `battlenet-confine-nix@.service` for the system). Overridable: `proton`, `prefix`, `cpus`, `confineSlices`, `confineNixDaemon`, `locale`, `icon`, `environment`. |
-| [`battlenet.sh`](battlenet.sh) | The host half: prefix, wineserver detection, join or refuse, `kill`, CPU pinning, and `_confine`, which the confinement unit runs. |
+| [`package.nix`](package.nix) | The FHS environment, both halves of the launcher, the desktop entry, and the confinement units (`battlenet-confine@.service`, `battlenet-gate@.service` and `battlenet-playing@.service` for the user, `battlenet-confine-nix@.service` for the system). Overridable: `proton`, `prefix`, `cpus`, `confineSlices`, `confineNixDaemon`, `confineWhile`, `locale`, `icon`, `environment`. |
+| [`battlenet.sh`](battlenet.sh) | The host half: prefix, wineserver detection, join or refuse, `kill`, CPU pinning, `_confine`, which the confinement unit runs, and `_gate`, which the gate unit runs. |
 | [`battlenet-proton.sh`](battlenet-proton.sh) | The sandbox half: Proton's environment, installer download and lock, the Proton verb. |
 | [`battlenet-confine-nix.sh`](battlenet-confine-nix.sh) | The root oneshot that sets `nix-daemon.service`'s CPUs, accepting only those outside `cpus`. |
 | [`battlenet-threads.sh`](battlenet-threads.sh) | `battlenet-threads`: reads `/proc` and `/sys` to show where a running game's threads run. |

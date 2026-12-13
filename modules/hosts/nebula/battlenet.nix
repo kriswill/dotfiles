@@ -12,13 +12,17 @@
       # cache-hungry. amd_x3d_mode stays "frequency", so other work prefers
       # the other CCD and leaves these cores to the game.
       cpus = "0-5,12-17";
-      # While a session runs, app.slice is held to the other CCD, 6-11,18-23.
+      # While the game runs, app.slice is held to the other CCD, 6-11,18-23.
       # It holds the terminals, Claude sessions, the sccache server that
       # spawns the compilers, and wowdps-dev. The game runs in battlenet.slice.
       # session.slice (Hyprland and what it starts directly) is left alone.
       confineSlices = [ "app.slice" ];
       # And nix-daemon.service, where `nrs` and every other Nix build run.
       confineNixDaemon = true;
+      # Only while Wow.exe (either client) runs, since 2026-12-12: Kris keeps
+      # the launcher up for chat without playing, and that held every session
+      # and build to 12 cores.
+      confineWhile = [ "Wow.exe" ];
       environment = {
         # Wine's Wayland driver instead of XWayland: WoW ran a little faster
         # (2026-10-25). Battle.net's window lays out oddly for a few seconds
