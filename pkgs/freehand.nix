@@ -35,6 +35,9 @@ python3Packages.buildPythonApplication rec {
     hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
   };
 
+  # Herdr identifies agents by OSC 7501, not the icon table. User hooks lack turn start.
+  patches = [ ./freehand-herdr.patch ];
+
   build-system = [ python3Packages.setuptools ];
 
   dependencies = [
@@ -46,6 +49,10 @@ python3Packages.buildPythonApplication rec {
   # Upstream's tests start model sessions and a browser.
   doCheck = false;
   pythonImportsCheck = [ "freehand" ];
+  postInstall = ''
+    PYTHONPATH="$out/${python3Packages.python.sitePackages}:$PYTHONPATH" \
+      ${python3Packages.python.interpreter} ${./freehand-herdr-test.py}
+  '';
 
   # The wrapper runs the real script as `.freehand-wrapped`, and that is the
   # process name tools then see (`ps`, the Herdr app's program table). Keep

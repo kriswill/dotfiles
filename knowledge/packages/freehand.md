@@ -32,6 +32,8 @@ Added per the [add-package playbook](../playbooks/add-package.md).
 - `freehand update` (upgrade through uv, pipx or pip) does not apply to this
   build: bump `version` and the hash in `pkgs/freehand.nix`.
 - Its state is `~/.freehand`; sign in with `freehand login`.
+- The [Herdr activity patch](../decisions/freehand-herdr-status.md) reports
+  interactive turns for the Agents list, separately from icon registration.
 
 ## Source
 

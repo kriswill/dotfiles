@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- **Update**: [FreeHand](freehand.md) reports interactive activity to Herdr, with an offline package check.
+
 - **Update**: [ccglass](ccglass.md): moved from the `v1.1.2` tag to upstream
   main (`aebfed3`, 2026-10-11), as `1.1.2-unstable-2026-10-11`. Upstream has
   cut no release since June, and main adds the `proxy` subcommand

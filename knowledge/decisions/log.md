@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-12
+
+- **Creation**: [Report FreeHand activity from the interactive turn loop](freehand-herdr-status.md) explains why icon registration and user hooks are insufficient.
+
 ## 2026-12-06
 
 - **Creation**: [Stow pi's models.json and Read the aidc Key from sops](pi-aidc-key-in-sops.md): the untracked per-machine `models.json`, which held the key in plain text, becomes a stowed file whose `apiKey` is `!cat /run/secrets/pi-aidc-api-key`. Before the change, `git log --all --reflog -S<key>` found the key in no commit.
