@@ -13,6 +13,16 @@ Host-specific file for [nebula](../hosts/nebula.md) — merged straight into
 that host's configuration per the
 [host-mounted modules pattern](../patterns/host-mounted-modules.md).
 
+## The unpatched copy
+
+`/etc/freehand/plain` links to the same package built without the Herdr
+status patch, at its root (`bin/`, `libexec/freehand/freehand`,
+`lib/python3.x/site-packages`). The coordinator's launcher reads it for the
+FreeHand workers it runs in a box with a cleared environment: there the
+patched build cannot see the launch mark, and would report its status as
+well as the launcher's supervisor. The link keeps its name across rebuilds
+and the system closure holds the package. It is not on PATH.
+
 ## Source
 
 - Module: [`modules/hosts/nebula/freehand.nix`](../../modules/hosts/nebula/freehand.nix)
