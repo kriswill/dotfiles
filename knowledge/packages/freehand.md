@@ -1,0 +1,40 @@
+---
+type: Nix Package
+title: Freehand
+description: 'Agent harness that leaves the decisions to the model, including what stays in its context.'
+resource: pkgs/freehand.nix
+tags: [package]
+generated: { by: okflight/0.5.0, at: 2026-12-13T05:09:07+00:00 }
+---
+
+Agent harness that leaves the decisions to the model, including what stays in its context.
+
+Added per the [add-package playbook](../playbooks/add-package.md).
+
+## Build notes
+
+- Microsoft's FreeHand (`freehand-ai` on PyPI, MIT), built from the upstream
+  tag with `buildPythonApplication`. On nebula's PATH; the overlay offers
+  `pkgs.freehand` to every host.
+- FreeHand requires `anthropic>=1.13,<2` and nixpkgs ships 2.x, so the
+  package builds its own `anthropic` 1.13.0 (nixpkgs' derivation with the
+  version and source swapped, tests off). It is in this package's closure
+  only. Drop it once upstream accepts 2.x. `rich` and `prompt_toolkit` come
+  from nixpkgs.
+- `postFixup` moves the real script to `libexec/freehand/freehand`, so the
+  process is called `freehand` and not `.freehand-wrapped`.
+- The Herdr app shows it with its name and icon through the stowed
+  `programs.json` (`home/herdr-app`). That needs `"interpreters":
+  ["python3.14"]` there: the process is Python running the script, and
+  without it the app shows a generic program. Checked on nebula 2026-12-12
+  with app 0.1.19. The name follows nixpkgs' default Python, so it needs
+  changing when that moves to 3.15.
+- `freehand update` (upgrade through uv, pipx or pip) does not apply to this
+  build: bump `version` and the hash in `pkgs/freehand.nix`.
+- Its state is `~/.freehand`; sign in with `freehand login`.
+
+## Source
+
+- Package: [`pkgs/freehand.nix`](../../pkgs/freehand.nix)
+- Version at last scaffold: `0.1.5`
+- Overlay: [`overlays/freehand.nix`](../../overlays/freehand.nix) — exposes/replaces `pkgs.freehand`

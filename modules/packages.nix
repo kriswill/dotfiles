@@ -16,6 +16,9 @@
         # in herdr-app by the ai-usage mod. Cross-platform.
         ai-usage = pkgs.callPackage ../pkgs/ai-usage/package.nix { };
         iv = pkgs.callPackage ../pkgs/iv.nix { };
+        # freehand — Microsoft's FreeHand agent harness, from the upstream tag,
+        # with its own anthropic 1.x (nixpkgs ships 2.x). Cross-platform.
+        freehand = pkgs.callPackage ../pkgs/freehand.nix { };
         dots-adopt = pkgs.callPackage ../pkgs/dots-adopt.nix { };
         # cbissue/cbissues — open/browse Codeberg (Forgejo) issues from the CLI;
         # token via 1Password.

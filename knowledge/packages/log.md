@@ -977,3 +977,4 @@
   needs, so the overlay rebuilds that 0.3.0 locally (version + hash lifted
   from upstream's `0.3.nix`) and feeds it to lact via `override`. (Doc since
   removed with the overlay — see the 2026-08-02 deprecation above.)
+- 2026-12-12: freehand: new package `pkgs/freehand.nix`, Microsoft's FreeHand agent harness 0.1.5 from the upstream tag, on nebula's PATH (overlay `pkgs.freehand`). It carries its own `anthropic` 1.13.0 because FreeHand requires `<2` and nixpkgs ships 2.3.0; the real script is moved to `libexec/freehand/freehand` so the process is named `freehand`. Checked on nebula: `nix build .#freehand`, `freehand --version` and `freehand doctor` (all green except credentials, not signed in), the interactive screen starts in an hc terminal, nebula's toplevel and the aarch64-darwin package evaluate. Not checked: a model call, the Mac build. Doc: packages/freehand.md.

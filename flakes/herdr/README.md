@@ -491,12 +491,20 @@ with app 0.1.19, layout options written to the repo's `settings.json`
 applied only after `touch -h ~/.config/herdr-app/settings.json`. Do the same
 after editing a linked layout that's in use.
 
+An `icon` path in `programs.json` resolves against the app's folder
+(`~/.config/herdr-app`), not the home folder, and a wrong path draws a blank
+icon with no error. `icons/` there belongs to the app, so ours live in
+`my-icons/`. A Nix-built Python program runs as `python3.14 …/<name>`, and
+the app looks past the interpreter only for names it knows: ours lists
+`python3.14` under `interpreters`.
+
 | File (under `~/.config`) | Written by | Module option |
 |---|---|---|
 | `herdr-core/config.toml` | you only | `programs.herdr-core.settings` → read-only store link |
 | `herdr-app/settings.json` | the app (Settings screen, zoom) | `programs.herdr-app.settings` → merged in at each launch (Linux) or each activation (macOS, with `telemetry` and `core`), declared keys win |
 | `herdr-app/keys.json` | you; the app writes the defaults if it's missing | `programs.herdr-app.keys` → read-only store link |
 | `herdr-app/{themes,layouts,mods}/…` | you, or the app when you duplicate/save one | — |
+| `herdr-app/programs.json`, `herdr-app/my-icons/…` | you only; the app reloads it live | — (stowed from `home/herdr-app`: names and icons for programs missing from the app's built-in table, e.g. FreeHand) |
 | `herdr-app/mods/herdr-md/{main.js,mdh,mod.json}` | nobody | `programs.herdr-md.enable` → read-only store links in a real folder (the mod's `.cache` and Herdr's typings sit beside them) |
 | `herdr-app/` everything else | the app (shipped mods, `view.json`, telemetry state…) | — |
 

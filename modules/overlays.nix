@@ -21,6 +21,7 @@
     cbissue = import ../overlays/cbissue.nix;
     cbissues = import ../overlays/cbissues.nix;
     flatpak-user = import ../overlays/flatpak-user.nix;
+    freehand = import ../overlays/freehand.nix;
     gh-config = import ../overlays/gh-config.nix;
     gh-op = import ../overlays/gh-op.nix;
     hadolint = import ../overlays/hadolint.nix; # TEMPORARY, see file header

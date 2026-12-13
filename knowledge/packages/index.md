@@ -21,6 +21,7 @@ flake consumes via relative-path inputs.
 * [Dux Shell](dux-shell.md) - Patch Dux Shell (./dux-shell-tray-menu-coords.patch) so a tray icon's own context menu opens at the cursor when the bar sits on the bottom or right edge.
 * [fastfetch](fastfetch.md) - fastfetch — nixpkgs' fastfetch wrapped with a build-time logo and a kitten shim that makes the kitty-icat logo draw in Herdr panes, plus one module for NixOS and nix-darwin; the root's fastfetch twins re-export the module and install its finalPackage.
 * [Flatpak User](flatpak-user.md) - A drop-in `flatpak` that defaults the CLI to the per-user installation.
+* [Freehand](freehand.md) - Agent harness that leaves the decisions to the model, including what stays in its context.
 * [Gh Config](gh-config.md) - Snapshot/restore gh's config.yml between ~/.config/gh (app-owned) and config/gh/ — gh's atomic-rename saves break stow symlinks, so it left the stow tree for the snapshot pattern.
 * [gh-op](gh-op.md) - Linux-only gh wrapper sourcing GH_TOKEN from 1Password at runtime — via a vault-scoped service-account token when deployed, desktop-app auth otherwise — so ~/.config/gh/hosts.yml holds no plain-text token on nebula's unencrypted disk.
 * [Hadolint](hadolint.md) - TEMPORARY overlay rebuilding hadolint with jailbroken language-docker and spdx after nixpkgs moved haskellPackages to GHC 9.12, whose boot libraries break both packages' upper bounds.

@@ -1,0 +1,20 @@
+{
+  "programs": {
+    "freehand": {
+      "name": "FreeHand",
+      "icon": "my-icons/freehand.png",
+      "tint": false,
+      "match": [
+        "freehand-tui",
+        "freehand-launch",
+        "freehand-launch-nebula"
+      ],
+      "run": [
+        "freehand"
+      ]
+    }
+  },
+  "interpreters": [
+    "python3.14"
+  ]
+}
