@@ -1,5 +1,8 @@
 # Log
 
+## 2026-12-12
+
+- **New**: [Coord Machine Watcher](coord-machine-watcher.md), a systemd user service for the coordinator launcher's `coord machine watch`, asked for by the coordinator-improvements session. It runs outside any sandbox, reads /proc and publishes which cores and job count builds may use, so builds stop being pinned to the slow cores while the game is off. Options `services.coord-machine-watcher.{enable,user,command,root,hostFile}`; `Restart=always` from 5 s growing to 1 min, exit 69 not retried; no hardening that hides processes; nothing created under `$XDG_RUNTIME_DIR/coord-machine`. [nebula's settings](nebula-coord-machine-watcher.md) enable it, from release R-d897751 on (the first with the watcher). Checked: the rendered unit passes `systemd-analyze --user verify`; it starts at nebula's next switch.
 ## 2026-12-06
 
 - **Update**: [Helium](helium.md) on nebula moves from 0.20.1.1 to 0.22.7.1 (Chromium 158.0.8127.107). The package lives in the kriswill/snowglobe-factory fork (`fe755ad1`), and `flake.lock` follows it; both tarball hashes equal the release's published digests. The lock update also brings the fork's other new commits (an nsxiv module, a snowglobe-updater reboot-cookie check) and its unfollowed `disko` and `nixpkgs-stable`.
