@@ -17,7 +17,8 @@ Added per the [add-package playbook](../playbooks/add-package.md).
   tag with `buildPythonApplication`, in its own sub-flake
   (`flakes/freehand`). Hosts install it with `programs.freehand.enable`
   (one module for NixOS and nix-darwin, re-exported by
-  `modules/{nixos,darwin}/freehand.nix`); nebula does, the Macs do not.
+  `modules/{nixos,darwin}/freehand.nix`); nebula, k and SOC-Kris-Williams
+  do (the Macs since 2026-12-14); mini does not.
   There is no `pkgs.freehand` overlay: the module builds it from the host's
   pkgs.
 - FreeHand requires `anthropic>=1.13,<2` and nixpkgs ships 2.x, so the

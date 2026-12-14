@@ -80,6 +80,9 @@
     # The OpenRouter API key (P4 Cloud) as OPENROUTER_API_KEY in zsh
     # (modules/darwin/openrouter-api.nix).
     programs.openrouter-api.enable = true;
+    # FreeHand, Microsoft's agent harness, built with the patch that reports its
+    # turns to the Herdr app (modules/darwin/freehand.nix, ./flakes/freehand).
+    programs.freehand.enable = true;
 
     # The LAN Nix cache (modules/darwin/nix-cache.nix): pull from mini and k
     # while on the home network. Client only: an MDM-managed laptop that
