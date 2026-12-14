@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-13
+
+- **Update**: the [bun](packages/bun.md) overlay is switched off, not deleted. nixpkgs reached its pinned 1.4.5, so its line in `modules/overlays.nix` is commented out; Kris kept `overlays/bun.nix` to move bun ahead of nixpkgs again later.
+
+- **Update**: `discord-phoenix` gets its own launcher icon, `overlays/discord-phoenix.png`: Discord's mark on a blurple-to-violet gradient, to tell it from the Electron client. The x86_64 package ships no icon, so the overlay points the desktop entry at this file.
+
 ## 2026-12-11
 
 - **Update**: nebula gains Dux Files (`programs.dux-files`, launched as `dfiles`) as its graphical file manager; yazi stays the default directory handler. gvfs is on for network locations and, through udisks2, removable drives. Both are started with the session, since Dux Files reports them as not running instead of activating them over D-Bus.

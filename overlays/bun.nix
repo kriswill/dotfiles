@@ -1,3 +1,9 @@
+# NOT APPLIED since 2026-12-13: nixpkgs has bun 1.4.5, so the line that
+# imports this file in modules/overlays.nix is commented out. The file stays
+# (Kris, 2026-12-13) for the next time bun should run ahead of nixpkgs: set
+# `version` and `hashes` below, check each hash against the release asset,
+# and uncomment that line. The rest of this header describes it when applied.
+#
 # TEMPORARY: bun 1.4.5 ahead of nixpkgs.
 #
 # Our nixpkgs lock has bun 1.4.4; the bump to 1.4.5 is NixOS/nixpkgs#592725,
@@ -19,9 +25,9 @@
 # one other bun in a host's build: hermes-agent's TUI runs a test with the
 # bun of that flake's own nixpkgs pin, at build time only.
 #
-# Remove this file and its line in modules/overlays.nix once the locked
-# nixpkgs has 1.4.5 or newer. From then on the overlay changes nothing and
-# every evaluation that uses bun prints a warning saying so.
+# Once the locked nixpkgs has the pinned version or newer the overlay changes
+# nothing and every evaluation that uses bun prints a warning saying so:
+# comment its line in modules/overlays.nix out again.
 _final: prev:
 let
   version = "1.4.5";
@@ -35,7 +41,7 @@ in
 {
   bun =
     if !prev.lib.versionOlder prev.bun.version version then
-      prev.lib.warn "overlays/bun.nix is no longer needed: nixpkgs has bun ${prev.bun.version} (the overlay pins ${version}). Delete the file and its line in modules/overlays.nix." prev.bun
+      prev.lib.warn "overlays/bun.nix is no longer needed: nixpkgs has bun ${prev.bun.version} (the overlay pins ${version}). Comment its line in modules/overlays.nix out again." prev.bun
     else if hashes ? ${system} then
       prev.bun.overrideAttrs (old: {
         inherit version;

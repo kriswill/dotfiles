@@ -1,7 +1,7 @@
 ---
 type: Overlay
 title: Bun
-description: 'TEMPORARY overlay moving bun, the JavaScript runtime the hosts install and run their own TypeScript tools on, from the locked nixpkgs'' 1.4.4 to 1.4.5 with the hashes of the open nixpkgs bump; a no-op once nixpkgs has that version.'
+description: 'Switched off 2026-12-13 (nixpkgs caught up), kept for reuse: overlay moving bun, the JavaScript runtime the hosts install and run their own TypeScript tools on, from the locked nixpkgs'' 1.4.4 to 1.4.5 with the hashes of the open nixpkgs bump; a no-op once nixpkgs has that version.'
 resource: overlays/bun.nix
 tags: [overlay, temporary, bun]
 generated: { by: claude-code/fable-5.2, at: 2026-12-05T11:12:00-08:00 }
@@ -56,11 +56,14 @@ with the version replaced (which keeps each platform's asset name, such as
   warning). Checked by applying the overlay to a package set whose bun was
   faked to 1.4.5 and to 1.5.0.
 
-**Delete this overlay** (and its line in
-[`modules/overlays.nix`](../../modules/overlays.nix)) at the first
-flake.lock bump where `nix eval nixpkgs#bun.version` is 1.4.5 or newer. The
-two `.override` calls can stay or go with it; without the overlay they pass
-nixpkgs' own bun.
+**Switched off on 2026-12-13.** The locked nixpkgs reached bun 1.4.5 and the
+warning fired, so the overlay's line in
+[`modules/overlays.nix`](../../modules/overlays.nix) is commented out. Kris
+chose to keep the file rather than delete it, so bun can be moved ahead of
+nixpkgs again: set `version` and `hashes` in the file, check each hash
+against the release asset, uncomment the line. The two `.override` calls
+stay; without the overlay they pass nixpkgs' own bun. Everything above
+describes the overlay while it was applied.
 
 ## Source
 
