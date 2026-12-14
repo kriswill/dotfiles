@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.agents/skills/dotfiles-memory/scripts/nudge.ts\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
