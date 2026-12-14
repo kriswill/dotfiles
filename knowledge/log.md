@@ -6,7 +6,7 @@
 
 - **Update**: the [bun](packages/bun.md) overlay is switched off, not deleted. nixpkgs reached its pinned 1.4.5, so its line in `modules/overlays.nix` is commented out; Kris kept `overlays/bun.nix` to move bun ahead of nixpkgs again later.
 
-- **Update**: `discord-phoenix` gets its own launcher icon, `overlays/discord-phoenix.png`: Discord's mark on a blurple-to-violet gradient, to tell it from the Electron client. The x86_64 package ships no icon, so the overlay points the desktop entry at this file.
+- **Update**: `discord-phoenix` gets its own launcher icon, `overlays/discord-phoenix.png`: Discord's mark on an orange-to-red gradient (a first blurple-to-violet version was too close to the original in the dock), to tell it from the Electron client. The x86_64 package ships no icon, so the overlay points the desktop entry at this file.
 
 ## 2026-12-11
 
