@@ -2,15 +2,15 @@
 
 [FreeHand](https://github.com/microsoft/FreeHand), Microsoft's agent harness
 (`freehand-ai` on PyPI, MIT), built from the upstream tag. The flake has the
-package, an optional patch that reports turns to the
-[Herdr](https://herdr.dev) desktop app, and one module for NixOS and
-nix-darwin.
+package, a patch that credits its OpenRouter usage to it, an optional patch
+that reports turns to the [Herdr](https://herdr.dev) desktop app, and one
+module for NixOS and nix-darwin.
 
 ## Outputs
 
 | Output | What |
 |---|---|
-| `packages.<system>.freehand` (`default`) | upstream's source, unpatched |
+| `packages.<system>.freehand` (`default`) | upstream's source with `openrouter-attribution.patch` |
 | `packages.<system>.freehand-herdr` | the same with `herdr-status.patch`; its check runs in the build |
 | `checks.<system>.*` | both packages |
 | `nixosModules.freehand`, `darwinModules.freehand` (`default`) | `programs.freehand`, the same file for both |
@@ -42,6 +42,28 @@ sign-in in `~/.freehand` (`freehand login`).
 - `postFixup` moves the real script to `libexec/freehand/freehand`, so the
   process is called `freehand` and not `.freehand-wrapped`.
 - `freehand update` does not apply to this build.
+
+## The OpenRouter attribution patch
+
+OpenRouter credits a request to an app only when it carries an
+`HTTP-Referer` header; `X-OpenRouter-Title` names the app. FreeHand 0.1.5
+sends neither, so OpenRouter lists its usage as Unknown, and it has no
+setting for request headers (`--header` is for MCP servers, `request_extra`
+for body fields). `openrouter-attribution.patch` is upstream's open PR
+[#589](https://github.com/microsoft/FreeHand/pull/589): requests to
+`openrouter.ai` get `HTTP-Referer: https://github.com/microsoft/FreeHand`,
+`X-OpenRouter-Title: Freehand` and `X-OpenRouter-Categories: cli-agent`.
+Other hosts get nothing new. Both packages carry it.
+
+To check a build without reaching OpenRouter, run a local HTTP proxy that
+logs request headers and answers with a chat completion, then run
+`freehand -p "reply ok" --provider openai-chat --api-base
+http://openrouter.ai/api/v1 --model test/model --api-key-env DUMMY_KEY` with
+`http_proxy` pointing at it, `DUMMY_KEY` set to anything and
+`FREEHAND_HOME` at a scratch folder. Plain `http` keeps the request
+readable, and FreeHand's opener honours the proxy variables. The headers
+above should arrive; with `--api-base http://example.test/v1` they should
+not. Checked on k on 2026-12-14.
 
 ## The Herdr status patch
 
@@ -77,8 +99,10 @@ questions do not report).
 
 1. Set `version` in `package.nix` to the new tag and the hash to
    `lib.fakeHash`; build and paste the hash nix prints.
-2. `nix build .#freehand-herdr`. If the patch no longer applies, apply it by
+2. `nix build .#freehand-herdr`. If a patch no longer applies, apply it by
    hand in a checkout of the new tag and replace the file with `git diff`.
+   Drop `openrouter-attribution.patch` instead once the tag includes
+   upstream's #589.
 3. In a Herdr terminal run the patched build with `FREEHAND_HOME` pointing
    at a scratch folder. `hc get <terminal> --json` should show
    `{"app":"freehand","state":"idle"}`; after `hc send <terminal> "hi"` it

@@ -44,6 +44,13 @@ Added per the [add-package playbook](../playbooks/add-package.md).
   turns it on; in this repo it defaults to `programs.herdr-core.enable`, so
   every host that runs Herdr gets it. A turn that ends without a reply
   reports `error`.
+- **TEMPORARY:** `openrouter-attribution.patch`, in every build, is upstream's
+  open PR [#589](https://github.com/microsoft/FreeHand/pull/589). Requests to
+  `openrouter.ai` carry `HTTP-Referer`, `X-OpenRouter-Title: Freehand` and
+  `X-OpenRouter-Categories: cli-agent`, so OpenRouter credits the usage to
+  FreeHand instead of listing it as Unknown. 0.1.5 has no setting for request
+  headers. Drop the patch once a release includes #589. How to check it
+  without reaching OpenRouter: the sub-flake's README.
 
 ## Source
 

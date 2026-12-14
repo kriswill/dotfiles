@@ -10,7 +10,7 @@
   python3Packages,
   fetchFromGitHub,
   # Report interactive turns to the Herdr app (OSC 7501): ./herdr-status.patch.
-  # Off, the source is upstream's, unpatched.
+  # Off, only the OpenRouter attribution patch below applies.
   herdrStatus ? false,
 }:
 let
@@ -38,7 +38,12 @@ python3Packages.buildPythonApplication rec {
     hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
   };
 
-  patches = lib.optional herdrStatus ./herdr-status.patch;
+  patches = [
+    # TEMPORARY: OpenRouter app attribution headers, upstream PR #589 (see the
+    # patch's header). Always on: it changes only requests to openrouter.ai.
+    ./openrouter-attribution.patch
+  ]
+  ++ lib.optional herdrStatus ./herdr-status.patch;
 
   build-system = [ python3Packages.setuptools ];
 
