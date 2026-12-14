@@ -51,7 +51,9 @@ if (import.meta.main) {
     if (lastCommit < 0 || lastNote >= 0) process.exit(0);
     mkdirSync(dir, { recursive: true });
     writeFileSync(mark, new Date().toISOString());
-    console.log(JSON.stringify({ decision: "block", reason: REASON }));
+    // additionalContext, not decision "block": both give the model one more turn, but a block
+    // is shown as "Stop hook reported a problem" and this one as "Stop hook says".
+    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "Stop", additionalContext: REASON } }));
   } catch {
     // A broken payload or transcript must never block the stop.
   }
