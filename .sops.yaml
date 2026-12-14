@@ -136,6 +136,13 @@ creation_rules:
           - *mini
           - *nebula
           - *soc
+  # The OpenRouter API key (P4 Cloud), exported as OPENROUTER_API_KEY on the
+  # two Macs that use it (modules/darwin/openrouter-api.nix).
+  - path_regex: ^modules/hosts/openrouter\.yaml$
+    key_groups:
+      - age:
+          - *k
+          - *soc
   # Cognee memory keys for the coordinating agents and their workers on
   # nebula (modules/hosts/nebula/cognee-agents.nix).
   - path_regex: ^modules/hosts/nebula/cognee-(coordinators|worker-coord|worker-wowdps|worker-a2a)\.yaml$

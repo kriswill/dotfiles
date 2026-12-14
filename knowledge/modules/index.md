@@ -95,6 +95,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [OKF Cognee Sync](okf-cognee-sync.md) _(deprecated)_ - Deprecated 2026-12-02: the one-way mirror of the committed knowledge/ OKF docs and docs/ manuals into Cognee's `dotfiles` dataset on mini, run every 30 minutes by a user LaunchAgent under k. Removed with its module; the store now holds agent notes only, and notes cite docs by path.
 * [Oksh](oksh.md) - Kris' oksh.
 * [OLED Resume Bump](oled-resume-bump.md) - DPMS off/on bounce of the DP-3 OLED after every resume from S3, via powerManagement.resumeCommands — works around the PG34WCDM panel staying black while Hyprland reports the output live.
+* [OpenRouter API Key](openrouter-api.md) - The OpenRouter API key (P4 Cloud), delivered by sops-nix to /run/secrets/openrouter-api-key on k and SOC-Kris-Williams and exported as OPENROUTER_API_KEY by the stowed .zshrc.
 * [Overlays](overlays.md) - Nixpkgs overlays, exposed as flake outputs and consumed by the host modules via `nixpkgs.overlays = builtins.attrValues config.flake.overlays`.
 * [Packages](packages.md) - Custom package outputs (also surfaced into nix-darwin via ./overlays.nix).
 * [Pam Tid Gate](pam-tid-gate.md) - pam-tid-gate ships its nix-darwin module with its sub-flake (./flakes/pam-tid-gate/darwin-module.nix); re-export it into the Dendritic module set so hosts pick it up like any in-tree modules/darwin/* module.

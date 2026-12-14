@@ -31,6 +31,13 @@ if [[ -n ${HC_TERMINAL_ID-} || ${HERDR_ENV-} == 1 ]]; then
   export HERMES_TUI=${HERMES_TUI-1}
 fi
 
+## OpenRouter: hosts with programs.openrouter-api (k, SOC-Kris-Williams) decrypt
+## the key from sops to this file; elsewhere it doesn't exist and nothing is
+## exported. $(<file) is a zsh builtin read, so this costs no fork.
+if [[ -r /run/secrets/openrouter-api-key ]]; then
+  export OPENROUTER_API_KEY="$(</run/secrets/openrouter-api-key)"
+fi
+
 ## Vi-mode + edit-command-line: press `v` in command mode to edit the current
 ## line in $VISUAL.
 set -o vi

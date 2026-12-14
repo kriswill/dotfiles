@@ -1,0 +1,46 @@
+---
+type: Darwin Module
+title: OpenRouter API Key
+description: 'The OpenRouter API key (P4 Cloud), delivered by sops-nix to /run/secrets/openrouter-api-key on k and SOC-Kris-Williams and exported as OPENROUTER_API_KEY by the stowed .zshrc.'
+resource: modules/darwin/openrouter-api.nix
+tags: [darwin-module, secrets, ai-agent]
+generated: { by: claude-code/opus-5.5, at: 2026-12-14T11:08:55-08:00 }
+sources:
+  - id: openrouter-key-endpoint
+    resource: https://openrouter.ai/docs/api-reference/api-keys/get-current-key
+    title: 'OpenRouter API: get current API key'
+---
+
+Decrypts `modules/hosts/openrouter.yaml` (recipients k and
+SOC-Kris-Williams) to `/run/secrets/openrouter-api-key`, owned by `k`, mode
+`0400`, under `/run`. Gated by `programs.openrouter-api.enable`, which only
+k and SOC-Kris-Williams set; it stays off until the ciphertext is tracked.
+The same shape as [UniFi API Key](unifi-api.md), without a NixOS twin.
+
+- **The key's source.** 1Password item "OpenRouter (P4 Cloud)" (Private
+  vault, id `pg576xuj7z5sqtdzsw6q2inwse`), field `credential`. It was
+  encrypted on k on 2026-12-14 with the command below, run from the repo
+  root, so only ciphertext was written. Rotate it the same way (`op` needs
+  the desktop app, so run it on k or work), then `nrs` on each host:
+
+  ```bash
+  op read "op://Private/pg576xuj7z5sqtdzsw6q2inwse/credential" \
+    | jq -Rce 'select(startswith("sk-or-")) | {"openrouter-api-key": .}' \
+    | sops --encrypt --filename-override modules/hosts/openrouter.yaml \
+        --input-type json --output-type yaml /dev/stdin > /tmp/openrouter.yaml \
+    && mv /tmp/openrouter.yaml modules/hosts/openrouter.yaml
+  ```
+- **The consumer.** `home/zsh/.config/zsh/.zshrc` exports
+  `OPENROUTER_API_KEY` from that file when it is readable, so every
+  interactive shell on the two hosts has it, and on any other host the
+  export does nothing. A shell opened before the host's `nrs` needs
+  `exec zsh`. GUI apps don't read `.zshrc`.
+- **Checking the key** without printing it: `GET /api/v1/key` with the
+  bearer token returns the key's label, limit and usage.[^openrouter-key-endpoint]
+
+## Source
+
+- Module: [`modules/darwin/openrouter-api.nix`](../../modules/darwin/openrouter-api.nix)
+- Options under: `programs.openrouter-api`
+
+[^openrouter-key-endpoint]: OpenRouter API: get current API key

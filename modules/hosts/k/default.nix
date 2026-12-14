@@ -101,6 +101,9 @@
     # The UniFi gateway API key for Claude Code sessions in this checkout
     # (modules/darwin/unifi-api.nix).
     programs.unifi-api.enable = true;
+    # The OpenRouter API key (P4 Cloud) as OPENROUTER_API_KEY in zsh
+    # (modules/darwin/openrouter-api.nix).
+    programs.openrouter-api.enable = true;
     # The pi coding agent on Gemini 4 Neon through Vertex AI, with its
     # settings stowed from home/pi (modules/darwin/pi.nix).
     programs.pi.enable = true;
