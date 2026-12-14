@@ -11,9 +11,9 @@ real gotchas in **Learned behaviours & workarounds** at the bottom.
 
 ```
 $ helium --version
-Helium 0.22.7.1 (Chromium 158.0.8127.107)
+Helium 0.23.1.1 (Chromium 159.0.8154.58)
 $ readlink -f $(command -v helium)
-/nix/store/bmv5h63ki72fwwdqkmd32yvq5cwaka7y-helium-0.22.7.1/bin/helium
+/nix/store/5hqnn2hkjk2z5n1vfc64s06nnx4gphvb-helium-0.23.1.1/bin/helium
 $ ls -la /etc/chromium/policies/managed/
 lrwxrwxrwx root root helium.json -> /etc/static/chromium/policies/managed/helium.json
 $ ls /etc/helium
@@ -34,9 +34,9 @@ it must be root-owned and not world-writable, and it is.
   ELF, and grep for any `/etc/*helium*` rebrand path comes up EMPTY). This is THE
   fact the whole manual hinges on (verified 2026-06-20).
 - **Install:** upstream `programs.helium.enable = true` (the nixpkgs NixOS
-  module), set in `modules/nixos/helium/default.nix`. helium 0.22.7.1 / Chromium
-  158.0.8127.107 at the pinned flake rev (bumped 2026-12-06 in
-  kriswill/snowglobe-factory@fe755ad1; the version block above is the built
+  module), set in `modules/nixos/helium/default.nix`. helium 0.23.1.1 / Chromium
+  159.0.8154.58 at the pinned flake rev (bumped 2026-12-13 in
+  kriswill/snowglobe-factory@95cb98d6; the version block above is the built
   store path's own `--version`, the one nebula's closure references); re-verify
   after `nix flake update`.
 - **Pinned rev / bump:** the `helium` derivation is a prebuilt-tarball package in

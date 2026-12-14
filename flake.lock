@@ -334,11 +334,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796026689,
-        "narHash": "sha256-D95UsazXHYGv3cCKoiKAdkWttY+IewbtrCy1IB/b7rQ=",
+        "lastModified": 1796912355,
+        "narHash": "sha256-wqU68YYaaIq4x24qBe3IrlnOwxrB5DPYrHY2gbDIcWs=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
+        "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
         "type": "github"
       },
       "original": {
@@ -1201,11 +1201,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1796214477,
-        "narHash": "sha256-3bA0YD6HvigPzB3zsjIM2Q7KxflxFDV/+CqQG3n7F08=",
+        "lastModified": 1796961681,
+        "narHash": "sha256-qKfKNbrQdLlr6oLhAnLBy0DauTxLahtUDAolnDLX+2s=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "02c2b5b48355961ddce5bb2b7d5dd1a56449ed65",
+        "rev": "d80303f81960ce9fb2a936d5346dc2d84b847b6f",
         "type": "github"
       },
       "original": {
@@ -1612,11 +1612,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796597091,
-        "narHash": "sha256-WyXr/g5qot1ylLLmKzhaEffQZbdjfZA73Imxp3oyjGM=",
+        "lastModified": 1797215608,
+        "narHash": "sha256-M/tbJ7wN5BvG56s8N0yMGKt4UY4uCo0Pqc3/mWTVm/o=",
         "owner": "kriswill",
         "repo": "snowglobe-factory",
-        "rev": "fe755ad1d5b9fa1bfa03779c254cdc9baef551a6",
+        "rev": "95cb98d6c85d8476a2c3c876ab0768e7c94d440b",
         "type": "github"
       },
       "original": {
