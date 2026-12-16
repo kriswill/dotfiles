@@ -5,6 +5,7 @@
 - **Update**: [FreeHand](freehand.md) adds `/provider` for confirmed, in-place connection changes between turns and shows the active connection in `/status`.
 - **Update**: [FreeHand](freehand.md) adds `-s` / `--select-provider` to pick a named connection and remember it for new sessions.
 - **Update**: [FreeHand](freehand.md) caches OpenRouter context windows and fills missing limits in new and resumed terminal sessions.
+- **Update**: [pin-watch](pin-watch.md) lists pinned and upstream values side by side with compact terminal links.
 - **Update**: [pin-watch](pin-watch.md) adds a searchable SwiftUI window, upstream links and `--window` on macOS.
 - **Creation**: [pin-watch](pin-watch.md) discovers inline monitoring rules and reports upstream changes without editing pins.
 

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, lookup, newest, parsePins, save } from "./main";
+import { check, checkAll, formatList, lookup, newest, parsePins, save } from "./main";
 
 const sha = "a".repeat(40);
 const rule = (strategy: string, pin: string) => parsePins("test.nix", `# pin-watch: example ${strategy}\n${pin}`)[0];
@@ -89,4 +89,30 @@ test("cache records failed lookups without repeating alerts; failed delivery ret
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("list aligns pins and wraps only the upstream label in a terminal link", async () => {
+  const url = "https://github.com/owner/repo/tree/v1.10.0";
+  const update = await check(pkg, async () => ({ latest: "1.10.0", url }));
+  const ref = rule("ref owner/repo HEAD", `rev = "${sha}";`);
+  const current = await check({ ...ref, name: "head" }, async () => ({ latest: sha, url: "unused" }));
+  const rows = formatList([update, current], false).split("\n");
+  expect(rows).toEqual(["example      1.9.0 → 1.10.0     owner/repo", "head     aaaaaaaaa → aaaaaaaaa  owner/repo"]);
+  expect(formatList([update], true)).toBe(`example  1.9.0 → 1.10.0  \x1b]8;;${url}\x1b\\owner/repo\x1b]8;;\x1b\\`);
+  expect(formatList([current], true)).toContain(`https://github.com/owner/repo/commit/${sha}`);
+});
+
+test("list reuses only recent, successful results for the same local pin and selector", async () => {
+  const result = await check(pkg, async () => ({ latest: "1.10.0", url: "https://github.com/owner/repo" }));
+  const report = { checkedAt: new Date().toISOString(), results: [result] };
+  const offline = async () => { throw new Error("offline"); };
+  expect(await checkAll([pkg], report, offline)).toEqual([result]);
+  const changed = rule("tags owner/repo v* 1.x", 'version = "1.9.0";');
+  for (const pin of [changed, { ...pkg, current: "1.9.1" }]) {
+    expect((await checkAll([pin], report, offline))[0].status).toBe("error");
+  }
+  const failed = await checkAll([pkg], { ...report, checkedAt: "2000-01-01T00:00:00Z" }, offline);
+  expect(formatList(failed, true)).toBe("example  1.9.0 → unavailable  owner/repo");
+  const retry = await checkAll([pkg], { ...report, results: failed }, async () => ({ latest: "1.9.0", url: "ok" }));
+  expect(retry[0].status).toBe("current");
 });

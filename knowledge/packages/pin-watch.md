@@ -4,7 +4,7 @@ title: pin-watch
 description: 'Read-only checker for upstream releases, tags, commits and checksums against local pins, with a native report viewer on macOS.'
 resource: pkgs/pin-watch/package.nix
 tags: [package, overlay, updates]
-generated: { by: openai/codex, at: 2026-12-16T00:17:35+00:00 }
+generated: { by: openai/codex, at: 2026-12-16T00:26:00+00:00 }
 sources:
   - id: releases
     resource: https://docs.github.com/en/rest/releases/releases#get-the-latest-release
@@ -20,13 +20,21 @@ sources:
 ## Check pins
 
 ```sh
-nix run .#pin-watch -- --list    # local inventory, including source lines
+nix run .#pin-watch -- --list    # one line per pin: local → upstream, linked project
+pin-watch --list --json          # offline inventory, including rules and source lines
 nix run .#pin-watch              # fresh check, show changes and errors
 pin-watch iv ccglass-main        # after installation: check just these pins
 pin-watch --cached               # last scheduled report, no network
 pin-watch --window               # macOS: open the cached report without sending an alert
 pin-watch --json                 # full hashes, comparison URLs, unchanged pins too
 ```
+
+`--list` shows all pins, including unchanged ones. Cmd-click the repository
+or hostname in an OSC 8 terminal to open the upstream release, tag, commit,
+comparison or checksum file. Piped output is plain text. Matching successful
+checks from the last 24 hours come from the scheduled report. Missing,
+changed, failed or older pins are checked live without writing the cache.
+`unavailable` means the live lookup failed; run `pin-watch NAME` for details.
 
 The [darwin agent](../modules/pin-watch.md) installs the CLI through its
 [overlay](../../overlays/pin-watch.nix); the [package](../../pkgs/pin-watch/package.nix)

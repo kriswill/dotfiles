@@ -9,7 +9,7 @@ import { parseArgs, promisify } from "node:util";
 const run = promisify(execFile);
 const usage = `pin-watch [--list | --cached | --window | --notify] [--json] [--repo DIR] [NAME ...]
   default    check upstream now (read-only); optionally select names
-  --list     show rules and local pins offline
+  --list     list pinned → upstream (reuse checks under 24h; --json for offline rules)
   --cached   show the last scheduled report offline
   --window   open the cached report in Pin Watch (macOS)
   --notify   save a full report and open Pin Watch for new changes only
@@ -22,7 +22,12 @@ type Pin = { name: string; file: string; current: string } & (
 );
 type Result = Pin &
   ({ status: "current" | "update"; latest: string; url: string } | { status: "error"; error: string });
-type Report = { checkedAt: string; results: Result[]; notified?: Record<string, string> };
+type Report = {
+  checkedAt: string;
+  results: Result[];
+  notified?: Record<string, string>;
+  assets?: Record<string, string>;
+};
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 // Deliberately not a Nix parser. A moved annotation or computed value is an
@@ -222,10 +227,54 @@ export async function save(report: Report, cache: string, send = openWindow) {
   }
 }
 
-function describe(p: Pin): string {
-  if (p.kind === "sha256sums") return p.url;
-  if (p.kind === "ref") return `${p.repo} ${p.ref}`;
-  return `${p.repo} ${p.pattern}${p.series === "*" ? "" : ` ${p.series}`}`;
+// A different worktree can reuse a pin name with a different tracking rule.
+function matches(pin: Pin, saved: Result, assets?: Record<string, string>) {
+  if (pin.current !== saved.current || pin.kind !== saved.kind) return false;
+  if (pin.kind === "sha256sums") return assets?.[pin.name] === pin.url;
+  if (saved.kind === "sha256sums" || pin.repo !== saved.repo) return false;
+  if (pin.kind === "ref") return saved.kind === "ref" && pin.ref === saved.ref;
+  return saved.kind !== "ref" && pin.pattern === saved.pattern && pin.series === saved.series;
+}
+
+export async function checkAll(pins: Pin[], report?: Report, query = lookup) {
+  const age = report ? Date.now() - Date.parse(report.checkedAt) : NaN;
+  const recent = new Map<string, Result>();
+  if (report && age >= 0 && age < 24 * 60 * 60 * 1000) {
+    for (const r of report.results) if (r.status !== "error") recent.set(r.name, r);
+  }
+  const resolve = (pin: Pin) => {
+    const saved = recent.get(pin.name);
+    return saved && matches(pin, saved, report?.assets) ? saved : check(pin, query);
+  };
+  const results: Result[] = [];
+  for (let i = 0; i < pins.length; i += 4)
+    results.push(...(await Promise.all(pins.slice(i, i + 4).map(resolve))));
+  return results;
+}
+
+export function formatList(results: Result[], links: boolean) {
+  const rows = results.map((r) => {
+    const compact = (v: string) => {
+      if (r.kind === "sha256sums") return v.slice(7, 16) + "…";
+      return r.kind === "ref" ? v.slice(0, 9) : v;
+    };
+    const latest = r.status === "error" ? "unavailable" : compact(r.latest);
+    let label = r.kind === "sha256sums" ? new URL(r.url).hostname : r.repo;
+    if (links && r.status !== "error") {
+      const url =
+        r.kind === "ref" && r.current === r.latest ? `https://github.com/${r.repo}/commit/${r.latest}` : r.url;
+      // OSC 8: link only the label, never padding or the rest of the line.
+      if (/^https:\/\/[^\s\x00-\x1f\x7f-\x9f]+$/.test(url)) label = `\x1b]8;;${url}\x1b\\${label}\x1b]8;;\x1b\\`;
+    }
+    return { name: r.name, current: compact(r.current), latest, label };
+  });
+  const width = (key: "name" | "current" | "latest") => Math.max(...rows.map((r) => r[key].length));
+  const nameWidth = width("name"), currentWidth = width("current"), latestWidth = width("latest");
+  return rows
+    .map(({ name, current, latest, label }) =>
+      `${name.padEnd(nameWidth)}  ${current.padStart(currentWidth)} → ${latest.padEnd(latestWidth)}  ${label}`
+    )
+    .join("\n");
 }
 
 async function main() {
@@ -263,21 +312,21 @@ async function main() {
     report.results = select(report.results);
   } else {
     const pins = select(discover(root));
-    if (flags.list) {
-      if (flags.json) return console.log(JSON.stringify(pins, null, 2));
-      for (const p of pins) console.log(p.name.padEnd(20), short(p.current).padEnd(15), p.kind, describe(p), p.file);
-      return;
-    }
-    const results: Result[] = [];
-    for (let i = 0; i < pins.length; i += 4)
-      results.push(...(await Promise.all(pins.slice(i, i + 4).map((p) => check(p)))));
+    if (flags.list && flags.json) return console.log(JSON.stringify(pins, null, 2));
+    const cached = flags.list && existsSync(cache) ? JSON.parse(readFileSync(cache, "utf8")) : undefined;
+    const results = await checkAll(pins, cached);
     report = { checkedAt: new Date().toISOString(), results };
-    if (flags.notify) await save(report, cache);
+    if (flags.notify) {
+      // The result URL points at a shared checksum manifest, not the watched file.
+      report.assets = Object.fromEntries(pins.filter((p) => p.kind === "sha256sums").map((p) => [p.name, p.url]));
+      await save(report, cache);
+    }
   }
   const { checkedAt, results } = report;
   const updates = results.filter((r) => r.status === "update").length;
   const errors = results.filter((r) => r.status === "error").length;
-  if (flags.json) console.log(JSON.stringify({ checkedAt, results }, null, 2));
+  if (flags.list) console.log(formatList(results, !!process.stdout.isTTY && process.env.TERM !== "dumb"));
+  else if (flags.json) console.log(JSON.stringify({ checkedAt, results }, null, 2));
   else {
     console.log(`${checkedAt}  ${results.length} checked, ${updates} updates, ${errors} errors`);
     for (const r of results) {
