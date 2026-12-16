@@ -1,6 +1,7 @@
 // ai-usage: the AI accounts' usage in the sidebar: Claude Ultra's plan limits,
-// the Anthropic API's month-to-date cost, ChatGPT's Codex limits. Each account
-// gets its logo, title, plan, a bar per limit and its $ where there is one.
+// the Anthropic API's month-to-date cost, ChatGPT's Codex limits, OpenRouter's
+// spend against its budget. Each account gets its logo, title, plan, a bar per
+// limit and its $ where there is one.
 //
 // It only draws. The ai-usage daemon (pkgs/ai-usage/main.ts, a systemd user
 // service / launchd agent) holds the credentials, paces the rate-limited
@@ -32,7 +33,7 @@ import { exec, home, appHome, readTextFile, watchFolder, theme, window, layout, 
 import * as fs from "fs/promises";
 
 const MIN = 60_000;
-const LOGOS = ["claude", "anthropic", "openai", "gemini"];
+const LOGOS = ["claude", "anthropic", "openai", "gemini", "openrouter"];
 const HEADER = 41;
 const ROW = 24; // a compact line
 const ROW_GAP = 2;

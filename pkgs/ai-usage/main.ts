@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // ai-usage: what the AI accounts have used. Claude Ultra/Max (plan limits + extra
 // usage), the Anthropic API (month-to-date $: exact via the Admin API, or
-// estimated from Hermes' own session log), and ChatGPT via Codex's plan limits.
+// estimated from Hermes' own session log), ChatGPT via Codex's plan limits, and
+// OpenRouter's spend against its budget.
 //
 //   ai-usage [show] [--json]   print the last snapshot (no network)
 //   ai-usage refresh           ask the daemon to refetch now (or fetch inline)
@@ -25,8 +26,8 @@
 //   Codex through its app-server, Claude through a prompt-less `claude -p`
 //   session whose get_usage control request renews the token and then
 //   answers this poll (claudeCliUsage).
-// - The Admin API key is read once per daemon lifetime (1Password `op read`,
-//   a file, or an env var) and held in memory only.
+// - API keys (the Admin key, OpenRouter's) are read once per daemon lifetime
+//   (1Password `op read`, a file, or an env var) and held in memory only.
 
 import { Database } from "bun:sqlite";
 import crypto from "node:crypto";
@@ -93,7 +94,7 @@ type Account = {
 
 type Snapshot = { version: 1; host: string; updatedAt: string; accounts: Account[] };
 
-type Provider = "claude" | "anthropic-api" | "hermes" | "codex" | "antigravity";
+type Provider = "claude" | "anthropic-api" | "hermes" | "codex" | "antigravity" | "openrouter";
 type KeySource = { op?: string; file?: string; env?: string };
 type GcpBillingConfig = {
   table: string; // BigQuery billing export table: project.dataset.gcp_billing_export_v1_...
@@ -115,7 +116,8 @@ type AccountConfig = {
   interval?: number; // minutes between fetches
   configDir?: string | string[]; // claude: the Claude Code config dir(s)
   adminKey?: KeySource; // anthropic-api
-  budget?: number; // anthropic-api, hermes, antigravity: $/month the bar fills toward
+  apiKey?: KeySource; // openrouter: an inference key (sk-or-…)
+  budget?: number; // anthropic-api, hermes, antigravity, openrouter: $/month the bar fills toward
   stateDb?: string; // hermes: its state.db
   workspaceId?: string | null; // anthropic-api: one workspace only (null = Default)
   codexHome?: string; // codex
@@ -142,6 +144,7 @@ const DEFAULTS: Record<Provider, { title: string; logo: string; tint: boolean; c
   hermes: { title: "Anthropic API", logo: "anthropic", tint: true, color: "#D4A27F", interval: 5 },
   codex: { title: "ChatGPT", logo: "openai", tint: true, color: "#10A37F", interval: 10 },
   antigravity: { title: "Antigravity", logo: "gemini", tint: false, color: "#4285F4", interval: 10 },
+  openrouter: { title: "OpenRouter", logo: "openrouter", tint: true, color: "#6467F2", interval: 5 },
 };
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -463,7 +466,7 @@ async function fetchClaude(cfg: AccountConfig): Promise<Result> {
 // Held for the daemon's lifetime; never written anywhere.
 const keyCache = new Map<string, string>();
 
-async function adminKey(id: string, src: KeySource | undefined): Promise<{ key?: string; why?: string }> {
+async function readKey(id: string, src: KeySource | undefined, field = "adminKey"): Promise<{ key?: string; why?: string }> {
   const cached = keyCache.get(id);
   if (cached) return { key: cached };
   let key = "";
@@ -486,14 +489,14 @@ async function adminKey(id: string, src: KeySource | undefined): Promise<{ key?:
     }
     if (!r.ok) return { why: `1Password: ${r.err.split("\n")[0] || "read failed"}` };
     key = r.out.trim();
-  } else return { why: "no adminKey in config" };
-  if (!key) return { why: "the admin key is empty" };
+  } else return { why: `no ${field} in config` };
+  if (!key) return { why: `the ${field} is empty` };
   keyCache.set(id, key);
   return { key };
 }
 
 async function fetchAnthropicApi(cfg: AccountConfig): Promise<Result> {
-  const { key, why } = await adminKey(cfg.id, cfg.adminKey);
+  const { key, why } = await readKey(cfg.id, cfg.adminKey);
   if (!key) {
     const op = !!cfg.adminKey?.op;
     return { status: "setup", message: `${why}${op ? "; refresh to retry" : ""}`, retryInMs: op ? 60 * MIN : 10 * MIN };
@@ -874,7 +877,7 @@ async function gcpAccessToken(
       ? { file: process.env.GOOGLE_APPLICATION_CREDENTIALS }
       : { file: "~/.config/gcloud/application_default_credentials.json" });
 
-  const { key: raw, why } = await adminKey(`gcp:${id}`, effectiveSrc);
+  const { key: raw, why } = await readKey(`gcp:${id}`, effectiveSrc);
   if (!raw) return { why: why ?? "no GCP credentials configured", setup: true };
 
   let creds: any;
@@ -1319,12 +1322,75 @@ export async function fetchAntigravity(cfg: AccountConfig, fetcher: typeof fetch
   };
 }
 
+// ── OpenRouter (spend and budget via GET /api/v1/key) ──────────────────────
+
+// /key answers any inference key with that key's own spend in USD (live, by
+// UTC day, Monday week and month) and the budgets that govern it, the binding
+// one as effective_budget: in an org, a member's monthly cap, whose spend_usd
+// counts everything spent under that budget's scope. A per-model breakdown
+// (/activity, /analytics/query) and the org's credits answer 403 to anything
+// but a management key, so they aren't read.
+const OR_PERIOD: Record<string, [id: string, label: string]> = {
+  daily: ["today", "Today (UTC)"],
+  weekly: ["week", "This week"],
+  monthly: ["month", "This month"],
+};
+
+// When a UTC daily/weekly/monthly window next starts (weeks start Monday).
+function utcReset(interval: string | null | undefined, now: Date): string | null {
+  const [y, m, d] = [now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()];
+  if (interval === "daily") return new Date(Date.UTC(y, m, d + 1)).toISOString();
+  if (interval === "weekly") return new Date(Date.UTC(y, m, d + ((8 - now.getUTCDay()) % 7 || 7))).toISOString();
+  if (interval === "monthly") return new Date(Date.UTC(y, m + 1, 1)).toISOString();
+  return null;
+}
+
+// The bar fills toward the config's `budget` if set, else the effective
+// budget, else the key's own limit; this month and today follow as figures.
+export function openRouterMeters(d: any, budget?: number, now = new Date()): Meter[] {
+  const num = (v: any): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const month = num(d?.usage_monthly) ?? 0;
+  const eb = d?.effective_budget;
+  const limit = num(d?.limit);
+  let bar: Meter | null = null;
+  if (budget && budget > 0) {
+    bar = usdMeter("month", "This month", month, budget, utcReset("monthly", now));
+  } else if ((num(eb?.limit_usd) ?? 0) > 0 && num(eb?.spend_usd) !== null) {
+    const [id, label] = OR_PERIOD[eb.reset_interval] ?? ["budget", "Budget"];
+    bar = usdMeter(id, label, eb.spend_usd, eb.limit_usd, eb.resets_at ?? utcReset(eb.reset_interval, now));
+  } else if (limit !== null && limit > 0) {
+    const [id, label] = OR_PERIOD[d.limit_reset] ?? ["limit", "Key limit"];
+    const used = limit - (num(d.limit_remaining) ?? limit);
+    bar = usdMeter(id, label, Math.max(0, used), limit, utcReset(d.limit_reset, now));
+  }
+  const meters = bar ? [bar] : [];
+  if (bar?.id !== "month") meters.push(usdMeter("month", "This month", month, null, utcReset("monthly", now)));
+  if (bar?.id !== "today") meters.push(usdMeter("today", "Today (UTC)", num(d?.usage_daily) ?? 0, null));
+  return meters;
+}
+
+async function fetchOpenRouter(cfg: AccountConfig): Promise<Result> {
+  const { key, why } = await readKey(cfg.id, cfg.apiKey, "apiKey");
+  if (!key) {
+    const op = !!cfg.apiKey?.op;
+    return { status: "setup", message: `${why}${op ? "; refresh to retry" : ""}`, retryInMs: op ? 60 * MIN : 10 * MIN };
+  }
+  const { res, data, err } = await getJson("https://openrouter.ai/api/v1/key", { Authorization: `Bearer ${key}` });
+  if (!data) {
+    if (res?.status === 401 || res?.status === 403) keyCache.delete(cfg.id); // re-read next time
+    return httpFailure("OpenRouter", res, err);
+  }
+  if (!data.data) return { status: "stale", message: "OpenRouter: unexpected /key response", retryInMs: 15 * MIN };
+  return { status: "ok", meters: openRouterMeters(data.data, cfg.budget) };
+}
+
 const FETCH: Record<Provider, (cfg: AccountConfig) => Promise<Result>> = {
   claude: fetchClaude,
   "anthropic-api": fetchAnthropicApi,
   hermes: async (cfg) => fetchHermes(cfg),
   codex: fetchCodex,
   antigravity: fetchAntigravity,
+  openrouter: fetchOpenRouter,
 };
 
 // ── Config, snapshot, scheduling ───────────────────────────────────────────
@@ -1541,7 +1607,7 @@ const hex = (h: string) => {
   const n = Number.parseInt(h.replace("#", ""), 16);
   return sgr(`38;2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}`);
 };
-const GLYPH: Record<string, string> = { claude: "✻", anthropic: "A", openai: "◎", gemini: "✦" };
+const GLYPH: Record<string, string> = { claude: "✻", anthropic: "A", openai: "◎", gemini: "✦", openrouter: "⇄" };
 const SEV_COLOR: Record<Severity, string | null> = { normal: null, warning: "#E6C384", critical: "#E46876" };
 
 function bar(pct: number, width: number, color: string): string {

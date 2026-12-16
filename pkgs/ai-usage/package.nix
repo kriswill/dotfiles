@@ -4,8 +4,9 @@
 }:
 # ai-usage — what the AI accounts have used: Claude Ultra's plan limits and
 # extra usage (the OAuth usage endpoint behind Claude Code's /usage), the
-# Anthropic API's month-to-date cost (Admin API cost_report), and ChatGPT's
-# Codex limits (chatgpt.com wham/usage). One Bun script:
+# Anthropic API's month-to-date cost (Admin API cost_report), ChatGPT's
+# Codex limits (chatgpt.com wham/usage), and OpenRouter's spend against its
+# budget (GET /api/v1/key). One Bun script:
 #
 #   ai-usage [show [--json]] | refresh | once [--force] | daemon | path | config
 #

@@ -1,7 +1,7 @@
 ---
 type: Overlay
 title: Ai Usage
-description: 'ai-usage — a Bun collector for AI account usage (Claude Ultra plan limits and extra usage, Anthropic API month-to-date cost, ChatGPT Codex limits): a rate-limit-paced daemon plus a terminal view, drawn in herdr-app by the ai-usage mod.'
+description: 'ai-usage — a Bun collector for AI account usage (Claude Ultra plan limits and extra usage, Anthropic API month-to-date cost, ChatGPT Codex limits, OpenRouter spend against its budget): a rate-limit-paced daemon plus a terminal view, drawn in herdr-app by the ai-usage mod.'
 resource: overlays/ai-usage.nix
 tags: [overlay, package, herdr]
 generated: { by: codex/gpt-6, at: 2026-11-13T12:11:00-08:00 }
@@ -21,6 +21,12 @@ sources:
   - id: openai-pricing
     resource: https://developers.openai.com/api/docs/pricing
     title: OpenAI API pricing
+  - id: openrouter-key
+    resource: https://openrouter.ai/docs/api-reference/api-keys/get-current-key
+    title: 'OpenRouter API: get current API key'
+  - id: openrouter-limits
+    resource: https://openrouter.ai/docs/api_reference/limits.md
+    title: 'OpenRouter API: limits, budgets and which key each endpoint needs'
   - id: simple-icons
     resource: https://simpleicons.org/
     title: Simple Icons (the mod's logos, CC0)
@@ -41,6 +47,7 @@ recorded in a [decision](../decisions/ai-usage-collector-daemon.md).
 | `hermes` | Hermes' `state.db` (`session_model_usage`, its own list-price estimate) | none | this month $, today $ |
 | `codex` | `$CODEX_HOME/auth.json` (or the `Codex Auth` keychain item), optional local session logs | `chatgpt.com/backend-api/wham/usage`[^openai-codex] | 5h and weekly windows, extras, credits, local API-equivalent estimate |
 | `antigravity` | SOPS-installed `/run/secrets/ai-usage-gcp-config` + `/run/secrets/ai-usage-gcp-credentials` (`modules/hosts/ai-usage-gcp.json`, encrypted to `k`, `mini`, `nebula`, `SOC-Kris-Williams`) querying BigQuery Standard billing export (`gcp_billing_export_v1_*`), or `agy -p /usage --output-format json` when no GCP billing config is set | `bigquery.googleapis.com` (`bigquery.readonly`) or local `agy` CLI | Google-reported net charges (this month and today UTC, no spending cap), or `"Waiting for Google billing data"` until the export table is created and populated |
+| `openrouter` | an inference key (`sk-or-…`) from `apiKey`; on k and SOC-Kris-Williams the sops file `/run/secrets/openrouter-api-key` ([OpenRouter API Key](../modules/openrouter-api.md)) | `openrouter.ai/api/v1/key`[^openrouter-key] | the key's effective budget as the bar (P4 Cloud: the member's $500 monthly cap; or `budget`, or the key's own limit), this month $, today $ (UTC) |
 
 ## Codex collection and local estimates
 
@@ -185,6 +192,15 @@ Regression checks: `bun test pkgs/ai-usage/main.test.ts`.
   after `codex login` with ChatGPT.
 - The response names some buckets with codenames (`iguana_necktie` = cloud
   credits); unknown ones are ignored rather than guessed at.
+- **OpenRouter gives a member key its totals, not a per-model split**
+  (checked 2026-12-16 on the P4 Cloud key). `/key` answers with live UTC
+  day, week and month spend and the budgets over it; `/activity` and
+  `/analytics/query` answer 403 "Only management keys…", and `/credits`
+  403s for a key not made by an org admin.[^openrouter-limits] Kris chose
+  totals only; the card links to `openrouter.ai/activity`, which has the
+  per-model view. `effective_budget.spend_usd` counts the whole member
+  budget's scope, so with more keys it can exceed the key's own
+  `usage_monthly`.
 
 ## Source
 
@@ -198,4 +214,6 @@ Regression checks: `bun test pkgs/ai-usage/main.test.ts`.
 [^codex-app-server]: Codex app-server account protocol
 [^openai-pricing]: OpenAI API pricing
 [^codexbar]: steipete/CodexBar
+[^openrouter-key]: OpenRouter API: get current API key
+[^openrouter-limits]: OpenRouter API: limits, budgets and which key each endpoint needs
 [^simple-icons]: Simple Icons (the mod's logos, CC0)

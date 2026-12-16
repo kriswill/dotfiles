@@ -35,6 +35,11 @@ The same shape as [UniFi API Key](unifi-api.md), without a NixOS twin.
   interactive shell on the two hosts has it, and on any other host the
   export does nothing. A shell opened before the host's `nrs` needs
   `exec zsh`. GUI apps don't read `.zshrc`.
+- **[ai-usage](../packages/ai-usage.md)** reads the file itself
+  (`"apiKey": {"file": "/run/secrets/openrouter-api-key"}` in its config),
+  since its launchd agent never sees `.zshrc`. Its daemon polls
+  `GET /api/v1/key` for the herdr-app panel's OpenRouter card: spend this
+  month against the member budget, and today.
 - **Checking the key** without printing it: `GET /api/v1/key` with the
   bearer token returns the key's label, limit and usage.[^openrouter-key-endpoint]
 

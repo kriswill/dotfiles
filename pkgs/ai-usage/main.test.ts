@@ -19,6 +19,7 @@ import {
   fetchAntigravity,
   fetchGcpBilling,
   isMissingExpectedBillingTable,
+  openRouterMeters,
   parseGcpBillingRow,
   renewCodexLogin,
   signGcpServiceAccountJwt,
@@ -439,5 +440,48 @@ describe("Antigravity exact GCP BigQuery billing", () => {
     expect(rMissingFile.status).toBe("error");
     expect(rMissingFile.meters).toEqual([]);
     expect(rMissingFile.message).toContain("Cannot read GCP billing config");
+  });
+});
+
+describe("OpenRouter spend from GET /api/v1/key", () => {
+  // 2026-12-16 on a P4 Cloud member key: the binding budget is the member's.
+  const now = new Date("2026-12-16T21:00:00Z");
+  const key = {
+    usage: 38.2883155, usage_daily: 18.3157297, usage_weekly: 38.2883155, usage_monthly: 38.2883155,
+    limit: null, limit_reset: null, limit_remaining: null,
+    effective_budget: {
+      scope: "member", limit_usd: 500, spend_usd: 38.2883155, remaining_usd: 461.7116845,
+      reset_interval: "monthly", resets_at: "2027-01-01T00:00:00.000Z", include_byok: false,
+    },
+  };
+
+  test("the effective monthly budget is the bar; today follows as a figure", () => {
+    const [month, today, ...rest] = openRouterMeters(key, undefined, now);
+    expect(rest).toEqual([]);
+    expect(month).toMatchObject({ id: "month", label: "This month", value: "$38.29 / $500", limitUsd: 500, resetsAt: "2027-01-01T00:00:00.000Z", severity: "normal" });
+    expect(month.percent).toBeCloseTo(7.66, 2);
+    expect(today).toMatchObject({ id: "today", label: "Today (UTC)", percent: null, value: "$18.32" });
+  });
+
+  test("the config budget wins over the server budget", () => {
+    const [month] = openRouterMeters(key, 50, now);
+    expect(month).toMatchObject({ id: "month", value: "$38.29 / $50", resetsAt: "2027-01-01T00:00:00.000Z" });
+    expect(month.severity).toBe("warning");
+  });
+
+  test("a weekly key limit is the bar; the month joins it as a figure", () => {
+    const meters = openRouterMeters(
+      { usage_daily: 1, usage_monthly: 30, limit: 20, limit_remaining: 5, limit_reset: "weekly", effective_budget: null },
+      undefined,
+      now, // a Wednesday: the week resets next Monday
+    );
+    expect(meters.map((m) => m.id)).toEqual(["week", "month", "today"]);
+    expect(meters[0]).toMatchObject({ label: "This week", value: "$15.00 / $20", resetsAt: "2026-12-21T00:00:00.000Z" });
+    expect(meters[1]).toMatchObject({ percent: null, value: "$30.00" });
+  });
+
+  test("with no budget or limit, only figures", () => {
+    const meters = openRouterMeters({ usage_daily: 0, usage_monthly: 2.5, limit: null, effective_budget: null }, undefined, now);
+    expect(meters.map((m) => [m.id, m.percent, m.value])).toEqual([["month", null, "$2.50"], ["today", null, "$0.00"]]);
   });
 });
