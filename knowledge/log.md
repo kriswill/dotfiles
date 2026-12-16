@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-16
+
+- **Update**: [ai-usage](packages/ai-usage.md) stops tracking the `claude-enterprise` account (the Perforce Claude Enterprise seat under `~/.claude-work`), which ends in December 2026; the herdr-app `ai-usage` panel drops its row on the daemon's next pass. `~/.claude-work` itself and its statusline refresher are unchanged.
+
 ## 2026-12-13
 
 - **Update**: Helium 0.22.7.1 → 0.23.1.1 (Chromium 159.0.8154.58) on nebula, bumped in kriswill/snowglobe-factory@95cb98d6; both tarball hashes equal the release's asset digests and the built `bin/helium --version` reports the new version. The lock update also takes the fork's upstream merges since fe755ad1 (snowglobe-rebuild/updater/install tweaks, FreeTube 0.26.1, a `techo` package) and moves its `disko` and `nixpkgs-stable` inputs. Docs: docs/helium.md.
