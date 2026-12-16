@@ -144,7 +144,7 @@ const DEFAULTS: Record<Provider, { title: string; logo: string; tint: boolean; c
   hermes: { title: "Anthropic API", logo: "anthropic", tint: true, color: "#D4A27F", interval: 5 },
   codex: { title: "ChatGPT", logo: "openai", tint: true, color: "#10A37F", interval: 10 },
   antigravity: { title: "Antigravity", logo: "gemini", tint: false, color: "#4285F4", interval: 10 },
-  openrouter: { title: "OpenRouter", logo: "openrouter", tint: true, color: "#6467F2", interval: 5 },
+  openrouter: { title: "OpenRouter", logo: "openrouter", tint: false, color: "#C8FF00", interval: 5 },
 };
 
 // ── Small helpers ──────────────────────────────────────────────────────────

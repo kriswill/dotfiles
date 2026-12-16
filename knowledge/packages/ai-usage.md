@@ -30,6 +30,9 @@ sources:
   - id: simple-icons
     resource: https://simpleicons.org/
     title: Simple Icons (the mod's logos, CC0)
+  - id: openrouter-brand
+    resource: https://openrouter.ai/brand
+    title: 'OpenRouter brand assets (the Volt glyph)'
 ---
 
 One Bun script wrapped by `writeShellApplication`, the
@@ -207,7 +210,7 @@ Regression checks: `bun test pkgs/ai-usage/main.test.ts`.
 - Package: [`pkgs/ai-usage/package.nix`](../../pkgs/ai-usage/package.nix), script [`pkgs/ai-usage/main.ts`](../../pkgs/ai-usage/main.ts)
 - Overlay: [`overlays/ai-usage.nix`](../../overlays/ai-usage.nix) — exposes `pkgs.ai-usage`
 - Config: [`home/ai-usage/.config/ai-usage/config.json`](../../home/ai-usage/.config/ai-usage/config.json)
-- Mod: [`mods/ai-usage/main.js`](../../home/herdr-app/.config/herdr-app/mods/ai-usage/main.js), logos from Simple Icons[^simple-icons]
+- Mod: [`mods/ai-usage/main.js`](../../home/herdr-app/.config/herdr-app/mods/ai-usage/main.js), logos from Simple Icons[^simple-icons], OpenRouter's Volt glyph from its brand page[^openrouter-brand] ([`LICENSE-icons.md`](../../home/herdr-app/.config/herdr-app/mods/ai-usage/LICENSE-icons.md))
 
 [^usage-cost-api]: Claude Platform — Usage and Cost API (Admin API)
 [^openai-codex]: openai/codex (`backend-client` wham/usage, `login` auth.json)
@@ -217,3 +220,4 @@ Regression checks: `bun test pkgs/ai-usage/main.test.ts`.
 [^openrouter-key]: OpenRouter API: get current API key
 [^openrouter-limits]: OpenRouter API: limits, budgets and which key each endpoint needs
 [^simple-icons]: Simple Icons (the mod's logos, CC0)
+[^openrouter-brand]: OpenRouter brand assets (the Volt glyph)
