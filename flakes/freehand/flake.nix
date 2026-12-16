@@ -19,7 +19,7 @@
         { pkgs, config, ... }:
         {
           packages = {
-            # Upstream's source, unpatched.
+            # Upstream with the OpenRouter fixes and provider picker.
             freehand = pkgs.callPackage ./package.nix { };
             # With ./herdr-status.patch; its check runs in the build.
             freehand-herdr = config.packages.freehand.override { herdrStatus = true; };

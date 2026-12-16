@@ -1,0 +1,310 @@
+FreeHand 0.1.5: expose named connections at startup (-s) and between turns
+(/provider). Share the picker, confirm history transfer, and use FreeHand's
+native session conversion. Apply after openrouter-context.patch. Drop when
+upstream supports saved connections in both terminal entry points.
+
+diff --git a/src/freehand/cli.py b/src/freehand/cli.py
+index fe11664..4ebccad 100644
+--- a/src/freehand/cli.py
++++ b/src/freehand/cli.py
+@@ -662,6 +662,19 @@ def parse(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.Namespac
+     return parser.parse_args(argv)
+
+
++def pick_provider() -> str | None:
++    """Pick a named connection, not a protocol: two profiles can use the same API and model."""
++    from functools import partial
++    from freehand import connections, session, style, tui, ui
++    data = connections.materialize(session.read_settings())
++    palette = style.PALETTES[style.detect(data.get("theme"))]
++    select = partial(tui.select, style=style.pt_style(palette))
++    cid = ui.pick_connection(data, select, data["active_connection"])
++    if cid is not None and cid != data["active_connection"]:
++        connections.mutate({"operation": "activate", "id": cid})
++    return cid
++
++
+ def pick_session(cwd: Path, wanted: str | None, latest: bool) -> Path | None:
+     from freehand import session
+     if wanted:
+@@ -700,6 +713,9 @@ def run_interactive(cwd: Path, args: argparse.Namespace, overrides: dict[str, An
+             return 0
+         d = session.create(cwd, interactive=True, overrides=overrides)
+     app = ui.Interactive(d, cwd, first=getattr(args, "first", None), overrides=overrides)
++    if args.select_provider and app.agent.cfg.get("connection_id") != args.selected_connection:
++        print("The default connection changed during startup. Run `freehand -s` again.", file=sys.stderr)
++        return 2
+     if resumed:
+         bound = [k for k in ("provider", "api_base", "api_key_env") if k in overrides]
+         if bound:                                    # the transcript is in the session's provider format
+@@ -1209,6 +1225,8 @@ def main(argv: list[str] | None = None) -> int:
+                         "activity goes to stderr, the final summary to stdout. `-p -` reads TASK from standard input")
+     parser.add_argument("--json", action="store_true", help="with -p: print one JSON event per line on stdout "
+                         "(text, tool_start, tool_end, context_edit, ..., then result)")
++    parser.add_argument("-s", "--select-provider", action="store_true",
++                        help="choose a saved connection for a new interactive session and remember it as the default")
+     parser.add_argument("-c", "--continue", dest="cont", action="store_true",
+                         help="continue the most recent session in this directory (with -p: TASK is its next message)")
+     parser.add_argument("--resume", nargs="?", const="", metavar="SESSION",
+@@ -1345,6 +1363,20 @@ def main(argv: list[str] | None = None) -> int:
+     except session.SettingsError as exc:             # going on would mean the defaults, and writing over the file
+         print(exc, file=sys.stderr)
+         return 2
++    if args.select_provider:
++        if args.command or args.task is not None or args.json or args.resume is not None or args.cont or args.fork:
++            parser.error("--select-provider is for new interactive sessions only")
++        if args.provider or args.api_base or args.api_key_env:
++            parser.error("--select-provider cannot be combined with --provider, --api-base or --api-key-env")
++        if not sys.stdin.isatty():
++            parser.error("--select-provider needs a terminal")
++        try:
++            args.selected_connection = pick_provider()
++        except (ValueError, OSError) as exc:
++            print(f"Could not select a connection: {exc}", file=sys.stderr)
++            return 2
++        if args.selected_connection is None:
++            return 0
+     if args.command:
+         return int(args.func(args))
+     cwd = Path.cwd()
+diff --git a/src/freehand/connections.py b/src/freehand/connections.py
+index 2301cf4..5abcadc 100644
+--- a/src/freehand/connections.py
++++ b/src/freehand/connections.py
+@@ -6,12 +6,15 @@ import json
+ import os
+ from pathlib import Path
+ import re
++import shutil
++import tempfile
+ from typing import Any
+ import uuid
+ import urllib.error
+
+ from freehand import session
+ from freehand.runtime import auth, providers
++from freehand.runtime.agent import Agent, DEFAULT_CONFIG
+ from freehand.workbench import WorkbenchError, endpoint, require, validate_advanced
+
+
+@@ -73,6 +76,67 @@ def activate(data: dict, cid: str) -> None:
+     data["active_connection"] = cid
+
+
++def session_profile(cfg: dict, profiles: dict) -> str | None:
++    """An endpoint override or an edited profile may no longer describe this session."""
++    cid = cfg.get("connection_id") or "current"
++    profile = profiles.get(cid) if isinstance(profiles, dict) else None
++    config = profile.get("config") if isinstance(profile, dict) else None
++    if not isinstance(config, dict):
++        return None
++    if cfg.get("gateway") or config.get("gateway"):
++        return cid if cfg.get("gateway") == config.get("gateway") else None
++    return cid if identity(cfg) == identity(config) else None
++
++
++def switch_session(agent: Agent, cid: str, selected: dict) -> None:
++    """Commit only the profile the person confirmed. Keep project permissions and local session options."""
++    with agent._session_lock(), session._settings_lock():
++        data = materialize(session.read_settings())
++        require(data["connections"].get(cid) == selected, "The connection changed. Choose it again.")
++        activate(data, cid)
++        fresh = session.new_config(Path(agent.cfg["workdir"]), interactive=True, settings=data)
++        require(fresh.get("model"), "Choose a default model for this connection in Settings → Models.")
++        problem = session.credentials_problem(fresh)
++        if problem:
++            raise ValueError(problem)
++        agent.sync()
++        path = agent.h / "config.json"
++        saved = json.loads(path.read_text(encoding="utf-8"))
++        fields = (*session.CONNECTION_SETTINGS, "accounts", "model_defaults", "connection_id")
++        for key in fields:
++            saved.pop(key, None)
++        route = {k: fresh[k] for k in fields if k in fresh}
++
++        # switch_api writes the transcript and its recovery copy. Roll them back together if a later
++        # write fails. Publish the default last, so another terminal never sees a failed selection.
++        files = [path, agent.h / "transcript.json", agent.state_dir / "meta.json",
++                 agent.state_dir / "transcript.last_good.json"]
++        with tempfile.TemporaryDirectory(dir=agent.state_dir) as tmp:
++            for f in files:
++                if f.exists():
++                    shutil.copy2(f, Path(tmp) / f.name)
++            notes = list(agent.notes)
++            try:
++                agent.cfg = {**DEFAULT_CONFIG, **saved, "model": agent.cfg.get("model")}
++                agent.meta["auth"] = None
++                agent.switch_api(**route)
++                session._atomic_write_json(path, {**saved, **route})
++                session.write_settings(data)
++            except BaseException:
++                for f in files:
++                    backup = Path(tmp) / f.name
++                    if backup.exists():
++                        backup.replace(f)
++                    else:
++                        f.unlink(missing_ok=True)
++                agent.notes = notes
++                agent.start()
++                raise
++        agent.context_est = None
++        agent._ws_off = agent._no_stream_options = False
++        agent._pending_summaries.clear()
++
++
+ def switch_provider(settings: dict, name: str, extra: dict) -> tuple[dict, list[str]]:
+     data = materialize(settings)
+     config = {"provider": name, **{k: v for k, v in extra.items() if v is not None}}
+diff --git a/src/freehand/runtime/agent.py b/src/freehand/runtime/agent.py
+index 3227e1a..1a60d03 100755
+--- a/src/freehand/runtime/agent.py
++++ b/src/freehand/runtime/agent.py
+@@ -929,6 +929,9 @@ class Agent:
+         self.load_transcript_if_edited(when="between turns")
+         old = self.provider.name
+         items = _providers.convert(self.items, old, provider)
++        if items is not None and old == provider and "connection_id" in settings:
++            # Same protocol, different account: retain native messages but not the old reasoning.
++            self.provider.strip_reasoning(items)
+         if items is None:
+             raise ValueError(f"a session cannot move from {old} to {provider}; start a new one with /new")
+         before, previous = len(self.items), self.cfg.get("model")
+@@ -1584,6 +1587,10 @@ class Agent:
+             except BlockingIOError:
+                 raise SessionBusy(f"session {self.h.name} is already running in another Freehand process") from None
+             try:
++                if self.state_loaded:
++                    saved = read_json(self.h / "config.json", {})
++                    if saved.get("connection_id") != self.cfg.get("connection_id"):
++                        raise SessionBusy("The connection changed in another window. Resume this session before continuing.")
+                 yield
+             finally:
+                 fcntl.flock(f, fcntl.LOCK_UN)
+diff --git a/src/freehand/session.py b/src/freehand/session.py
+index 39f9825..51afa73 100644
+--- a/src/freehand/session.py
++++ b/src/freehand/session.py
+@@ -541,9 +541,11 @@ def model_metadata(model: str, *, cache: dict[str, Any] | None = None) -> dict[s
+     return modelmetadata.clean(metadata)
+
+
+-def new_config(cwd: Path, *, interactive: bool, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
++def new_config(cwd: Path, *, interactive: bool, overrides: dict[str, Any] | None = None,
++               settings: dict[str, Any] | None = None) -> dict[str, Any]:
+     """The config.json a session started in *cwd* now would get: the settings, the gateway's route, the overrides."""
+-    settings = load_settings()
++    if settings is None:
++        settings = load_settings()
+     gw = settings.get("gateway")
+     gw = gw if isinstance(gw, dict) and gw.get("api_base") else None
+     if (overrides or {}).get("provider"):
+diff --git a/src/freehand/ui.py b/src/freehand/ui.py
+index 03546c0..4bba793 100644
+--- a/src/freehand/ui.py
++++ b/src/freehand/ui.py
+@@ -67,6 +67,7 @@ COMMAND_GROUPS = [
+         "/quit": "leave (Ctrl-D also works)",
+     }),
+     ("Model", {
++        "/provider": "switch this conversation to another saved connection",
+         "/model": "switch the model",
+         "/effort": "reasoning effort, among those the model takes",
+         "/usage": "this session's tokens and cost (and your ChatGPT plan's page)",
+@@ -255,6 +256,22 @@ def service_text(cfg: dict[str, Any], kind: str = "") -> str:
+     return "OpenAI API"
+
+
++def pick_connection(data: dict, select: Callable, current: str | None) -> str | None:
++    """Highlight the session's actual connection, which may not be the new-session default."""
++    profiles = data["connections"]
++    ids = list(profiles)
++    rows = []
++    for cid, profile in profiles.items():
++        config = profile["config"]
++        provider = config.get("provider") or providers.RESPONSES
++        model = config.get("model") or session.DEFAULT_MODELS.get(provider) or "no default model"
++        marker = "current · " if cid == current else "default · " if cid == data["active_connection"] else ""
++        rows.append((clean(profile["name"]), marker + clean(model)))
++    pick = select("Select provider", rows, initial=ids.index(current or data["active_connection"]),
++                  subtitle="The selected connection becomes the default for new sessions.")
++    return ids[pick] if pick is not None else None
++
++
+ def plan_text(agent: Agent) -> str:
+     """How this session signs its requests: which credential, and the service when it is not the provider's own
+     (a gateway). Its words match /status's list of credentials, so the two never seem to disagree."""
+@@ -1663,12 +1680,14 @@ class Interactive:
+             warm_models(cfg, on_ready=fill_window)
+
+     def refresh_models_later(self) -> None:
++        cfg = self.agent.cfg
++
+         def work() -> None:
+             try:
+                 if session.models_stale() and auth.Store().has_login():
+-                    session.refresh_models(auth.Store().access_token(), self.agent.cfg["api_base"])
+-                    window = session.context_window(str(self.agent.cfg["model"]))
+-                    if window and window != self.agent.cfg.get("context_window"):
++                    session.refresh_models(auth.Store().access_token(), cfg["api_base"])
++                    window = session.context_window(str(cfg["model"]))
++                    if self.agent.cfg is cfg and window and window != cfg.get("context_window"):
+                         self.set_session_config("context_window", window)
+             except Exception:  # noqa: BLE001  (offline or signed out: the built-in table stays in use)
+                 pass
+@@ -2375,6 +2394,34 @@ class Interactive:
+                 found.append(f"{name} saved{used}")
+         return found
+
++    def switch_provider(self) -> None:
++        data = connections.materialize(session.read_settings())
++        profiles = data["connections"]
++        current = connections.session_profile(self.agent.cfg, profiles)
++        cid = pick_connection(data, self.select, current)
++        if cid is None:
++            return
++        target = profiles[cid]
++        name = clean(target["name"])
++        if cid == current:
++            self.say(f"Already using {name}.", "dim")
++            return
++        source = clean(profiles[current]["name"]) if current else "this connection"
++        if self.select(f"Switch from {source} to {name}?",
++                       [("Stay", "keep this connection"), ("Switch", "continue here and make it the default")],
++                       subtitle="Your next request will send this conversation, including tool results and images, "
++                                f"to {name}. Provider-specific reasoning is not transferred.", filterable=False) != 1:
++            return
++        self._wait_snapshot()
++        connections.switch_session(self.agent, cid, target)
++        self.overrides = {k: v for k, v in self.overrides.items() if k not in session.CONNECTION_SETTINGS}
++        self.model_cache.clear()
++        self.context_estimate = None
++        self.renderer.server = urlparse_host(self.agent.cfg.get("api_base"))
++        self.warm_picker()
++        self.say(f"Connection: {name} · {self.agent.cfg['model']}", "ok")
++        self.refresh()
++
+     def status(self) -> None:
+         from freehand import mcp
+         m, cfg = self.agent.meta, self.agent.cfg
+@@ -2384,6 +2431,9 @@ class Interactive:
+         window = cfg.get("context_window")
+         used = m["last_context_tokens"]
+         cached = f" ({100 * m['cached_tokens'] / m['input_tokens']:.0f}% cached)" if m["input_tokens"] else ""
++        profiles = session.load_settings().get("connections") or {}
++        cid = connections.session_profile(cfg, profiles)
++        grid.add_row("Connection", Text(clean(profiles[cid]["name"]) if cid else "Custom or unsaved"))
+         grid.add_row("Model", f"{cfg['model']} · {cfg.get('reasoning_effort')} · {cfg.get('provider') or 'openai-responses'}")
+         grid.add_row("Account", plan_text(self.agent))
+         grid.add_row("Credentials", " · ".join(self.credentials()) or Text("none: /login", style="warn"))
+@@ -2408,6 +2458,11 @@ class Interactive:
+             self.undo()
+         elif cmd == "/help":
+             self.help()
++        elif cmd == "/provider":
++            try:
++                self.switch_provider()
++            except (ValueError, SessionBusy) as exc:
++                self.say(f"Could not switch provider: {exc}", "err")
+         elif cmd == "/model":
+             if not arg:
+                 models = self.models()

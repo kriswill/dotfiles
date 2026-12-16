@@ -10,7 +10,7 @@
   python3Packages,
   fetchFromGitHub,
   # Report interactive turns to the Herdr app (OSC 7501): ./herdr-status.patch.
-  # Off, only the OpenRouter attribution patch below applies.
+  # The OpenRouter fixes and provider picker are in both builds.
   herdrStatus ? false,
 }:
 let
@@ -44,6 +44,8 @@ python3Packages.buildPythonApplication rec {
     # TEMPORARY: OpenRouter app attribution headers, upstream PR #589 (see the
     # patch's header). Always on: it changes only requests to openrouter.ai.
     ./openrouter-attribution.patch
+    ./openrouter-context.patch
+    ./select-provider.patch
   ]
   ++ lib.optional herdrStatus ./herdr-status.patch;
 
@@ -59,11 +61,14 @@ python3Packages.buildPythonApplication rec {
   doCheck = false;
   pythonImportsCheck = [ "freehand" ];
 
-  # The patch's own check: what is written to the terminal and when, with a
-  # scripted turn and no provider, model or account.
-  postInstall = lib.optionalString herdrStatus ''
-    PYTHONPATH="$out/${python3Packages.python.sitePackages}:$PYTHONPATH" \
-      ${python3Packages.python.interpreter} ${./herdr-status-test.py}
+  # Exercise the installed code without a network, account or live session.
+  postInstall = ''
+    export PYTHONPATH="$out/${python3Packages.python.sitePackages}:$PYTHONPATH"
+    ${python3Packages.python.interpreter} ${./openrouter-context-test.py}
+    ${python3Packages.python.interpreter} ${./select-provider-test.py}
+  ''
+  + lib.optionalString herdrStatus ''
+    ${python3Packages.python.interpreter} ${./herdr-status-test.py}
   '';
 
   # The wrapper runs the real script as `.freehand-wrapped`, and that is the

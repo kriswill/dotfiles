@@ -2,15 +2,15 @@
 
 [FreeHand](https://github.com/microsoft/FreeHand), Microsoft's agent harness
 (`freehand-ai` on PyPI, MIT), built from the upstream tag. The flake has the
-package, a patch that credits its OpenRouter usage to it, an optional patch
-that reports turns to the [Herdr](https://herdr.dev) desktop app, and one
-module for NixOS and nix-darwin.
+package, a connection picker, fixes for OpenRouter attribution and
+context windows, optional status reporting to the [Herdr](https://herdr.dev)
+desktop app, and one module for NixOS and nix-darwin.
 
 ## Outputs
 
 | Output | What |
 |---|---|
-| `packages.<system>.freehand` (`default`) | upstream's source with `openrouter-attribution.patch` |
+| `packages.<system>.freehand` (`default`) | upstream with the provider picker and both OpenRouter patches |
 | `packages.<system>.freehand-herdr` | the same with `herdr-status.patch`; its check runs in the build |
 | `checks.<system>.*` | both packages |
 | `nixosModules.freehand`, `darwinModules.freehand` (`default`) | `programs.freehand`, the same file for both |
@@ -32,6 +32,48 @@ programs.freehand = {
 `package.override { herdrStatus = …; }`. A replacement `package` must accept
 that override. The module sets nothing else. FreeHand keeps its state and
 sign-in in `~/.freehand` (`freehand login`).
+
+## Choose a provider at startup
+
+```sh
+freehand -s                 # or --select-provider
+freehand -s "review this"   # choose before sending the first message
+freehand                    # start with the last choice, no picker
+```
+
+Type to filter by connection name or model. The current connection starts
+highlighted. Enter starts a session and remembers the choice; Esc exits
+without changing the default or starting a conversation.
+
+Set up or rename **Personal** and **Work** with `freehand web` → **Settings
+→ Models**. Give each connection a default model. They can use the same
+provider and model; use separate credential settings for different accounts.
+The picker lists saved connections, not every service supported by `login`.
+
+The default is shared across projects under `FREEHAND_HOME`. Changing it
+doesn’t move open conversations. Use `-c` or `--resume` without `-s` to
+return to a session on its saved connection. The startup picker rejects
+headless tasks, subcommands and explicit endpoint overrides.
+
+## Switch a running conversation
+
+Between turns, enter `/provider`. The picker marks the session’s **current**
+connection and, if different, the **default** for new sessions. Choose a
+connection, then move from **Stay** to **Switch** and press Enter. Esc or
+Stay cancels. `/status` shows the connection alongside the model and API.
+
+**Your next request will include the conversation history, including tool
+results and images, on the selected connection.** To keep the two accounts’
+conversations separate, start a fresh `freehand -s` instead.
+
+`select-provider.patch` shares the picker with `-s`. A confirmed switch
+keeps the session directory, project permissions and usage counters. It
+loads the selected profile’s model and options as for a new session, uses
+FreeHand’s API converter when the protocol changes, discards nonportable
+reasoning and remembers the new default. A failed save restores the previous
+configuration and transcript. If another window had this session open,
+resume there before continuing. Both builds run `select-provider-test.py`
+against a temporary home.
 
 ## Packaging notes
 
@@ -64,6 +106,26 @@ http://openrouter.ai/api/v1 --model test/model --api-key-env DUMMY_KEY` with
 readable, and FreeHand's opener honours the proxy variables. The headers
 above should arrive; with `--api-base http://example.test/v1` they should
 not. Checked on k on 2026-12-14.
+
+## The OpenRouter context patch
+
+FreeHand 0.1.5 can read `context_length` from OpenRouter, but the terminal
+picker and `freehand models` normally keep only model names. Without a
+known limit the meter has no denominator. `openrouter-context.patch` uses
+FreeHand's existing metadata-aware fetch for `openrouter.ai`, whether
+configured as the Chat Completions endpoint or a gateway. It reuses the
+picker request and caches limits by exact model ID in `~/.freehand/models.json`.
+
+On a cold start the session already exists when the request finishes. The
+terminal fills a missing `context_window` for the current model, saves it in
+that session and redraws the meter. Resuming an older session also checks the
+cache offline. Existing limits and connection defaults are not overwritten.
+A saved picker list still skips discovery; use `freehand models` to populate
+the cache before opening such a session or a headless run.
+
+Both builds run `openrouter-context-test.py` in a temporary FreeHand home
+with a fake catalog. Drop the patch when upstream caches OpenRouter limits
+and applies them to the running session after discovery.
 
 ## The Herdr status patch
 

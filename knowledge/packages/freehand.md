@@ -1,23 +1,55 @@
 ---
 type: Nix Package
-title: Freehand
-description: 'Agent harness that leaves the decisions to the model, including what stays in its context.'
+title: FreeHand
+description: 'Microsoft’s agent harness, packaged for macOS and NixOS with a terminal connection picker, OpenRouter fixes and optional Herdr status reporting.'
 resource: flakes/freehand
 tags: [package]
-generated: { by: okflight/0.5.0, at: 2026-12-13T05:09:07+00:00 }
+generated: { by: openai/codex, at: 2026-12-16T01:03:49+00:00 }
+sources:
+  - id: connections
+    resource: https://raw.githubusercontent.com/microsoft/FreeHand/v0.1.5/docs/config.md
+    title: FreeHand 0.1.5 — Models settings
+  - id: openrouter-models
+    resource: https://openrouter.ai/docs/api/api-reference/models/get-models
+    title: OpenRouter — List all models and their properties
 ---
 
-Agent harness that leaves the decisions to the model, including what stays in its context.
+## Switch between saved connections
 
-Added per the [add-package playbook](../playbooks/add-package.md).
+`freehand -s` (`--select-provider`) opens a [filterable terminal picker](../../flakes/freehand/select-provider.patch).
+Enter switches FreeHand’s default for new sessions; Esc cancels. Plain
+`freehand` uses the last choice. To distinguish personal and work accounts
+on one provider, name the connections in `freehand web` → **Settings → Models**
+and give each its own credential settings and default model.[^connections]
+
+`/provider` uses the same picker **between turns**. `/status` shows the
+session’s actual connection, which may differ from the default. Confirming
+**Switch** changes both, without logging out or starting a new session.
+The next message sends prior context, including tool results and images,
+to the new connection. For a clean boundary use `freehand -s` instead.
+
+The patch switches by profile ID even when models match, converts history
+when the APIs differ, and drops provider-specific reasoning. It restores
+the session files if saving fails. The [offline test](../../flakes/freehand/select-provider-test.py)
+checks cancellation, conversion, resume, stale windows and rollback.
+
+## Missing context meter
+
+FreeHand 0.1.5 normally discards OpenRouter’s `context_length` when listing
+models.[^openrouter-models] Both packages [patch discovery](../../flakes/freehand/openrouter-context.patch)
+to cache it by model ID and fill a missing session limit when the picker’s
+background request completes. Explicit limits win. With a saved picker list
+or before a first headless run, `freehand models` populates the cache without
+starting a conversation. See the [offline check](../../flakes/freehand/openrouter-context-test.py).
 
 ## Build notes
 
 - Microsoft's FreeHand (`freehand-ai` on PyPI, MIT), built from the upstream
   tag with `buildPythonApplication`, in its own sub-flake
-  (`flakes/freehand`). Hosts install it with `programs.freehand.enable`
+  (`flakes/freehand`). Hosts install it with [`programs.freehand.enable`](../modules/freehand.md)
   (one module for NixOS and nix-darwin, re-exported by
-  `modules/{nixos,darwin}/freehand.nix`); nebula, k and SOC-Kris-Williams
+  `modules/{nixos,darwin}/freehand.nix`); [nebula](../hosts/nebula.md),
+  [k](../hosts/k.md) and [SOC-Kris-Williams](../hosts/SOC-Kris-Williams.md)
   do (the Macs since 2026-12-14); mini does not.
   There is no `pkgs.freehand` overlay: the module builds it from the host's
   pkgs.
@@ -56,3 +88,7 @@ Added per the [add-package playbook](../playbooks/add-package.md).
 
 - Sub-flake: [`flakes/freehand`](../../flakes/freehand/README.md) ([`package.nix`](../../flakes/freehand/package.nix), [`module.nix`](../../flakes/freehand/module.nix))
 - Version at last scaffold: `0.1.5`
+
+[^openrouter-models]: [OpenRouter — List all models and their properties](https://openrouter.ai/docs/api/api-reference/models/get-models).
+
+[^connections]: [FreeHand 0.1.5 — Models settings](https://raw.githubusercontent.com/microsoft/FreeHand/v0.1.5/docs/config.md).
