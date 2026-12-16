@@ -8,6 +8,7 @@
     # re-locking the inputs below to that tag's flake.lock (see README.md).
     # Keep `version` in nix/packages.nix in step with the tag.
     hermes-agent-src = {
+      # pin-watch: hermes-agent tags NousResearch/hermes-agent v* 1.x
       url = "github:NousResearch/hermes-agent/v1.0.0";
       flake = false;
     };

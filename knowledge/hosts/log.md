@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-15
+
+- **Update**: [k](k.md) enables the [pin-watch user agent](../modules/pin-watch.md) and tracks the published P4V checksum.
+
 ## 2026-12-05
 
 - **Update**: [mini](mini.md): Cognee's `cognee-env` (`modules/hosts/mini/cognee-secrets.yaml`) gains `FASTAPI_USERS_JWT_SECRET`, as [its README](../../flakes/cognee/README.md) advises, plus `FASTAPI_USERS_RESET_PASSWORD_TOKEN_SECRET` and `FASTAPI_USERS_VERIFICATION_TOKEN_SECRET`. Until now the server generated new secrets each time it started, so every restart signed the dashboard out, and since 1.6.12 it also ended every refresh token. Dashboard sign-ins now survive restarts. The first restart with the secrets signs everyone out once.

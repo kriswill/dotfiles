@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-15
+
+- **Update**: [pin-watch](pin-watch.md) opens the report and routes new notifications through the native viewer.
+- **Creation**: [pin-watch](pin-watch.md) schedules a shared check for all platforms on one Mac.
+
 ## 2026-12-12
 
 - **Update**: [Battle.net](battlenet.md) gains `programs.battlenet.confineWhile`, and [nebula](nebula-battlenet.md) sets it to `[ "Wow.exe" ]`: `app.slice` and `nix-daemon.service` are now held to 6-11,18-23 only while the game runs, not whenever the launcher is up. Kris keeps the launcher open for chat without playing, and that held every session and build to 12 cores. The session's scope upholds a new `battlenet-gate@` unit, which polls `battlenet.slice` for the named process and keeps `battlenet-playing@` started while it runs; that unit upholds the unchanged `battlenet-confine@`. Checked on nebula with a stand-in process named `Wow.exe` and a throwaway slice: confined within seconds of its start, released within seconds of its exit, twice, and the gate stopped with the session. Not checked with the real game. A session started before the switch stays confined until Battle.net is restarted. Details: flakes/battlenet/README.md.

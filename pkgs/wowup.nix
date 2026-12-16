@@ -30,6 +30,7 @@
 }:
 let
   pname = "wowup-cf";
+  # pin-watch: wowup release WowUp/WowUp.CF v*
   version = "2.25.4";
 
   src = fetchurl {

@@ -16,6 +16,7 @@
         # in herdr-app by the ai-usage mod. Cross-platform.
         ai-usage = pkgs.callPackage ../pkgs/ai-usage/package.nix { };
         iv = pkgs.callPackage ../pkgs/iv.nix { };
+        pin-watch = pkgs.callPackage ../pkgs/pin-watch/package.nix { };
         # freehand (./flakes/freehand) — Microsoft's FreeHand agent harness from
         # the upstream tag; freehand-herdr adds the patch that reports turns
         # to the Herdr app. Hosts install it through programs.freehand

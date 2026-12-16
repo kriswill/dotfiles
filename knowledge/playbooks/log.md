@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-15
+
+- **Update**: [Add a custom package](add-package.md) includes the upstream monitoring step.
+
 ## 2026-11-29
 
 - **Creation**: [Triage a Boot or Switch on nebula](post-boot-triage.md) runs the new

@@ -43,6 +43,7 @@
               version = "2026.3";
               dontStrip = true;
               src = pkgs.fetchurl {
+                # pin-watch: p4v sha256sums
                 url = "https://cdist2.perforce.com/perforce/r26.3/bin.macosx12u/P4V.dmg";
                 hash = "sha256-oHTNzypdtcEzT7sYGIaToTKLsUKqQOroxrB9jrfePQY=";
               };
@@ -80,6 +81,7 @@
     # Host-selective features: their modules are imported on every host but
     # ship disabled; enabling here is what mounts them into k.
     services.apple-container.enable = true;
+    services.pin-watch.enable = true;
     programs.ssh-private-hosts.enable = true;
     services.codebase-memory-mcp.enable = false;
     programs.podman-desktop.enable = true;

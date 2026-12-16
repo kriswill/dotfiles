@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-15
+
+- **Creation**: [Keep update rules beside their pins](pin-watch.md) instead of maintaining a second registry.
+
 ## 2026-12-12
 
 - **Creation**: [Report FreeHand activity from the interactive turn loop](freehand-herdr-status.md) explains why icon registration and user hooks are insufficient.

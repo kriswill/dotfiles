@@ -7,6 +7,7 @@
     # its nix/package.nix since the last tag (see README.md). The package's
     # version and model-catalog pin are read from this tree.
     pi-src = {
+      # pin-watch: pi tags earendil-works/pi v*
       url = "github:earendil-works/pi/v1.8.0";
       flake = false;
     };

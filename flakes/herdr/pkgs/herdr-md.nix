@@ -71,6 +71,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   src = fetchFromGitHub {
     owner = "ryanthedev";
     repo = "herdr-md";
+    # pin-watch: herdr-md ref ryanthedev/herdr-md heads/main
     rev = "0feca76171782c4499f76b31b600e56282af275d";
     hash = "sha256-wSop6+dFGDoD7m8TYqo+ck9qSHsM9mNBAsPZBH3SHoE=";
   };

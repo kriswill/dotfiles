@@ -8,6 +8,7 @@
 stdenvNoCC.mkDerivation {
   pname = "cua-driver-signed";
   # Ours: includes upstream PR #5690 enforcing per-app launch grants.
+  # pin-watch: cua-driver tags trycua/cua cua-driver-rs-v*
   version = "0.47.24";
   src = fetchurl {
     url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.47.24/cua-driver-rs-0.47.24-darwin-arm64.tar.gz";

@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-15
+
+- **Update**: [pin-watch](pin-watch.md) adds a searchable SwiftUI window, upstream links and `--window` on macOS.
+- **Creation**: [pin-watch](pin-watch.md) discovers inline monitoring rules and reports upstream changes without editing pins.
+
 ## 2026-12-12
 
 - **Update**: [FreeHand](freehand.md) reports interactive activity to Herdr, with an offline package check.

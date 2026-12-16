@@ -15,6 +15,7 @@
 }:
 let
   anthropic = python3Packages.anthropic.overridePythonAttrs (_: rec {
+    # pin-watch: freehand-anthropic tags anthropics/anthropic-sdk-python v* 1.x
     version = "1.13.0";
     src = fetchFromGitHub {
       owner = "anthropics";
@@ -28,6 +29,7 @@ let
 in
 python3Packages.buildPythonApplication rec {
   pname = "freehand";
+  # pin-watch: freehand tags microsoft/FreeHand v*
   version = "0.1.5";
   pyproject = true;
 

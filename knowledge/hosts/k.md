@@ -4,7 +4,7 @@ title: k
 description: 'k - my personal macbook pro M1 max, 64GB RAM.'
 resource: modules/hosts/k/default.nix
 tags: [host]
-generated: { by: claude-code/fable-5.2, at: 2026-11-14T13:40:00-08:00 }
+generated: { by: openai/codex, at: 2026-12-15T23:49:00+00:00 }
 ---
 
 k - my personal macbook pro M1 max, 64GB RAM.
@@ -40,6 +40,8 @@ are opted into below per the
   ([decision](../decisions/git-signing-key-in-sops.md),
   [setup](../playbooks/git-signing-agent-setup.md)). It signs every commit
   made on k, not only the harnesses'.
+- [pin-watch](../modules/pin-watch.md): daily user-level checks of pinned
+  packages in the live checkout, including Linux-only ones.
 - [pi](../modules/pi.md): the pi coding agent on Gemini 4 Neon through
   Vertex AI, with its settings stowed from `home/pi` and its credentials a
   service-account key from sops

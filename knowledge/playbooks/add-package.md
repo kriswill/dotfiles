@@ -3,7 +3,7 @@ type: Playbook
 title: Add a Custom Package
 description: 'Add a package under pkgs/ (or as a sub-flake), expose it via perSystem.packages and an overlay, and handle unfree licensing.'
 tags: [nix, packaging]
-generated: { by: okflight/0.4.0, at: 2026-07-03T12:00:00-07:00 }
+generated: { by: openai/codex, at: 2026-12-15T23:49:00+00:00 }
 ---
 
 ## Examples
@@ -19,6 +19,9 @@ generated: { by: okflight/0.4.0, at: 2026-07-03T12:00:00-07:00 }
    profiles); see [unfree deny-by-default](../decisions/unfree-default-deny.md).
 5. `git add` everything, then `nix build .#packages.<system>.<name>`
    (aarch64-darwin or x86_64-linux).
+
+For a locally pinned upstream, add a [pin-watch rule](../packages/pin-watch.md)
+above the literal version or revision, then run `nix run .#pin-watch -- --list`.
 
 For a package that deserves its own flake (forked source,
 standalone-buildable, future separate repo), use the

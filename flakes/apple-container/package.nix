@@ -8,6 +8,7 @@
 }:
 
 let
+  # pin-watch: apple-container release apple/container *
   version = "1.2.0";
   hash = "sha256-0UDUB2/wWT1rT3xYcicXsqvofXVFLP4KIDeSun9I8Hw=";
 in

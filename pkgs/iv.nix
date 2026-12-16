@@ -18,6 +18,7 @@
 # iv >= 0.15 needs go 1.27; nixpkgs' default buildGoModule is still 1.26
 buildGo127Module rec {
   pname = "iv";
+  # pin-watch: iv tags kenshaw/iv v*
   version = "0.17.3";
 
   src = fetchFromGitHub {

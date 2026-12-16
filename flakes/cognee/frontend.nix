@@ -8,6 +8,7 @@
 }:
 buildNpmPackage (finalAttrs: {
   pname = "cognee-frontend";
+  # pin-watch: cognee-frontend tags topoteretes/cognee v*
   version = "1.6.12";
 
   src = fetchFromGitHub {

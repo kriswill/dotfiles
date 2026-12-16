@@ -6,6 +6,7 @@
 
 stdenv.mkDerivation rec {
   pname = "kitten";
+  # pin-watch: kitten release kovidgoyal/kitty v*
   version = "0.48.2";
 
   src =

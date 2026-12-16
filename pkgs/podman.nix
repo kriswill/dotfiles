@@ -14,6 +14,7 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "podman";
+  # pin-watch: podman release containers/podman v*
   version = "6.1.1";
 
   # FOD: fetchzip strips the single `podman-6.0.0/` top-level dir, leaving

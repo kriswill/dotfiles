@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0.7" y1="0" y2="1">
+      <stop stop-color="#65e1ff"/><stop offset=".48" stop-color="#1984ff"/>
+      <stop offset="1" stop-color="#4c32c8"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#62f3cb"/><stop offset="1" stop-color="#00aa96"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#051351" flood-opacity=".34"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="188" fill="url(#sky)"/>
+    <rect x="106" y="106" width="812" height="812" rx="182" stroke="#fff" stroke-opacity=".28" stroke-width="10" fill="none"/>
+  </g>
+  <g filter="url(#shadow)" stroke-width="28" stroke-linejoin="round">
+    <path d="M261 365 480 242 700 365 480 488Z" fill="#fff" stroke="#fff"/>
+    <path d="M248 414 455 530V774L248 654Z" fill="#d4efff" stroke="#d4efff"/>
+    <path d="M712 414 505 530V774L712 654Z" fill="#9fcfff" stroke="#9fcfff"/>
+  </g>
+  <g filter="url(#shadow)">
+    <circle cx="688" cy="669" r="165" fill="url(#mint)" stroke="#e1fffb" stroke-width="14"/>
+    <path d="M688 752V584M612 661 688 584 764 661" fill="none" stroke="#fff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
