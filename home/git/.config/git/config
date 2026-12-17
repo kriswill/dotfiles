@@ -90,6 +90,15 @@
 	required = true
 	smudge = "git-lfs smudge -- %f"
 
+# Herdr's settings.json has two writers with two formats: the app (floats as
+# 1.0, f32 zoom like 0.8999999761581421, its own key order) and the jq merge
+# of declared keys (1, appended keys). Git stores one canonical form (sorted
+# keys, numbers rounded to 3 places), so a rewrite that changes no value shows
+# no diff. The working file stays as its last writer left it.
+[filter "normalize-herdr-settings"]
+	clean = "jq -S 'walk(if type == \"number\" then (. * 1000 | round) / 1000 else . end)'"
+	smudge = "cat"
+
 [filter "normalize-podman-settings"]
 	clean = "jq 'del(.\"window.bounds\", .\"titleBar.searchBar\".remindAt, .\"statusbarProviders.showProviders\".remindAt)' "
 	smudge = "cat"

@@ -1,20 +1,20 @@
 {
-  "worktrees": {
-    "directory": "~/src/wt"
-  },
-  "zoom": 1.1,
+  "appearance": "dark",
+  "font_ligatures": false,
+  "font_size": 17,
+  "minimum_contrast": 1,
   "sounds": {
     "enabled": true
   },
-  "font_size": 17,
-  "font_ligatures": false,
-  "terminal_rtl": false,
-  "terminal_line_height": 1,
-  "terminal_cell_width": 1,
-  "terminal_scroll_speed": 1,
   "telemetry": false,
-  "minimum_contrast": 1,
-  "appearance": "dark",
+  "terminal_cell_width": 1,
+  "terminal_line_height": 1,
+  "terminal_rtl": false,
+  "terminal_scroll_speed": 1,
   "theme": "kanagawa",
-  "updates": "notify"
+  "updates": "notify",
+  "worktrees": {
+    "directory": "~/src/wt"
+  },
+  "zoom": 1
 }

@@ -619,6 +619,12 @@ their config files come from the same `home/herdr-core` and `home/herdr-app`
 stow packages as nebula's, so `keys.json` binds ctrl/alt there too, not cmd.
 Only `settings.json` is per-OS (`home/herdr-app-darwin`, nebula's
 `home/herdr-app-linux`), and `home/herdr-app` stow-ignores it.
+Git stores both files in one canonical form (sorted keys, numbers rounded to
+three places) through the `normalize-herdr-settings` clean filter
+(`.gitattributes`, defined in `home/git/.config/git/config`): the app and
+the settings merge write different number formats and key orders, and a
+rewrite that changes no value now shows no diff. The working file is left as
+its last writer wrote it.
 
 ## Files
 
