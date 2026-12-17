@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-17
+
+- **Creation**: [Pin Cachix inside devenv](devenv-cachix.md) so refreshing the fork cannot restore the incompatible 1.12.1 lock.
+
 ## 2026-12-15
 
 - **Creation**: [Keep update rules beside their pins](pin-watch.md) instead of maintaining a second registry.

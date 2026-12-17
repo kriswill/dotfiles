@@ -116,7 +116,7 @@
       },
       "original": {
         "owner": "cachix",
-        "ref": "latest",
+        "ref": "v1.15.0",
         "repo": "cachix",
         "type": "github"
       }
@@ -663,16 +663,16 @@
     "hermes-agent-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796719243,
-        "narHash": "sha256-DAvIGKmC5QLYesRq8jNy/gkuBkl+O+XkZoCOc0BXlRo=",
+        "lastModified": 1797456118,
+        "narHash": "sha256-csMT4agRYng4+mhfCqMYVv3gJ0BJjN4A91GPjexxNxc=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "2e0157dd930767521e3f9ed1a7f61a7b59a0576d",
+        "rev": "bfc3c81caa2837c53baa6930c3c9a458b1c0acc0",
         "type": "github"
       },
       "original": {
         "owner": "NousResearch",
-        "ref": "v1.0.0",
+        "ref": "v1.0.6",
         "repo": "hermes-agent",
         "type": "github"
       }
@@ -1382,16 +1382,16 @@
     "pi-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796299966,
-        "narHash": "sha256-2ED0qTKjbaIRfHq5Y8Rj72gGQHsTWwtDz3/cT5MwHc0=",
+        "lastModified": 1797026322,
+        "narHash": "sha256-ip/MzyjVi29f2MoYCYYPIN3UpeUmAElD2U7D/h5A6KE=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+        "rev": "23b38e60d3506a7fefc2b31db65e680f4d7a8350",
         "type": "github"
       },
       "original": {
         "owner": "earendil-works",
-        "ref": "v1.8.0",
+        "ref": "v1.10.0",
         "repo": "pi",
         "type": "github"
       }

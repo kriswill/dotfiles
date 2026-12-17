@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-17
+
+- **Update**: [pi manual](../docs/pi.html) distinguishes the 1.10.0 package check from the earlier live installation.
+
 ## 2026-12-16
 
 - **Update**: Pinned [OKFlight 0.6.3](https://github.com/kriswill/okflight/releases/tag/v0.6.3) for the local and published viewers. Press `/` to search the whole bundle, including Markdown and embedded files. Use **Explore** and **Read** to hide the sidebars, or press `F` to maximize the cards or graph.

@@ -23,16 +23,16 @@
     "hermes-agent-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796719243,
-        "narHash": "sha256-DAvIGKmC5QLYesRq8jNy/gkuBkl+O+XkZoCOc0BXlRo=",
+        "lastModified": 1797456118,
+        "narHash": "sha256-csMT4agRYng4+mhfCqMYVv3gJ0BJjN4A91GPjexxNxc=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "2e0157dd930767521e3f9ed1a7f61a7b59a0576d",
+        "rev": "bfc3c81caa2837c53baa6930c3c9a458b1c0acc0",
         "type": "github"
       },
       "original": {
         "owner": "NousResearch",
-        "ref": "v1.0.0",
+        "ref": "v1.0.6",
         "repo": "hermes-agent",
         "type": "github"
       }

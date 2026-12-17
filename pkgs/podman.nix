@@ -15,13 +15,13 @@
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "podman";
   # pin-watch: podman release containers/podman v*
-  version = "6.1.1";
+  version = "6.2.1";
 
   # FOD: fetchzip strips the single `podman-6.0.0/` top-level dir, leaving
   # usr/ and docs/ at the source root.
   src = fetchzip {
     url = "https://github.com/containers/podman/releases/download/v${finalAttrs.version}/podman-remote-release-darwin_arm64.zip";
-    hash = "sha256-m1PSipDzO/9p3iwGQ1HM886becBR8mjxvwvMqjb/egA=";
+    hash = "sha256-VvkRCfY1n/50m0cc+3r1ZWKGUOLW6iBPp+zxY7sMfu0=";
   };
 
   # The binaries are adhoc (linker-signed) Mach-O and depend only on system

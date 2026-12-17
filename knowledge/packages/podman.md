@@ -4,7 +4,7 @@ title: Podman
 description: 'Podman — the daemonless, Docker-compatible container engine; on macOS packaged from the official prebuilt darwin_arm64 remote client (nixpkgs'' podman refuses to evaluate on darwin) with vfkit + gvproxy bundled in, primarily serving minikube''s podman driver for work Kubernetes.'
 resource: pkgs/podman.nix
 tags: [package, containers, kubernetes]
-generated: { by: okflight/0.4.0, at: 2026-07-04T00:00:00-07:00 }
+generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
 sources:
   - id: podman-io
     resource: https://podman.io
@@ -58,5 +58,5 @@ no podman stack.
 ## Source
 
 - Package: [`pkgs/podman.nix`](../../pkgs/podman.nix)
-- Version at last scaffold: `6.1.1`
+- Pinned version: `6.2.1`
 - Overlay: [`overlays/podman.nix`](../../overlays/podman.nix) — exposes/replaces `pkgs.podman`

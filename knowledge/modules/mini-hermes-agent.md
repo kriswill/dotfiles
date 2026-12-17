@@ -4,7 +4,7 @@ title: Hermes Agent (mini)
 description: 'Hermes gateway and CLI on mini share private state and a Seatbelt sandbox with checkout access, plus explicit delegation through the existing Herdr Core socket into user k''s host authority.'
 resource: modules/hosts/mini/hermes-agent.nix
 tags: [darwin-module, host-specific, ai-agent, sandbox, secrets]
-generated: { by: codex/gpt-6, at: 2026-11-13T15:07:54-08:00 }
+generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
 sources:
   - id: cua-launch-grants
     resource: https://github.com/trycua/cua/pull/5690
@@ -243,8 +243,8 @@ boot are not part of these checks.
 ## Bounded desktop driver package
 
 The local signed-driver package at
-[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.47.24**, replacing 0.21.0.
-The older version allowed `launch_app` by tool name without checking the
+[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.76.7**.
+Version 0.21.0 allowed `launch_app` by tool name without checking the
 per-application launch grant; upstream PR #5690 adds that admission check.[^cua-launch-grants]
 The official ARM64 bundle is redistributed without binary modifications,
 and the package verifies bundle identity `com.trycua.driver` and Team ID
