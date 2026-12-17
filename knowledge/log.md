@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- **Update**: Pinned [OKFlight 0.6.2](https://github.com/kriswill/okflight/releases/tag/v0.6.2) for the local and published viewers. Card navigation and filtering are faster, linked columns stop at their own edges, and native scrollbars follow the viewer theme.
+
 - **Update**: Migrated the [knowledge bundle](index.md) from OKF v0.2 to v0.3 with OKFlight 0.6.1. Only the root version marker needed migration. The [profile](okf-profile.md) still permits links to source files elsewhere in this repository.
 
 - **Update**: [ai-usage](packages/ai-usage.md) stops tracking the `claude-enterprise` account (the Perforce Claude Enterprise seat under `~/.claude-work`), which ends in December 2026; the herdr-app `ai-usage` panel drops its row on the daemon's next pass. `~/.claude-work` itself and its statusline refresher are unchanged.
