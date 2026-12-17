@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- **Update**: Migrated the [knowledge bundle](index.md) from OKF v0.2 to v0.3 with OKFlight 0.6.1. Only the root version marker needed migration. The [profile](okf-profile.md) still permits links to source files elsewhere in this repository.
+
 - **Update**: [ai-usage](packages/ai-usage.md) stops tracking the `claude-enterprise` account (the Perforce Claude Enterprise seat under `~/.claude-work`), which ends in December 2026; the herdr-app `ai-usage` panel drops its row on the daemon's next pass. `~/.claude-work` itself and its statusline refresher are unchanged.
 
 - **Update**: [ai-usage](packages/ai-usage.md) gains an `openrouter` provider and an OpenRouter card (P4 Cloud, on k and SOC-Kris-Williams) in the herdr-app panel. The daemon reads the sops key file and polls `GET /api/v1/key`: this month's spend against the member's $500 budget, and today. A per-model split needs a management key, so the card links to openrouter.ai/activity instead.

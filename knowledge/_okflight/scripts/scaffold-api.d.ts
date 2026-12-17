@@ -45,7 +45,7 @@ export interface ScaffoldContext {
    *  falling back to the current time). Feed it to `generated.at`. */
   timestamp(path: string): string;
 
-  /** `generated: { by: ctx.actor, at: ctx.timestamp(path) }` — the OKF v0.2
+  /** `generated: { by: ctx.actor, at: ctx.timestamp(path) }` — the OKF v0.3
    *  trust stamp (§5.2) for a doc derived from a workspace path. */
   generated(path: string): { by: string; at: string };
 

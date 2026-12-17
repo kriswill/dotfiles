@@ -5,7 +5,7 @@ description: Maintain the knowledge/ OKF bundle — the repo's authored knowledg
 
 # Maintaining the knowledge/ OKF bundle
 
-`knowledge/` is an [Open Knowledge Format v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md)
+`knowledge/` is an [Open Knowledge Format v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
 bundle: markdown concept docs with YAML frontmatter, cross-linked into a
 graph. It exists so rationale survives outside commit bodies and chat
 history — **keep it current as part of any change, not as an afterthought.**

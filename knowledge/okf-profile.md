@@ -1,21 +1,20 @@
 ---
 type: Reference
 title: OKF Profile
-description: 'This bundle''s conventions on top of OKF v0.2 — required fields, link style, resource semantics, entry quality bar, type registry, and tooling.'
+description: 'This bundle''s conventions on top of OKF v0.3 — required fields, link style, resource semantics, entry quality bar, type registry, and tooling.'
 tags: [okf, meta]
-generated: { by: okflight/0.4.0, at: 2026-07-04T00:00:00-07:00 }
+generated: { by: freehand/0.1.5, at: 2026-12-16T16:48:39-08:00 }
 sources:
   - id: okf-spec-md
-    resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
+    resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
     title: OKF SPEC.md
   - id: how-the-open-knowledge-format-can-improve-data-s
     resource: https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing
     title: How the Open Knowledge Format can improve data sharing
 ---
 
-This bundle follows [OKF v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md)
-with the profile choices below. Where the draft spec and Google's reference
-tooling disagree, we pick one and record it here.
+This bundle follows [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
+with the repository conventions below.
 
 ## Profile rules
 
@@ -30,10 +29,8 @@ built-in defaults reproduce exactly the rules below — this repo's
   are recommended — warnings, promoted to errors by `okf validate --strict`
   (this matches the reference tooling's stricter validator). `resource` and
   `tags` are encouraged but unchecked.
-- **Links are file-relative** (`../modules/nrs.md`), never `/`-rooted — the
-  spec recommends bundle-absolute links, but they break GitHub rendering, and
-  Google's own tooling forbids them. The validator errors on `/`-rooted links
-  (`rooted-links = "error"`).
+- **Markdown links are file-relative** (`../modules/nrs.md`) so they work
+  on GitHub. The profile rejects `/`-rooted body links (`rooted-links = "error"`).
 - **Links may escape the bundle** into the repository (`../../modules/...`) to
   point at source files. The validator checks these resolve
   (`repo-links = "check"`); links outside the repository must be full URLs.
@@ -43,7 +40,7 @@ built-in defaults reproduce exactly the rules below — this repo's
   `Dual Module` docs (cross-OS twins) point `resource:` at the darwin
   implementation; the body's Source section lists both class files, and the
   scaffolded `generated.at` is the newer of the two twins' last-commit dates.
-- **`generated`** is `{ by: <actor>, at: <ISO-8601> }` (OKF v0.2 §5.2) — `at`
+- **`generated`** is `{ by: <actor>, at: <ISO-8601> }` (OKF v0.3 §5.2) — `at`
   is "last meaningful change"; scaffolded docs use the source file's last
   commit date and `by: okflight/<version>`; hand-authored docs say
   `human:kris`, agent-written ones `<agent>/<version>`. `verified: { by, at }`
@@ -138,7 +135,8 @@ via the [dev](modules/dev.md) module:
 ```sh
 okf scaffold [--force]   # run this repo's scaffolder (knowledge/_okflight/scripts/main.ts via okflight.toml [scaffold]; idempotent; --force overwrites)
 okf index               # regenerate index.md listings
-okf validate [--strict]  # spec + profile conformance; --strict fails on warnings too
+okf validate --spec     # OKF conformance only; repository links can warn
+okf validate --strict   # repository profile; fail on warnings
 okf viz                 # render knowledge/viz.html (Svelte 5 viewer)
 okf help [command]      # full usage, per-command flags, docs pointers
 
@@ -163,5 +161,4 @@ fails every command); without it okf works with generic fallbacks (see the
 [okf-toml-unified-config](decisions/okf-toml-unified-config.md) decisions). The graph is
 published as public documentation at <https://kris.net/dotfiles/> — rebuilt
 and deployed by GitHub Pages CI (`.github/workflows/pages.yml`) on every
-push; the workflow checks out okflight at the flake.lock-pinned rev via a
-read-only deploy key, so CI always builds with the same okf this repo pins.
+push that affects the bundle. CI checks out OKFlight at the revision pinned in `flake.lock`.

@@ -29,7 +29,7 @@ Repository skills live in `.agents/skills/` (one directory per skill, with a
 canonical directory so Claude and other agents share the same instructions.
 
 `knowledge/` is the repo's authored knowledge layer — an
-[OKF v0.1](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+[OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
 bundle of architecture patterns, decision records, playbooks, and a scaffolded catalog
 of every module/package/host/nvim-plugin, cross-linked into a graph.
 Conventions: `knowledge/okf-profile.md`. Start reading at `knowledge/index.md`

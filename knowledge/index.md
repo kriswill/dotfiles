@@ -1,5 +1,5 @@
 ---
-okf_version: '0.2'
+okf_version: "0.3"
 ---
 
 # knowledge
@@ -7,8 +7,8 @@ okf_version: '0.2'
 Authored knowledge for this repository — architecture patterns, decision
 records, operational playbooks, and a catalog of every module, package, host,
 and Neovim plugin — structured as an
-[Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf)
-v0.1 bundle. Conventions and tooling are documented in the
+[Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
+v0.3 bundle. Conventions and tooling are documented in the
 [OKF Profile](okf-profile.md). This bundle is the authored-rationale layer; it
 complements [`AGENTS.md`](../AGENTS.md) (agent working instructions) and the
 derived `.codebase-memory/` code graph.
@@ -16,7 +16,7 @@ derived `.codebase-memory/` code graph.
 ## Concepts
 
 * [Task Manuals (docs/)](manuals.md) - Entry point to the docs/ manuals layer — task-focused, machine-verified operational references with dated learnings, complementing knowledge/'s durable rationale and catalog.
-* [OKF Profile](okf-profile.md) - This bundle's conventions on top of OKF v0.2 — required fields, link style, resource semantics, entry quality bar, type registry, and tooling.
+* [OKF Profile](okf-profile.md) - This bundle's conventions on top of OKF v0.3 — required fields, link style, resource semantics, entry quality bar, type registry, and tooling.
 
 ## Subdirectories
 
