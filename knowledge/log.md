@@ -18,6 +18,10 @@
 
 - **Update**: the OpenRouter card's logo is now OpenRouter's own glyph in Volt green (#C8FF00, from openrouter.ai/brand), drawn in color, and its bars use the same green; Simple Icons' older mark is gone.
 
+## 2026-12-15
+
+- **Creation**: [Project knowledge and FreeHand](../docs/project-knowledge.html) documents today’s knowledge sources and proposes read-only discovery, scoped retrieval and a way to evaluate them.
+
 ## 2026-12-13
 
 - **Update**: Helium 0.22.7.1 → 0.23.1.1 (Chromium 159.0.8154.58) on nebula, bumped in kriswill/snowglobe-factory@95cb98d6; both tarball hashes equal the release's asset digests and the built `bin/helium --version` reports the new version. The lock update also takes the fork's upstream merges since fe755ad1 (snowglobe-rebuild/updater/install tweaks, FreeTube 0.26.1, a `techo` package) and moves its `disko` and `nixpkgs-stable` inputs. Docs: docs/helium.md.

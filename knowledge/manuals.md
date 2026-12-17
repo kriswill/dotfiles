@@ -4,7 +4,7 @@ title: Task Manuals (docs/)
 description: 'Entry point to the docs/ manuals layer — task-focused, machine-verified operational references with dated learnings, complementing knowledge/''s durable rationale and catalog.'
 resource: docs
 tags: [docs, manuals, reference]
-generated: { by: okflight/0.4.0, at: 2026-07-03T12:00:00-07:00 }
+generated: { by: openai/codex, at: 2026-12-16T06:21:31+00:00 }
 sources:
   - id: agents-md-manuals-docs
     resource: ../AGENTS.md
@@ -98,6 +98,9 @@ versions live in the manuals themselves, which lead with verified state.
 
 ## Research & incident reports
 
+- [`docs/project-knowledge.html`](../docs/project-knowledge.html) — design proposal
+  for finding project knowledge across Git, OKF, notes, Cognee and external
+  tools, with FreeHand context budgets and work/personal boundaries.
 - [`docs/bootloader-issues-jun-06.md`](../docs/bootloader-issues-jun-06.md) —
   diagnosis of nebula's June-2026 unbootable-generations incident (an
   activation-script `exit 0` aborting boot-time activation + intermittent
