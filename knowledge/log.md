@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- **Update**: Pinned [OKFlight 0.6.3](https://github.com/kriswill/okflight/releases/tag/v0.6.3) for the local and published viewers. Press `/` to search the whole bundle, including Markdown and embedded files. Use **Explore** and **Read** to hide the sidebars, or press `F` to maximize the cards or graph.
+
 - **Update**: Pinned [OKFlight 0.6.2](https://github.com/kriswill/okflight/releases/tag/v0.6.2) for the local and published viewers. Card navigation and filtering are faster, linked columns stop at their own edges, and native scrollbars follow the viewer theme.
 
 - **Update**: Migrated the [knowledge bundle](index.md) from OKF v0.2 to v0.3 with OKFlight 0.6.1. Only the root version marker needed migration. The [profile](okf-profile.md) still permits links to source files elsewhere in this repository.
