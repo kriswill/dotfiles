@@ -1169,17 +1169,17 @@
     "nixpkgs-discord-phoenix": {
       "flake": false,
       "locked": {
-        "lastModified": 1797009900,
-        "narHash": "sha256-pcvTOydR2rD1XZ/lq2naXFKrsUQI9KwQnNvnetKwvDU=",
+        "lastModified": 1797446700,
+        "narHash": "sha256-kkkHO/zPEG1hWZNTrG14/hRWtE71jQVaBN4SXbM5w8E=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d121d06e335b2a3dc3f88f26687da931616754ac",
+        "rev": "a7fd80ac28d776cc74469099e218c4595cc6b0da",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d121d06e335b2a3dc3f88f26687da931616754ac",
+        "rev": "a7fd80ac28d776cc74469099e218c4595cc6b0da",
         "type": "github"
       }
     },
