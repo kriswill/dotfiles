@@ -137,6 +137,44 @@
             fingerprint = "ddfb86c06dd5fa5a8caa04f4ae73ab489c58df0eef53bad2fd8174faa783b1ec";
             reason = "Not compiled in: the bypass is in the SRP plugin (plugins/srp.c), which nixpkgs does not build.";
           }
+          # Python's css-parser (ebook-utils/css-parser, a cssutils fork that
+          # Gajim uses) shares a name with the Ruby gem premailer/css_parser.
+          # All three advisories are for the gem (checked 2026-12-18).
+          {
+            package = "css-parser";
+            id = "CVE-2026-53727";
+            bucket = "affected";
+            fingerprint = "a785e336fd8ee2dc56dc69b3a2da4b5a5a35f7e5da70641f81b417c4bc387f8c";
+            reason = "Another project: the advisory is for the Ruby gem premailer/css_parser (CssParser::Parser#read_remote_file), not Python's ebook-utils/css-parser.";
+          }
+          {
+            package = "css-parser";
+            id = "CVE-2026-152881";
+            bucket = "affected";
+            fingerprint = "24863aacd6175e2593fd3558e33b0f10adb571dc2b79f2c4df42cf0309d072b5";
+            reason = "Another project: the advisory is for the Ruby gem premailer/css_parser (RuleSet#parse_declarations!), not Python's ebook-utils/css-parser.";
+          }
+          {
+            package = "css-parser";
+            id = "CVE-2026-44312";
+            bucket = "affected";
+            fingerprint = "6525954f7e94225e9a3085d72e932e3a367867090c1586b10bec735c8c227137";
+            reason = "Another project: the advisory is for the Ruby gem premailer/css_parser (https includes), not Python's ebook-utils/css-parser.";
+          }
+          {
+            package = "black";
+            id = "CVE-2026-114134";
+            bucket = "affected";
+            fingerprint = "96037632a4c6ea327c3d934492f7a067aa5525bd421a6ba4ab8c8e9f99eabeb5";
+            reason = "Not in the package: the flaw is in Black's GitHub Action (it installs the required-version a pyproject.toml names), which the formatter here does not contain.";
+          }
+          {
+            package = "mako";
+            id = "CVE-2026-102991";
+            bucket = "affected";
+            fingerprint = "aaaf9c02f073cde8be520d567d0f2faab18fa8afc78242405e0115cd46a1709f";
+            reason = "Windows only: the traversal needs a drive-letter URI in TemplateLookup.";
+          }
           # Both advisories say "before 9.1", but release/9.0 took the fixes and
           # tagged them in n9.0.3, which ./ffmpeg-graft.nix swaps in. The rules
           # name that version, so an older ffmpeg still reports. Drop them with

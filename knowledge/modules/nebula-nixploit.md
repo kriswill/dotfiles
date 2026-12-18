@@ -67,6 +67,22 @@ in tag n9.0.3, which the graft swaps in; those two rules name
 `version = "9.0.3"`, so an older FFmpeg still reports, and they go when the
 graft does.
 
+Five Python rules were added on 2026-12-18. css-parser's three
+(CVE-2026-53727, -152881, -44312) are for the Ruby gem
+`premailer/css_parser`; the installed module is Python's
+`ebook-utils/css-parser`, which Gajim uses. black's CVE-2026-114134 is in
+its GitHub Action, which the package does not contain. mako's
+CVE-2026-102991 needs a Windows drive-letter path.
+
+The same day's pass over the 40 distinct Python findings in the `unknown`
+bucket (advisories the scanner could not tie to the installed module) found
+29 for another project of the same name or for long-fixed releases. The
+rest: pydantic, pyyaml and markdown are fixed through
+[Python Fixes](python-fixes.md); docutils 0.23 (three advisories, fixed in
+0.23.1, which nixpkgs' `staging-next` has) sits on Gajim's path but Gajim
+does not import it; pillow 13.0.0 and httpx 0.28.1 have no fixed release.
+No rules were written for that bucket: it is outside the counted findings.
+
 A `notRunning` list holds findings ignored because the server they are in
 does not run on nebula (2026-12-17): two krb5 KDC crashes, krb5's
 auth_to_local cross-realm match (needs an `/etc/krb5.conf`), and five Samba
