@@ -158,6 +158,10 @@
             RestartSec = 5;
             RestartSteps = 6;
             RestartMaxDelaySec = 300;
+            # ssh-agent exits 2 when it gets SIGTERM, so every stop (a switch,
+            # a shutdown) would otherwise log "Failed with result 'exit-code'".
+            # Restart=always still restarts it whatever the status.
+            SuccessExitStatus = 2;
 
             # The agent needs a unix socket and nothing else.
             NoNewPrivileges = true;

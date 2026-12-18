@@ -4,6 +4,8 @@
 
 - **Update**: [wowup](packages/wowup.md) builds again at 2.26.0. The AppImage no longer has a 512 px icon, which the package resized for the dock; its icons are now all true to size and are copied unchanged.
 
+- **Update**: [git-signing-agent](modules/git-signing-agent.md) on NixOS counts ssh-agent’s exit status 2 as a clean stop (`SuccessExitStatus = 2`). Every switch or shutdown that stopped the unit logged `Failed with result 'exit-code'`, because ssh-agent exits 2 on SIGTERM.
+
 - **Update**: [pi manual](../docs/pi.html) distinguishes the 1.10.0 package check from the earlier live installation.
 
 ## 2026-12-16

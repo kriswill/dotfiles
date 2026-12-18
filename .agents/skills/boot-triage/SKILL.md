@@ -76,6 +76,7 @@ triage.sh flags each of these if it comes back.
 | 2026-11-29 | `/etc/adjtime` said `LOCAL` (hwclock format, dated 2026-06-14); config and RTC were UTC | Removed the file |
 | 2026-11-29 | 23 systemd-boot entries (gens 1-23, Linux 7.0.10) plus their kernel in `/boot/loader` and `/boot/EFI/nixos` | Removed both |
 | 2026-11-29 | `x-systemd.device-timeout=5s` on the CIFS mount | `4c89c75` |
+| 2026-12-17 | `git-signing-agent.service: Failed with result 'exit-code'` whenever a switch or shutdown stopped it (ssh-agent exits 2 on SIGTERM) | `SuccessExitStatus = 2` in `modules/nixos/git-signing-agent.nix`; takes effect from the stop after the next switch |
 
 The first boot after these fixes still shows them, because the fixes came
 after that boot started. Judge them on the next one.
