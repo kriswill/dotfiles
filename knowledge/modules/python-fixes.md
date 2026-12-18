@@ -16,9 +16,10 @@ used two ways. The grafting method and its limits are in
 |---|---|---|
 | `pkgs.pythonFixes.packages` | nixpkgs' Python set with the fixes applied; a package we build takes it in place of `python3Packages` | every host: [FreeHand](../packages/freehand.md) |
 | `pkgs.pythonFixes.replacements` | the same modules as `system.replaceDependencies` pairs, swapped into prebuilt programs without a rebuild | NixOS: Gajim, virt-manager |
+| `pkgs.pythonFixes.modules` | nixpkgs' set with every fixed module as the grafted system holds it, graft-only fixes included; for picking single modules, not for building on | every host: Hermes's environment |
 | `pkgs.pythonFixes.warnings` | one line per fix nixpkgs has caught up with, naming the entry to delete | both classes, on every evaluation |
 
-## Fixes in force (2026-12-17)
+## Fixes in force (2026-12-18)
 
 | Fix | From → to | For |
 |---|---|---|
@@ -26,6 +27,10 @@ used two ways. The grafting method and its limits are in
 | httpx2, httpcore2 | 2.13.1 → 2.18.1 | CVE-2026-142230, -142020, -140868, -132651 |
 | pydantic, pydantic-core | 2.13.4 → 2.14.4, 2.46.4 → 2.50.5 | CVE-2026-133424, -133426, -133428, -133429 |
 | opentelemetry-api | 1.43.0 → 1.46.2 | CVE-2026-114603, -126360 |
+| filelock (graft only) | 4.2.4 → 4.3.3 | 31 advisories, CVE-2026-144334 to -144395 |
+| multidict (graft only) | 6.7.1 → 6.9.1 | CVE-2026-104874 |
+| pyyaml (graft only) | 6.0.4 → 6.0.5 | CVE-2026-142207 |
+| markdown (graft only) | 3.11.3 → 3.11.4 | CVE-2019-25781 |
 | truststore | same version | nixpkgs lists five test tools as its runtime dependencies |
 
 - **Why not replace the default set.** `pythonPackagesExtensions` would fix
@@ -36,15 +41,36 @@ used two ways. The grafting method and its limits are in
   set FreeHand rebuilt 38 derivations where 10 do, and the system held a
   second anyio. A package of ours that uses urllib3 at runtime gets the fix
   from the system graft on NixOS, and has none on a Mac.
-- **Reach: nixpkgs' default Python set, nothing else.** A program that
-  brings its own locked modules is not touched. Hermes does (uv2nix): on
-  2026-12-17 its environment held httpx2 and httpcore2 2.15.1, pydantic
-  2.14.1 with pydantic-core 2.50.1 and opentelemetry-api 1.45.2, all below
-  the pins here. They move with a Hermes release, not with this table.
+- **Reach: nixpkgs' default Python set.** A program that brings its own
+  locked modules is touched by neither use. Hermes does (uv2nix): its lock
+  had httpx2 and httpcore2 2.15.1 and pydantic 2.14.1 with pydantic-core
+  2.50.1 on 2026-12-17.
+- **Hermes gets them through its derivation.** `lib/hermes-python-fixes.nix`
+  (imported by both class modules) sets
+  `services.hermes-agent.newerPythonPackages`, an option of our
+  [Hermes Agent](../packages/hermes-agent.md) packaging: a nixpkgs build
+  takes a locked module's place only where it is a newer release of the
+  same major version. Offered from `modules`: httpx2, httpcore2, pydantic,
+  pydantic-core, filelock, pyyaml, markdown. Not multidict (its lock has
+  6.9.1). Not opentelemetry-api: Hermes's lock has 1.45.2, which has the fix, and
+  its OpenTelemetry SDK requires exactly that version. A text patch to
+  `uv.lock` was the other way; the lock is read during evaluation, so a
+  patched copy would mean a build at evaluation time. When a Hermes release
+  catches up, a warning names the module to take out of the offer.
+- **markdown's advisory names the wrong release.** CVE-2019-25781 says
+  "3.0 through 3.11.2", and nixpkgs' 3.11.3 reads as fixed. It is not:
+  8,000 unmatched `[` take 5.9 s on 3.11.3 (5.4 s on 3.11.2) and 0.01 s on
+  3.11.4, which has the fix (#798). Measured 2026-12-18.
+- **Graft-only is the default for anything build tools use.** filelock
+  (virtualenv, tox), multidict (aiohttp, yarl), pyyaml and markdown are all
+  left out of `packages`, so FreeHand's derivation is unchanged by them.
+  nebula's system holds no nixpkgs filelock today: that graft is idle and
+  the entry is there for Hermes.
 - **One build of each module.** A graft takes its module from `packages`
   (or, for a graft-only fix, from a set with that fix alone), so a grafted
   program and FreeHand hold the same store path. No module of nixpkgs' set
-  appears twice in the system; Hermes's own copies sit beside them.
+  appears twice in the system, and Hermes's environment is filled from the
+  same builds.
 - **A graft is not a rebuild.** Gajim and virt-manager are not retested
   against the new modules, so keep to releases their dependents accept. A
   graft also needs the fixed store name to be as long as the old one.
@@ -68,6 +94,12 @@ used two ways. The grafting method and its limits are in
   307, httpx2 1,865, pydantic 16,718, urllib3's own). httpx2 2.18.1 reads
   `SSL_CERT_FILE`, which a Nix build points at a missing file, so its tests
   run with the variable unset.
+- **Checked on nebula 2026-12-18** (dry build): no multidict 6.7.1,
+  pyyaml 6.0.4 or markdown 3.11.3 left; aiohttp makes an HTTPS request on
+  the grafted multidict in Gajim's environment; yamllint runs on pyyaml
+  6.0.5; the test suites pass (filelock 3,500, multidict 2,076, pyyaml
+  2,647, markdown 1,230); in Hermes's interpreter each replaced module
+  works and `hermes doctor` reads as before.
 - **Checked on nebula 2026-12-17** (dry build): no old copy of the six
   modules left, Gajim and virt-manager start, HTTPS requests through
   urllib3, requests and httpx2 work in Gajim's environment, Hermes is not

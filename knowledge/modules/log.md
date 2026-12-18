@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-18
+
+- **Update**: [python-fixes](python-fixes.md) gains filelock 4.3.3, multidict 6.9.1, pyyaml 6.0.5 and markdown 3.11.4 (all graft-only) and a `modules` view for picking single fixed modules; Hermes's offer grows to seven modules. markdown's advisory names 3.11.2 as the last affected release, but the fix is in 3.11.4. [nebula-nixploit](nebula-nixploit.md) ignores five Python findings that are another project (css-parser), another artifact (black's GitHub Action) or Windows-only (mako).
+
+- **Update**: [python-fixes](python-fixes.md) reaches Hermes: `lib/hermes-python-fixes.nix` hands httpx2, httpcore2, pydantic and pydantic-core 2.18.1 / 2.14.4 / 2.50.5 to Hermes's own environment on nebula and mini through `services.hermes-agent.newerPythonPackages`, in place of the older releases in its lock.
+
 ## 2026-12-17
 
 - **Creation**: [ffmpeg-fix](ffmpeg-fix.md) gives yazi, herdr-md and Hermes's ffprobe FFmpeg 9.0.3 on the Macs by overriding their `ffmpeg-headless`; the fixed build moved to `lib/ffmpeg-fix.nix`, shared with nebula's graft.

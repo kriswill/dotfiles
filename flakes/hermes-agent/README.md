@@ -99,6 +99,28 @@ services.hermes-agent = {
 };
 ```
 
+`newerPythonPackages` (ours, also on the nix-darwin module and as a package
+argument) puts a nixpkgs build in the place of a module in Hermes's lock:
+
+```nix
+services.hermes-agent.newerPythonPackages = {
+  inherit (pkgs.python3Packages) pydantic pydantic-core;   # by the lock's names
+};
+```
+
+- For a security fix the lock has not caught up with. It is not a way to
+  change Hermes's dependencies at will.
+- A build is used only where it is a newer release of the same major version
+  than `uv.lock` has. Otherwise the module stays as locked, so an entry goes
+  quiet once a Hermes release catches up. `replacedPythonModules` on the
+  package lists the names in use.
+- The lock is read as data to decide that, so nothing is built during
+  evaluation. A replacement keeps the dependencies the lock gave the module.
+- Build them for Hermes's interpreter. Modules that need each other's exact
+  version (pydantic and pydantic-core) go in together.
+- Hermes's own exact pins (`pydantic==2.14.1`) are not enforced in a Nix
+  build: PM validates only environments it builds itself.
+
 Upstream's options keep their meaning, except for these:
 
 - **`user` has no default, and `createUser` is gone.** Hermes is single-owner:

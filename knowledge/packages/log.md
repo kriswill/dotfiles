@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-18
+
+- **Update**: [Hermes Agent](hermes-agent.md) gains `newerPythonPackages` (package argument and module option): a nixpkgs build takes a locked module's place where it is a newer release of the same major version. Used for security fixes the lock has not caught up with ([Python Fixes](../modules/python-fixes.md)).
+
 ## 2026-12-17
 
 - **Update**: [FreeHand](freehand.md) is built on `pkgs.pythonFixes.packages` on this repo's hosts ([Python Fixes](../modules/python-fixes.md)): fixed httpx2, pydantic and opentelemetry-api, and 24 fewer paths in its closure. New overlay [python-fixes](python-fixes.md) carries the set.

@@ -45,6 +45,8 @@
   version ? "0.0.0",
   distance ? 0,
   extraPythonPackages ? [ ],
+  # Ours: newer nixpkgs builds of locked modules (see python.nix).
+  newerPythonPackages ? { },
   # The optional groups this variant ships; packages.nix owns the lists.
   defaultDependencyGroups ? [ ],
   # The user's additions on top of defaultDependencyGroups.
@@ -105,9 +107,11 @@ let
       # venv derivation unchanged.
       dependency-groups = lib.unique ([ "all" ] ++ groups);
       extraPythonPackages = extras;
+      inherit newerPythonPackages;
     };
 
-  hermesVenv = (mkHermesVenv packageDependencyGroups extraPythonPackages).venv;
+  hermesEnvironment = mkHermesVenv packageDependencyGroups extraPythonPackages;
+  hermesVenv = hermesEnvironment.venv;
   # The venv without extraPythonPackages: what an extra may not shadow.
   coreVenv = (mkHermesVenv packageDependencyGroups [ ]).venv;
 
@@ -377,6 +381,7 @@ stdenv.mkDerivation {
   '';
 
   passthru = {
+    inherit (hermesEnvironment) replacedPythonModules;
     inherit
       hermesTui
       hermesWeb

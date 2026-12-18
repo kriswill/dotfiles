@@ -14,10 +14,16 @@
 #                  (modules/nixos/python-fixes.nix): nix-darwin has no
 #                  system.replaceDependencies, and no Mac holds such a
 #                  program.
+#   modules        nixpkgs' default set with each fixed module as the
+#                  grafted system holds it, graft-only fixes included. For
+#                  picking single modules (Hermes, ./hermes-python-fixes.nix).
+#                  Do not build a package on it: its other members are
+#                  built against the unfixed modules.
 #
 # The reach is nixpkgs' default Python set. A program that brings its own
-# locked modules is outside it: Hermes (uv2nix, flakes/hermes-agent) keeps
-# the versions of its lock file, and moves only with a Hermes release.
+# locked modules is outside it. Hermes does (uv2nix, flakes/hermes-agent):
+# ./hermes-python-fixes.nix hands it the fixed modules through an option of
+# our derivation.
 #
 # Replacing the default set for everyone (pythonPackagesExtensions) would
 # apply the fixes too, but rebuilds every Python package that depends on a
@@ -75,7 +81,7 @@ let
       "trustme"
     ];
 
-  # Advisories are the ones nebula's scan reported on 2026-12-17.
+  # Advisories are the ones nebula's scans reported on 2026-12-17 and -18.
   fixes = [
     {
       name = "urllib3";
@@ -207,6 +213,109 @@ let
         };
     }
     {
+      # Hermes's lock has 4.2.6. Nothing in nebula's system holds nixpkgs'
+      # filelock on 2026-12-18, so the graft changes nothing there today.
+      name = "filelock";
+      pinned = "4.3.3";
+      why = "31 advisories of 2026-12 (CVE-2026-144334 to -144395: lock files followed, removed or left behind on shared paths)";
+      fixedIn.filelock = "4.3.0";
+      # virtualenv and tox sit on filelock.
+      graftOnly = true;
+      # As nixpkgs has this release (staging-next, 2026-12-18).
+      overrides.filelock =
+        prev:
+        prev.filelock.overridePythonAttrs (old: {
+          version = "4.3.3";
+          src = fetchFromGitHub {
+            owner = "tox-dev";
+            repo = "filelock";
+            tag = "4.3.3";
+            hash = "sha256-AI4N1G4CMdUnpzlvcCUCzqQmzK/TsdBl9c/Y3GHKHm4=";
+          };
+          # python-sbom in the build system would be an infinite recursion.
+          postPatch = old.postPatch or "" + ''
+            substituteInPlace pyproject.toml \
+              --replace-fail '"python-sbom[hatch]>=0.1.2",' "" \
+              --replace-fail 'build.hooks.python-sbom = {}' ""
+          '';
+          build-system = old.build-system ++ [ prev.hatch-fancy-pypi-readme ];
+          # Circular dependency with virtualenv
+          disabledTestPaths = [ "tests/test_installed_package.py" ];
+          disabledTests = old.disabledTests or [ ] ++ [
+            # Hard link from /build to /tmp: invalid cross-device link.
+            "test_read_write_lock_checks_owner_of_reused_probe"
+          ];
+        });
+    }
+    {
+      # 6.9.1 is the last 6.x; nixpkgs goes to 7.x (staging-next). Hermes's
+      # lock runs 6.9.1 under the same aiohttp 3.14.5 and yarl 1.25.1.
+      name = "multidict";
+      pinned = "6.9.1";
+      why = "CVE-2026-104874 (reference leak in items-view union and subtraction)";
+      fixedIn.multidict = "6.9.1";
+      # aiohttp and yarl sit on multidict.
+      graftOnly = true;
+      overrides.multidict =
+        prev:
+        prev.multidict.overridePythonAttrs (old: {
+          version = "6.9.1";
+          src = fetchFromGitHub {
+            owner = "aio-libs";
+            repo = "multidict";
+            tag = "v6.9.1";
+            hash = "sha256-Xe8n3Y8x5fOS+xme5pKJuiiU6y+oXosZLoEA1Rkp+Qw=";
+          };
+          # The leak tests run their scripts under coverage, which the
+          # build does not have.
+          postPatch = old.postPatch or "" + ''
+            substituteInPlace tests/test_leaks.py \
+              --replace-fail '"-m", "coverage", "run", ' ""
+          '';
+        });
+    }
+    {
+      # The advisory says "through 3.11.2", but 3.11.3 is as slow: 8,000
+      # unmatched "[" took 5.9 s on it and 5.4 s on 3.11.2 (2026-12-18).
+      # The fix is #798, released in 3.11.4.
+      name = "markdown";
+      pinned = "3.11.4";
+      why = "CVE-2019-25781 (quadratic time on many unclosed square brackets)";
+      fixedIn.markdown = "3.11.4";
+      # Documentation builds across the set sit on markdown.
+      graftOnly = true;
+      overrides.markdown =
+        prev:
+        prev.markdown.overridePythonAttrs {
+          version = "3.11.4";
+          src = fetchFromGitHub {
+            owner = "Python-Markdown";
+            repo = "markdown";
+            tag = "3.11.4";
+            hash = "sha256-c0k64/gaYo+gqN3KuI8RH6/eS4domUcz35GaCo5YjJA=";
+          };
+        };
+    }
+    {
+      name = "pyyaml";
+      pinned = "6.0.5";
+      why = "CVE-2026-142207 (CPU exhaustion building base-60 integers)";
+      fixedIn.pyyaml = "6.0.5";
+      # Build tools across the set sit on pyyaml.
+      graftOnly = true;
+      overrides.pyyaml =
+        prev:
+        prev.pyyaml.overridePythonAttrs {
+          version = "6.0.5";
+          src = fetchFromGitHub {
+            owner = "yaml";
+            repo = "pyyaml";
+            tag = "6.0.5";
+            hash = "sha256-HOc6K4EXLW+v8pStka4y8s5XcLX1YdzRzgYbfg4Z92M=";
+          };
+        };
+    }
+    {
       # Not a version: nixpkgs lists truststore's test tools (aiohttp,
       # httpx, requests, pyopenssl, trustme) as runtime dependencies, and
       # it has none. A package built on `packages` loses them from its
@@ -249,6 +358,7 @@ let
   pairsOf =
     fix:
     map (module: {
+      inherit module;
       old = stock.${module};
       new = (if graftOnly fix then apply [ fix ] else packages).${module};
     }) (builtins.attrNames fix.overrides);
@@ -260,6 +370,12 @@ let
 in
 {
   inherit packages;
+
+  modules =
+    stock
+    // lib.listToAttrs (
+      lib.concatMap (fix: map (pair: lib.nameValuePair pair.module pair.new) (pairsOf fix)) active
+    );
 
   # Names of the fixes in force, for the docs and for checks.
   active = map (fix: fix.name) active;

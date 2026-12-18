@@ -15,6 +15,10 @@
   dependency-groups ? [ "all" ],
   # nixpkgs Python packages the user adds (extraPythonPackages), built for this interpreter.
   extraPythonPackages ? [ ],
+  # Ours: locked module name -> a build of it from nixpkgs, for this
+  # interpreter. Takes the lock's place only where it is a newer release of
+  # the same major version (a security fix the lock has not caught up with).
+  newerPythonPackages ? { },
 }:
 let
   # The interpreter family comes from pm/lock.json (pythonLock.nix owns the
@@ -64,6 +68,24 @@ let
         package: lib.nameValuePair (extraName package) (mkPrebuiltOverride final package { })
       ) extraModules
     );
+  # Ours: the lock is read as data, so which modules are replaced does not
+  # depend on the package set being built (that would recurse).
+  lockedVersions = lib.listToAttrs (
+    map (locked: lib.nameValuePair locked.name (locked.version or "0"))
+      (builtins.fromTOML (builtins.readFile "${pythonSrc}/uv.lock")).package
+  );
+  newerThanLock = lib.filterAttrs (
+    name: package:
+    lockedVersions ? ${name}
+    && lib.versions.major lockedVersions.${name} == lib.versions.major package.version
+    && lib.versionOlder lockedVersions.${name} package.version
+  ) newerPythonPackages;
+  # Each keeps the dependencies the lock gave the module it replaces.
+  newerOverlay =
+    final: prev:
+    lib.mapAttrs (
+      name: package: mkPrebuiltOverride final package prev.${name}.passthru.dependencies
+    ) newerThanLock;
   venvMembers = {
     hermes-agent = dependency-groups;
   }
@@ -140,6 +162,7 @@ let
           overlay
           buildSystemOverrides
           pythonPackageOverrides
+          newerOverlay
           extraOverlay
           # ``setup.py`` permits wheel/sdist creation only from the sealed
           # Hermes derivation. This is deliberately a derivation environment
@@ -163,6 +186,10 @@ let
 in
 {
   inherit python;
+
+  # Ours: the names newerPythonPackages replaced, for a caller that wants to
+  # say when an offer is no longer needed.
+  replacedPythonModules = builtins.attrNames newerThanLock;
 
   venv = pythonSet.mkVirtualEnv "hermes-agent-env" venvMembers;
 }

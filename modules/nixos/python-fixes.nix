@@ -12,6 +12,9 @@
   flake.modules.nixos.python-fixes =
     { pkgs, ... }:
     {
+      # Hermes has its own locked modules, out of a graft's reach.
+      imports = [ ../../lib/hermes-python-fixes.nix ];
+
       # The patched rewriter while a graft is on. The check reads `prev`,
       # as in ../hosts/nebula/ffmpeg-graft.nix, so it cannot recurse.
       nixpkgs.overlays = [

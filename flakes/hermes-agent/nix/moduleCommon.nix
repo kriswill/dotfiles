@@ -439,6 +439,21 @@ let
         '';
       };
 
+      newerPythonPackages = mkOption {
+        type = types.attrsOf types.package;
+        default = { };
+        description = ''
+          Ours: builds from nixpkgs that take the place of modules in Hermes's
+          lock, by the lock's name for the module. One is used only where it
+          is a newer release of the same major version than the lock has, so
+          an entry goes quiet once a Hermes release catches up. For a
+          security fix the lock does not have yet. The names actually
+          replaced are the package's `replacedPythonModules`. Build them for
+          Hermes's interpreter, as with extraPythonPackages.
+        '';
+        example = literalExpression "{ inherit (pkgs.python3Packages) pydantic pydantic-core; }";
+      };
+
       extraPythonPackages = mkOption {
         type = types.listOf types.package;
         default = [ ];
@@ -667,10 +682,13 @@ let
   # would drop them.
   effectivePackage =
     cfg:
-    if cfg.extraPythonPackages == [ ] && cfg.extraDependencyGroups == [ ] then
+    if
+      cfg.extraPythonPackages == [ ] && cfg.extraDependencyGroups == [ ] && cfg.newerPythonPackages == { }
+    then
       cfg.package
     else
       cfg.package.override (prev: {
+        newerPythonPackages = (prev.newerPythonPackages or { }) // cfg.newerPythonPackages;
         extraPythonPackages = (prev.extraPythonPackages or [ ]) ++ cfg.extraPythonPackages;
         extraDependencyGroups = (prev.extraDependencyGroups or [ ]) ++ cfg.extraDependencyGroups;
       });

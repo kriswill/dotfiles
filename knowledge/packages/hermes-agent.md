@@ -48,6 +48,14 @@ Each changed file explains itself in a comment marked
   store. Linux reads upstream's `nix/pnpm-deps-hash` verbatim (preserving
   `x86_64-linux` drv parity with upstream CI); `aarch64-darwin` pins its own
   deterministic hash in `nix/lib.nix`.
+- **A locked module can be replaced by a newer nixpkgs build.**
+  `newerPythonPackages` (package argument and module option, ours) maps a
+  module's name in `uv.lock` to a nixpkgs build, used only where it is a
+  newer release of the same major version than the lock has. The dotfiles
+  hand Hermes seven fixed modules this way (httpx2, httpcore2, pydantic,
+  pydantic-core, filelock, pyyaml, markdown) ([Python Fixes](../modules/python-fixes.md)). Patching `uv.lock` was
+  the alternative: the lock is read during evaluation, so that needs a
+  build at evaluation time.
 - **Extras are sealed into the venv (v1.0.0+).** `extraPythonPackages` (mini's
   Cognee plugin) join the uv2nix venv as prebuilt members named
   `nixpkgs-extra-<pname>`, and the wrappers no longer append them to
