@@ -47,7 +47,8 @@
 # module that build and test tools depend on (urllib3): in `packages` it
 # would rebuild those tools for every package built on the set. A graft needs the
 # fixed store name to be as long as the old one; an entry where that fails
-# for any module is left out of `replacements` with a warning, and still
+# for any module is left out of `replacements` with a warning (the default
+# output is grafted; name others a prebuilt program holds in `alsoOutputs`), and still
 # fixed in `packages` unless it is `graftOnly`. A grafted program is not rebuilt or retested against the new
 # module, so keep to releases its dependents accept (same major version).
 #
@@ -55,7 +56,7 @@
 # get the extended lib (modules/AGENTS.md).
 { lib, pkgs }:
 let
-  inherit (pkgs) fetchFromGitHub rustPlatform;
+  inherit (pkgs) fetchFromGitHub fetchPypi rustPlatform;
   stock = pkgs.python3Packages;
   # Nix orders "2.8.0rc1" after "2.8.0"; Python (PEP 440) puts it before.
   # A pre-release of the fixed version counts as older.
@@ -274,6 +275,52 @@ let
           '';
         });
     }
+    (
+      let
+        # Each release line got its own fix: 1.85.5 and 1.86.1. 1.86.0 is
+        # affected, and it is what nixpkgs moves to next (staging-next,
+        # 2026-12-18), so the entry stays on for it and follows the line.
+        # The 1.86 half has not been built.
+        fixedFor =
+          version:
+          if version == "1.86.0" then
+            {
+              version = "1.86.1";
+              hash = "sha256-RkWOtuseElUvFP1u8tacqxgpgoByVT1B/rC6TsASjOg=";
+            }
+          else
+            {
+              version = "1.85.5";
+              hash = "sha256-mtoMY+jI++cRDzt1vRWoSlpnwQBtmfUq8zkS0YN9r/8=";
+            };
+      in
+      {
+        # opensnitch-ui holds it on nebula. Its server is the threaded
+        # grpc.server, not grpc.aio, and its generated stubs ask for 1.85.1
+        # or newer.
+        name = "grpcio";
+        pinned = "1.85.5";
+        why = "CVE-2026-149818 (critical: use after free in the asyncio server, grpc.aio)";
+        needed = olderThan "grpcio" "1.85.5" || stock.grpcio.version == "1.86.0";
+        # protobuf tooling and grpcio-tools sit on grpcio.
+        graftOnly = true;
+        # grpcio-tools holds the dev output, a list of propagated inputs.
+        # Left as it is, a path named grpcio-1.85.1-dev stays in the system.
+        alsoOutputs.grpcio = [ "dev" ];
+        overrides.grpcio =
+          prev:
+          let
+            fixed = fixedFor prev.grpcio.version;
+          in
+          prev.grpcio.overridePythonAttrs {
+            inherit (fixed) version;
+            src = fetchPypi {
+              pname = "grpcio";
+              inherit (fixed) version hash;
+            };
+          };
+      }
+    )
     {
       # The advisory says "through 3.11.2", but 3.11.3 is as slow: 8,000
       # unmatched "[" took 5.9 s on it and 5.4 s on 3.11.2 (2026-12-18).
@@ -382,10 +429,19 @@ in
 
   replacements = lib.concatMap (
     fix:
-    map (pair: {
-      oldDependency = pair.old;
-      newDependency = pair.new;
-    }) (pairsOf fix)
+    lib.concatMap (
+      pair:
+      [
+        {
+          oldDependency = pair.old;
+          newDependency = pair.new;
+        }
+      ]
+      ++ map (output: {
+        oldDependency = pair.old.${output};
+        newDependency = pair.new.${output};
+      }) (fix.alsoOutputs.${pair.module} or [ ])
+    ) (pairsOf fix)
   ) (builtins.filter graftable active);
 
   warnings =

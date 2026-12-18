@@ -31,6 +31,7 @@ used two ways. The grafting method and its limits are in
 | multidict (graft only) | 6.7.1 → 6.9.1 | CVE-2026-104874 |
 | pyyaml (graft only) | 6.0.4 → 6.0.5 | CVE-2026-142207 |
 | markdown (graft only) | 3.11.3 → 3.11.4 | CVE-2019-25781 |
+| grpcio (graft only) | 1.85.1 → 1.85.5 | CVE-2026-149818 (critical) |
 | truststore | same version | nixpkgs lists five test tools as its runtime dependencies |
 
 - **Why not replace the default set.** `pythonPackagesExtensions` would fix
@@ -66,6 +67,17 @@ used two ways. The grafting method and its limits are in
   left out of `packages`, so FreeHand's derivation is unchanged by them.
   nebula's system holds no nixpkgs filelock today: that graft is idle and
   the entry is there for Hermes.
+- **grpcio follows its release line.** The advisory fixes each line
+  separately (1.84.5, 1.85.5, 1.86.1), and 1.86.0, where nixpkgs goes next,
+  is affected. The entry's `needed` stays true for 1.86.0 and its override
+  then takes 1.86.1; a plain "older than 1.85.5" would have called 1.86.0
+  fixed. The 1.86 half is unbuilt. On nebula only opensnitch-ui holds
+  grpcio, and it starts the threaded `grpc.server`, not the `grpc.aio`
+  server the flaw is in.
+- **`alsoOutputs`.** A pair replaces the default output. grpcio's `dev`
+  output (one file listing propagated inputs, held by grpcio-tools) stayed
+  in the system as a path named `grpcio-1.85.1-dev`, so the entry names it
+  and it is grafted too.
 - **One build of each module.** A graft takes its module from `packages`
   (or, for a graft-only fix, from a set with that fix alone), so a grafted
   program and FreeHand hold the same store path. No module of nixpkgs' set
@@ -94,6 +106,10 @@ used two ways. The grafting method and its limits are in
   307, httpx2 1,865, pydantic 16,718, urllib3's own). httpx2 2.18.1 reads
   `SSL_CERT_FILE`, which a Nix build points at a missing file, so its tests
   run with the variable unset.
+- **Checked on nebula 2026-12-18** (dry build, grpcio): no path named
+  grpcio-1.85.1 left; in opensnitch-ui's environment its generated stubs
+  load (they ask for 1.85.1 or newer) and a `Ping` round trip over a unix
+  socket works on a threaded server; `opensnitch-ui --help` runs.
 - **Checked on nebula 2026-12-18** (dry build): no multidict 6.7.1,
   pyyaml 6.0.4 or markdown 3.11.3 left; aiohttp makes an HTTPS request on
   the grafted multidict in Gajim's environment; yamllint runs on pyyaml
@@ -106,8 +122,9 @@ used two ways. The grafting method and its limits are in
   rewritten. On k the Mac FreeHand builds and reaches the API through the
   system keychain.
 - **Expected noise.** `replaceDependencies` warns that the system "does not
-  depend on" the old opentelemetry-api and pydantic-core: FreeHand, their
-  only holder, is already built on the fixed set.
+  depend on" the old opentelemetry-api, pydantic and pydantic-core (FreeHand, their
+  only holder, is already built on the fixed set) and on the old filelock
+  (nothing in the system holds nixpkgs' copy).
 - **Macs.** nix-darwin has no `system.replaceDependencies`, so the darwin
   twin only prints the warnings. Only FreeHand holds these modules there.
 - **Reviewed 2026-12-17** by an outside model (GPT-6.3-Astra under
