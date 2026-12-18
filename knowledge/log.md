@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- **Update**: [wowup](packages/wowup.md) builds again at 2.26.0. The AppImage no longer has a 512 px icon, which the package resized for the dock; its icons are now all true to size and are copied unchanged.
+
 - **Update**: [pi manual](../docs/pi.html) distinguishes the 1.10.0 package check from the earlier live installation.
 
 ## 2026-12-16

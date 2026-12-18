@@ -23,9 +23,10 @@ and does not read the wrapper’s `WOWUP_WOW_PATH` as a setting.
   `StartupWMClass=WowUp-CF`, but the Electron window runs on native Wayland
   with the app id `wowupcf`, so a dock matched no entry and showed no icon.
   The package rewrites the entry to `StartupWMClass=wowupcf`.
-- **Blurry icon (2026-12-01).** The AppImage ships a 16x16 image as its
-  `hicolor/128x128` icon, so a dock asking for 64–128 px scaled it up 4–8x.
-  The package renders 64, 128 and 256 from the 512 with ImageMagick; the
-  shipped 32, 48 and 512 are true to size.
+- **Icons (2026-12-17).** 2.26.0 ships 16, 32, 48, 64, 128 and 256 px icons,
+  each true to size, and no 512, so the package copies them as they are.
+  Through 2.25 the `hicolor/128x128` icon was a 16x16 image and the package
+  rendered 64, 128 and 256 from the 512 with ImageMagick; that step failed
+  the 2.26.0 build and is gone.
 
 [^upstream]: WowUp-CF 2.26.0 release

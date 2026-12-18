@@ -16,7 +16,6 @@
   lib,
   appimageTools,
   fetchurl,
-  imagemagick,
   writeScript,
   runtimeShell,
   # Absolute path to your WoW install dir (the folder that contains `_retail_`).
@@ -69,18 +68,9 @@ appimageTools.wrapType2 {
     substituteInPlace $out/share/applications/${pname}.desktop \
       --replace-fail 'Exec=AppRun --no-sandbox %U' 'Exec=${pname} %U' \
       --replace-fail 'StartupWMClass=WowUp-CF' 'StartupWMClass=wowupcf'
+    # 2.26.0 ships every size true to scale (16 to 256), so the icons are
+    # copied as they are. Older AppImages had a 16x16 image in 128x128.
     cp -r ${appimageContents}/usr/share/icons $out/share/
-    # The AppImage's hicolor/128x128 icon is a 16x16 image, so a dock asking
-    # for 64-128 px got it scaled up 4-8x and blurry. Render 64, 128 and 256
-    # from the 512 (32, 48 and 512 are true to size).
-    chmod -R u+w $out/share/icons
-    for s in 64 128 256; do
-      mkdir -p $out/share/icons/hicolor/''${s}x''${s}/apps
-      ${imagemagick}/bin/magick \
-        ${appimageContents}/usr/share/icons/hicolor/512x512/apps/${pname}.png \
-        -resize ''${s}x''${s} \
-        $out/share/icons/hicolor/''${s}x''${s}/apps/${pname}.png
-    done
 
     # Slip the shim in front of the FHS launcher.
     mv $out/bin/${pname} $out/bin/.${pname}-wrapped
