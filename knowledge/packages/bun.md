@@ -43,8 +43,10 @@ with the version replaced (which keeps each platform's asset name, such as
   prompt and the interactive interface pass.
 - **One bun per host at run time.** Read from each host's derivation graph
   on 2026-12-05: k, mini and nebula build everything that runs on bun
-  against 1.4.5 and nothing against 1.4.4. The only other bun is 1.4.2, from
-  the hermes-agent flake's own nixpkgs pin, used by `hermes-tui` for one
+  against 1.4.5 and nothing against 1.4.4. The only other bun was 1.4.2, from
+  the hermes-agent flake's own nixpkgs pin (gone on 2026-12-17, when the
+  root made that flake follow its nixpkgs; nebula's Hermes now builds
+  against 1.4.5), used by `hermes-tui` for one
   test while it builds (mini and nebula). It is left alone: it never
   reaches a system, and changing it would break that package's parity with
   upstream's build.

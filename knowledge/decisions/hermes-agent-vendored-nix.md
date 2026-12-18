@@ -49,8 +49,10 @@ it follow our nixpkgs.
 
 - `hermes-agent-src` is upstream's source at `v0.22.5` (`flake = false`).
   `nixpkgs`, `pyproject-nix`, `uv2nix` and `pyproject-build-systems` are
-  locked to that tag's own `flake.lock` revs. None of them follow the root:
-  the root's patchelf corrupts the prebuilt node.
+  locked to that tag's own `flake.lock` revs. None of them followed the root
+  then, because the root's patchelf corrupted the prebuilt node; since
+  2026-12-17 the root makes nixpkgs follow its own
+  ([hermes-agent](../packages/hermes-agent.md)).
 - `nix/` holds the copied files under upstream's names. `hermesSrc`, a path
   value at the source root, is handed to every `callPackage` by a scope, and
   `../x` becomes `hermesSrc + "/x"`. Only files that change are copied:

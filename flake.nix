@@ -143,13 +143,15 @@
     # from a trimmed copy of upstream's nix/ (./flakes/hermes-agent); its
     # single-owner modules (services.hermes-agent) are re-exported by
     # modules/{nixos,darwin}/hermes-agent.nix and enabled on nebula and mini
-    # (on macOS inside a Seatbelt sandbox). Deliberately NO nixpkgs follows:
-    # the sub-flake pins the nixpkgs upstream's release tag was tested with
-    # (its README says when a follow could return). No cache is lost:
-    # hermes-agent.cachix.org held neither v0.22.5's nor main's package
-    # (checked 2026-10-29).
+    # (on macOS inside a Seatbelt sandbox). Follows our nixpkgs since
+    # 2026-12-17: the sub-flake's own pin (the one upstream's tag was tested
+    # with) kept an older sqlite, openssl and Python under Hermes, which the
+    # vulnerability scan kept reporting. Built standalone, the sub-flake still
+    # uses that pin. No cache is lost: hermes-agent.cachix.org held neither
+    # v0.22.5's nor main's package (checked 2026-10-29).
     hermes-agent = {
       url = "./flakes/hermes-agent";
+      inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
     };
 
@@ -186,8 +188,9 @@
     };
 
     # nixpkgs' replaceDirectDependencies, patched (./flakes/replace-dependencies):
-    # nothing uses it since nebula's brotli graft retired (2026-11-10); kept for
-    # the next graft.
+    # used by nebula's ffmpeg, git and Determinate Nix grafts
+    # (modules/hosts/nebula/*-graft.nix);
+    # kept between grafts for the next one.
     replace-dependencies = {
       url = "./flakes/replace-dependencies";
       inputs.nixpkgs.follows = "nixpkgs";

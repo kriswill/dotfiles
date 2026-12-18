@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- **Creation**: [Graft FFmpeg 9.0.3 and a Perl-free git](ffmpeg-git-grafts.md), and give nebula's Hermes the system's builds, to clear 15 of the 17 critical CVEs in the 2026-12-17 scan without recompiling their dependents.
+
 - **Creation**: [Pin Cachix inside devenv](devenv-cachix.md) so refreshing the fork cannot restore the incompatible 1.12.1 lock.
 
 ## 2026-12-15

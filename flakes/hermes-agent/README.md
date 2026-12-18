@@ -296,13 +296,25 @@ inputs.hermes-agent = {
 };
 ```
 
-There is no `inputs.nixpkgs.follows`: the inputs are locked to the tag's own
-`flake.lock`, so the package is the derivation upstream tested. Up to v0.22.5
-the follow was impossible, because patchelf 0.19.2 corrupted the prebuilt
-node from `pm/lock.json` (NixOS/patchelf#674). Since v0.23.0
-`nix/pm-packages.nix` patches patchelf itself, so a follow could come back.
-It has not been tried: it needs a Linux build to check, and a nixpkgs the
-release was not tested with.
+Since 2026-12-17 the root sets `inputs.nixpkgs.follows`, so the hosts build
+Hermes from the root's nixpkgs. Built standalone (`nix build ./flakes/hermes-agent`),
+the inputs are still locked to the tag's own `flake.lock`, which gives the
+derivation upstream tested. The follow came back because the tag's nixpkgs
+(2026-10-20 for v1.0.6) left a second glibc and Python, sqlite 3.53.3 and
+an extra openssl in every host's closure, which the vulnerability scan kept
+reporting.
+
+Up to v0.22.5 the follow was impossible: patchelf 0.19.2 corrupted the
+prebuilt node from `pm/lock.json` (NixOS/patchelf#674). Since v0.23.0
+`nix/pm-packages.nix` patches patchelf itself. Ours applies that patch only
+to patchelf 0.19.x: nixpkgs has since gone back to 0.15.2, which lacks the
+bug, and the patch does not apply to it.
+
+Checked on nebula (x86_64-linux, nixpkgs 2026-12-16): the package builds;
+`hermes --version`, the prebuilt node, npm, pnpm, ripgrep and ffmpeg run;
+all 166 native extension modules resolve their libraries; every top-level
+Python package imports; PM's tool digests match. On macOS only the
+evaluation was checked (mini's system evaluates), not a build.
 
 ## Bumping the tag
 

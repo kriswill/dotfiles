@@ -116,8 +116,9 @@ Use the upstream NixOS module in **native mode, running as k**:
   old `hermes` user's `0600` files would otherwise lock k out.
 - `hermes setup` and `hermes config set` are blocked. Every config change is
   a Nix edit plus a rebuild.
-- Hermes brings its own nixpkgs (a second evaluation and its own
-  glibc/python in the closure). Most of that is on cache.nixos.org because
+- Hermes brought its own nixpkgs until 2026-12-17, when the root made it
+  follow ours ([hermes-agent](../packages/hermes-agent.md)): a second
+  evaluation and its own glibc/python in the closure. Most of that is on cache.nixos.org because
   the rev is a channel rev. The hermes derivations themselves (uv2nix venv,
   web/TUI bundles) build locally. Updating is now a port of upstream's `nix/`
   changes into the sub-flake (see

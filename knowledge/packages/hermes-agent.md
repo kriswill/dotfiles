@@ -60,13 +60,17 @@ Each changed file explains itself in a comment marked
   Yuanbao) became plugins, so the `dingtalk` group and its alibabacloud
   build overrides are gone; Linux adds `matrix-e2ee`. The bundled
   `optional-mcps` catalog is no longer shipped.
-- **No nixpkgs follow.** The other inputs (nixpkgs, pyproject-nix, uv2nix,
-  pyproject-build-systems) are locked to the revs in the tag's own
-  `flake.lock`. Up to v0.22.5 a follow was impossible: the package
-  autopatchelfs a prebuilt node, and patchelf 0.19.2 corrupted
-  it.[^patchelf-674] Since v0.23.0 `nix/pm-packages.nix` patches patchelf
-  itself, so a follow could return, but it is untried. The root's input
-  follows only flake-parts.
+- **The root follows nixpkgs (since 2026-12-17).** The sub-flake's own
+  inputs (nixpkgs, pyproject-nix, uv2nix, pyproject-build-systems) stay
+  locked to the revs in the tag's `flake.lock`, which is what a standalone
+  build uses. The root overrides nixpkgs with its own, so the hosts no
+  longer carry the tag's glibc, Python, sqlite and openssl beside theirs
+  (117 fewer paths and 391 MiB less on nebula). Up to v0.22.5 a follow was
+  impossible: the package autopatchelfs a prebuilt node, and patchelf 0.19.2
+  corrupted it.[^patchelf-674] `nix/pm-packages.nix` patches patchelf for
+  that, and ours does so only for 0.19.x, because nixpkgs went back to
+  0.15.2, where the patch neither applies nor is needed. Built and
+  exercised on nebula; on macOS only evaluated.
 - **PM dependency receipts.** The package ships PM-pinned ffmpeg/ripgrep/pnpm
   and registers them with node/npm in an immutable tool store, bound through
   the install stamp's `runtimeDir`. Receipts contain pinned archive identities and

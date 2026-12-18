@@ -2,6 +2,16 @@
 
 ## 2026-12-17
 
+- **Creation**: [determinate-nix-graft](determinate-nix-graft.md) swaps sqlite 3.54.1 and krb5 1.22.3, built with Determinate's toolchain, into Determinate Nix; `scripts/check-grafted-nix.sh` tests the rewritten nix before a switch.
+
+- **Creation**: [ffmpeg-graft](ffmpeg-graft.md) swaps FFmpeg 9.0.3 into nebula for CVE-2026-135736 and CVE-2026-135743; [git-graft](git-graft.md) swaps in a git without Perl, which drops CGI, IO-Socket-SSL and Mozilla-CA.
+
+- **Update**: [nixploit (nebula)](nebula-nixploit.md) ignores seven busybox 1.37.0 findings as not compiled in: Nix's sandbox shell is busybox built with ash only. It also ignores cyrus-sasl's SRP bypass (plugin not built) and the two FFmpeg criticals for 9.0.3, where they are fixed.
+
+- **Update**: [nixploit (nebula)](nebula-nixploit.md) ignores eight krb5 and Samba server findings, and the build now fails if a KDC, a Kerberos configuration or a Samba server is enabled while those rules stand.
+
+- **Update**: [Hermes Agent (nebula)](nebula-hermes-agent.md) runs with the system's git and ffmpeg in place of the release's pinned git and prebuilt ffmpeg 9.0.1.
+
 - **Update**: [devenv](devenv.md) uses Cachix 1.15.0 with the host package set on both platforms.
 
 - **Update**: [Hermes Agent](hermes-agent.md) tracks 1.0.6 and [mini](mini-hermes-agent.md) uses the signed CuaDriver 0.76.7 bundle.

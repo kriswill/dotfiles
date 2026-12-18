@@ -76,16 +76,25 @@ let
   # read-only LOAD overlapping the RW one, so ld.so faults on .dynamic and
   # node segfaults on start (NixOS/patchelf#674). Fixed upstream by #672, not
   # yet released; drop this once nixpkgs ships a patchelf that contains it.
-  patchelfFixed = patchelf.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [
-      (fetchpatch {
-        name = "patchelf-fix-executable-header-load-overlap.patch";
-        url = "https://github.com/NixOS/patchelf/commit/59acc3d98b4961cfddf02090d9426ac735603218.patch";
-        includes = [ "src/*" ];
-        hash = "sha256-rQWWZlCa4IRrcPcxMD2xrTTD4nLOsWfdZLOk9UoIOIs=";
+  #
+  # Ours: only 0.19.x is patched. The tag's own nixpkgs has 0.19.2, but a
+  # consumer that makes this flake follow its nixpkgs may bring another
+  # patchelf: nixpkgs went back to 0.15.2 (seen 2026-12-17), which lacks the
+  # bug, and the patch does not apply to it.
+  patchelfFixed =
+    if lib.versions.majorMinor patchelf.version == "0.19" then
+      patchelf.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          (fetchpatch {
+            name = "patchelf-fix-executable-header-load-overlap.patch";
+            url = "https://github.com/NixOS/patchelf/commit/59acc3d98b4961cfddf02090d9426ac735603218.patch";
+            includes = [ "src/*" ];
+            hash = "sha256-rQWWZlCa4IRrcPcxMD2xrTTD4nLOsWfdZLOk9UoIOIs=";
+          })
+        ];
       })
-    ];
-  });
+    else
+      patchelf;
 
   # pnpm pins the @pnpm/exe executable and the `pnpm` launcher package, and both
   # archives wrap their tree in package/. Unpacked over one another, the

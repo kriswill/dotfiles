@@ -36,6 +36,16 @@ this file only sets options.
   k saw had a different cause, the stray `~/.hermes` below. The unit keeps
   `ProtectSystem=strict` with `ReadWritePaths` limited to `/var/lib/hermes`,
   so the gateway reads with k's access but writes only its state.
+- **Two tools come from the system, not the release.** `package` overrides
+  the package's `git` (nixpkgs' git with its Perl extras) and PM's prebuilt
+  ffmpeg 9.0.1 with
+  nebula's own git and `ffmpeg-headless`, looked up through `system.replaceDependencies.replacements`
+  so that [ffmpeg-graft](ffmpeg-graft.md) and [git-graft](git-graft.md)
+  apply to Hermes directly. A rewrite after the build would break the tool
+  digest PM records, which is why it is the headless ffmpeg: the full one
+  reaches PipeWire through SDL and gets rewritten
+  ([decision](../decisions/ffmpeg-git-grafts.md)). mini keeps the release's
+  tools.
 - **State is shared.** k's CLI/TUI and the gateway see one set of sessions,
   skills, memory and cron in `/var/lib/hermes/.hermes`. There is no
   `~/.hermes`. The CLI creates sessions through the gateway, which refuses a

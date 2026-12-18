@@ -21,14 +21,64 @@
 # (ANTHROPIC_API_KEY=sk-ant-...). Activation (root) merges it into
 # $HERMES_HOME/.env, so the secret itself stays root-only. sops-nix validates
 # declared keys at build time, so the key must exist before a rebuild.
+#
+# The package runs with the system's git and ffmpeg in place of the two it
+# would bring. Its own git is nixpkgs' git with the Perl extras that
+# ./git-graft.nix swaps out. Its ffmpeg is PM's prebuilt 9.0.1 binary, open
+# to CVE-2026-135736 and CVE-2026-135743, and upstream's main pins the same
+# build. Both go through `graft`, so while ./ffmpeg-graft.nix and
+# ./git-graft.nix are on, Hermes gets the fixed builds directly.
+#
+# The rest of the package is built from our nixpkgs: the root flake makes the
+# sub-flake follow it (2026-12-17). The sub-flake's own pin (2026-10-20 for
+# v1.0.6) had left curl 8.22.0, brotli 1.2.0 (CVE-2026-111497, exploited),
+# sqlite 3.53.3 and a second glibc and Python under Hermes.
+#
+# The package must come out of the system's rewrite untouched: PM records a
+# digest of each tool's tree at build time, and a rewritten copy would no
+# longer match it. That is why the ffmpeg is `ffmpeg-headless`. The fixed
+# `ffmpeg` reaches PipeWire through SDL, PipeWire links the swapped
+# ffmpeg-headless, so the fixed `ffmpeg` is itself rewritten, and Hermes with
+# it (seen 2026-12-17: tools/ffmpeg pointed at a copy PM's digest didn't
+# match). The headless build references nothing a graft replaces, and a
+# gateway has no use for ffplay. To check after changing a graft, compare
+# `config.services.hermes-agent.package` with the hermes-agent path in the
+# built system's closure: they must be the same.
+#
+# PM's receipt still names the lock's ffmpeg pin, which is what makes PM
+# accept the tool as installed; the digest it records is of the build
+# actually shipped.
+{ inputs, ... }:
 {
   configurations.nixos.nebula.module =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      # A package as the system will hold it: its replacement while a graft
+      # swaps it, otherwise itself.
+      graft =
+        drv:
+        (lib.findFirst (r: r.oldDependency == drv) {
+          newDependency = drv;
+        } config.system.replaceDependencies.replacements).newDependency;
+    in
     {
       sops.secrets.hermes-env = { };
 
       services.hermes-agent = {
         enable = true;
+        package =
+          inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.hermes-agent.override
+            (prev: {
+              git = graft pkgs.git;
+              pmPackages = prev.pmPackages // {
+                ffmpeg = graft pkgs.ffmpeg-headless;
+              };
+            });
         user = "k";
         addToSystemPackages = true;
         # herdr's Hermes integration: reports the session id to the herdr pane
