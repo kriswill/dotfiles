@@ -31,6 +31,11 @@ with the version replaced (which keeps each platform's asset name, such as
   `nix store prefetch-file` against the official release
   assets,[^bun-release] and the darwin build ran (`bun --version`, a script,
   an ad-hoc signature).
+- **x86_64-linux is the baseline zip.** The 1.5.0 pin first carried the
+  hash of `bun-linux-x64.zip`, and nebula's `nrs` failed on a hash mismatch
+  (2026-12-18): nixpkgs fetches `bun-linux-x64-baseline.zip`. Evaluating a
+  host never downloads the zip, so only a build on that platform, or a
+  prefetch of the URL the derivation names, checks its hash.
 - **What it reaches.** Everything the hosts build from their own `pkgs`: the
   `bun` on PATH ([user-packages](../modules/user-packages.md) on the Macs,
   `modules/nixos/node-runtime.nix` on nebula), [ai-usage](ai-usage.md),

@@ -29,7 +29,8 @@ let
   hashes = {
     aarch64-darwin = "sha256-8ZTCyXwYzzseVbW+hrzG8x2PthThltomaYbfRAJ+bmc=";
     aarch64-linux = "sha256-JPAjC8twdHz0iSAZeiK6TgV9Z2NjgaOnZLanf3Bi8Vk=";
-    x86_64-linux = "sha256-qIJw1DASw90L9B8Zd691OFHDg7F5yImuHbqCLENTO44=";
+    # bun-linux-x64-baseline.zip, the asset nixpkgs fetches, not bun-linux-x64.zip.
+    x86_64-linux = "sha256-leV+7L4V1FcLA1O60Onu4zZWyKTlM67oZ3ga2+LacB0=";
   };
   inherit (prev.stdenv.hostPlatform) system;
 in
