@@ -7,6 +7,9 @@
       # globally; the supporting LSP/formatter/linter/tool binaries go on PATH below.
       programs.neovim = {
         enable = true;
+        # Sized from the tty: Herdr windows answer nvim's in-band resize
+        # request with their own pane sizes (lib/neovim-tui-size.nix).
+        package = import ../../lib/neovim-tui-size.nix { inherit pkgs; } { };
         viAlias = true;
         vimAlias = true;
       };

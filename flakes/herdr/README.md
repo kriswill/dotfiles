@@ -476,6 +476,27 @@ Herdr from real Ghostty, where the detailed graph works. snacks.nvim keeps
 `LG_CONFIG_FILE` and appends its theme, so nvim's lazygit gets the overlay
 too.
 
+## Programs that ask for in-band resize reports
+
+Every Herdr window that shows a terminal answers DEC mode 2048 (in-band
+resize) itself, with the size of its own pane. A terminal open in three
+windows sends three reports when a program turns the mode on, and the
+program keeps the last (checked 2026-12-18, core 0.1.23, app 0.1.21). Other
+size queries (`CSI 18 t`, the mode's own DECRQM) get one answer, and a
+terminal no window shows sends no report at all.
+
+nvim 0.11 and later is one such program: it drew at a Mac's 53x90 in a
+56x145 pane on nebula. The dotfiles build nvim with a switch that keeps the
+mode off (`lib/neovim-tui-size.nix` in the root flake). To check a
+terminal, turn the mode on and count the answers:
+
+```sh
+bash -c 'stty raw -echo; printf "\e[?2048h"; while IFS= read -rsn1 -t 1 c; do printf %s "$c"; done | cat -v; printf "\e[?2048l"; stty sane; echo'
+```
+
+One `^[[48;<rows>;<cols>;…t` with the size `stty size` prints is correct. That
+terminal printed `^[[48;56;145;1232;1450t^[[48;56;61;1008;549t^[[48;53;90;2385;1800t`.
+
 ## Config files and stow
 
 Each file option defaults to `null`, and then the module leaves the file

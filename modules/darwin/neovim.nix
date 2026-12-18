@@ -20,7 +20,9 @@
 
       environment.systemPackages =
         let
-          neovim = pkgs.neovim.override {
+          # Sized from the tty: Herdr windows answer nvim's in-band resize
+          # request with their own pane sizes (lib/neovim-tui-size.nix).
+          neovim = import ../../lib/neovim-tui-size.nix { inherit pkgs; } {
             viAlias = true;
             vimAlias = true;
             withPython3 = false;

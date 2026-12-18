@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- **Update**: [neovim](neovim.md) is built with a switch that keeps in-band resize reports (mode 2048) off, on every host: each Herdr window showing a terminal answers that mode with its own pane's size, and nvim drew at another machine's size.
+
 - **Update**: [python-fixes](python-fixes.md) grafts grpcio 1.85.5 for the critical CVE-2026-149818, with its `dev` output (`alsoOutputs`); the entry stays on for 1.86.0, which is affected too, and takes 1.86.1 there.
 
 - **Update**: [python-fixes](python-fixes.md) gains filelock 4.3.3, multidict 6.9.1, pyyaml 6.0.5 and markdown 3.11.4 (all graft-only) and a `modules` view for picking single fixed modules; Hermes's offer grows to seven modules. markdown's advisory names 3.11.2 as the last affected release, but the fix is in 3.11.4. [nebula-nixploit](nebula-nixploit.md) ignores five Python findings that are another project (css-parser), another artifact (black's GitHub Action) or Windows-only (mako).

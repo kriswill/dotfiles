@@ -1,0 +1,14 @@
+--- a/src/nvim/tui/tui.c
++++ b/src/nvim/tui/tui.c
+@@ -267,6 +267,11 @@
+       }
+       break;
+     case kTermModeResizeEvents:
++      // Herdr: every window showing a terminal answers this mode with its own
++      // pane's size. Without it the size comes from SIGWINCH and the tty.
++      if (os_env_exists("NVIM_TUI_NO_RESIZE_EVENTS", true)) {
++        break;
++      }
+       if (!is_set) {
+         tui_set_term_mode(tui, mode, true);
+         tui->modes.resize_events = true;
