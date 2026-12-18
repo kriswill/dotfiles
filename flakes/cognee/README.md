@@ -10,7 +10,7 @@ FastEmbed embeddings do not need Transformers.
 `uv.lock` pins the wheel and source hashes. Dependencies install during the
 Nix build. Local model weights download into the service's cache on first use.
 The optional `cognee-frontend` package builds the Next.js dashboard from the
-upstream 1.6.15 tag and its npm lockfile. Its standalone bundle includes the
+upstream 1.6.17 tag and its npm lockfile. Its standalone bundle includes the
 static assets and Nix-packaged Geist fonts.
 The `lib.mkHermesPlugin` output builds the pinned native Cognee memory
 plugin against Hermes' Python package set for use in

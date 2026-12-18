@@ -50,7 +50,7 @@
         extraDependencyGroups = [ ];
         inherit pmPackages;
         inherit (src) rev lastModified;
-        version = "1.0.6";
+        version = "1.0.7";
       };
 
       # All platform-portable optional integrations pre-built. These are the

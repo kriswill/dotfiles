@@ -9,7 +9,7 @@
     # Keep `version` in nix/packages.nix in step with the tag.
     hermes-agent-src = {
       # pin-watch: hermes-agent tags NousResearch/hermes-agent v* 1.x
-      url = "github:NousResearch/hermes-agent/v1.0.6";
+      url = "github:NousResearch/hermes-agent/v1.0.7";
       flake = false;
     };
 

@@ -243,7 +243,7 @@ boot are not part of these checks.
 ## Bounded desktop driver package
 
 The local signed-driver package at
-[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.76.7**.
+[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.76.8**.
 Version 0.21.0 allowed `launch_app` by tool name without checking the
 per-application launch grant; upstream PR #5690 adds that admission check.[^cua-launch-grants]
 The official ARM64 bundle is redistributed without binary modifications,

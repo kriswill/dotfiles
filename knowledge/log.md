@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-18
+
+- **Update**: every pin [pin-watch](packages/pin-watch.md) reported outdated is bumped. [Hermes Agent](packages/hermes-agent.md) 1.0.6 → 1.0.7: upstream's `nix/` changed only its pnpm hash and its `flake.lock` not at all, so our inputs stay; the macOS `pnpmDeps` hash is recomputed, and `writable-skill-copies.patch` is re-cut because 1.0.7's `_replace_skill_dir` now keeps local reference files (our `_copy_dir` takes its `dirs_exist_ok`). Its tool lock moves only Node (26.12.1 → 26.15.1); ffmpeg is still the 9.0.1 that nebula grafts. [mini](modules/mini-hermes-agent.md)'s signed CuaDriver 0.76.7 → 0.76.8. [Cognee](packages/cognee.md)'s dashboard 1.6.15 → 1.6.17 (three upstream files, no lockfile change; all 138 feature tests pass) and its Hermes plugin's source to cognee-integrations 03503b6, with no change under `integrations/hermes-agent`.
+
 ## 2026-12-17
 
 - **Update**: [wowup](packages/wowup.md) builds again at 2.26.0. The AppImage no longer has a 512 px icon, which the package resized for the dock; its icons are now all true to size and are copied unchanged.
