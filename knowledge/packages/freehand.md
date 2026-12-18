@@ -4,7 +4,7 @@ title: FreeHand
 description: 'Microsoft’s agent harness, packaged for macOS and NixOS with a terminal connection picker, OpenRouter fixes and optional Herdr status reporting.'
 resource: flakes/freehand
 tags: [package]
-generated: { by: openai/codex, at: 2026-12-16T01:03:49+00:00 }
+generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
 sources:
   - id: connections
     resource: https://raw.githubusercontent.com/microsoft/FreeHand/v0.1.5/docs/config.md
@@ -54,7 +54,7 @@ starting a conversation. See the [offline check](../../flakes/freehand/openroute
   There is no `pkgs.freehand` overlay: the module builds it from the host's
   pkgs.
 - FreeHand requires `anthropic>=1.13,<2` and nixpkgs ships 2.x, so the
-  package builds its own `anthropic` 1.13.0 (nixpkgs' derivation with the
+  package builds its own `anthropic` 1.17.0 (nixpkgs' derivation with the
   version and source swapped, tests off). It is in this package's closure
   only. Drop it once upstream accepts 2.x. `rich` and `prompt_toolkit` come
   from nixpkgs.

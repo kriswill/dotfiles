@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-17
+
+- **Update**: [pi manual](../docs/pi.html) distinguishes the 1.10.0 package check from the earlier live installation.
+
 ## 2026-12-16
 
 - **Update**: Pinned [OKFlight 0.6.3](https://github.com/kriswill/okflight/releases/tag/v0.6.3) for the local and published viewers. Press `/` to search the whole bundle, including Markdown and embedded files. Use **Explore** and **Read** to hide the sidebars, or press `F` to maximize the cards or graph.
@@ -13,6 +17,10 @@
 - **Update**: [ai-usage](packages/ai-usage.md) gains an `openrouter` provider and an OpenRouter card (P4 Cloud, on k and SOC-Kris-Williams) in the herdr-app panel. The daemon reads the sops key file and polls `GET /api/v1/key`: this month's spend against the member's $500 budget, and today. A per-model split needs a management key, so the card links to openrouter.ai/activity instead.
 
 - **Update**: the OpenRouter card's logo is now OpenRouter's own glyph in Volt green (#C8FF00, from openrouter.ai/brand), drawn in color, and its bars use the same green; Simple Icons' older mark is gone.
+
+## 2026-12-15
+
+- **Creation**: [Project knowledge and FreeHand](../docs/project-knowledge.html) documents today’s knowledge sources and proposes read-only discovery, scoped retrieval and a way to evaluate them.
 
 ## 2026-12-13
 

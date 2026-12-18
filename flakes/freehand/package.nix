@@ -3,7 +3,7 @@
 #
 # FreeHand requires anthropic>=1.13,<2 (SDK 2.x changes API-key
 # authentication, upstream's pyproject says), and nixpkgs ships 2.x. So this
-# package carries its own anthropic 1.13.0, inside its closure only: nothing
+# package carries its own anthropic 1.17.0, inside its closure only: nothing
 # else on the host sees it. Drop the pin once upstream accepts 2.x.
 {
   lib,
@@ -16,12 +16,12 @@
 let
   anthropic = python3Packages.anthropic.overridePythonAttrs (_: rec {
     # pin-watch: freehand-anthropic tags anthropics/anthropic-sdk-python v* 1.x
-    version = "1.13.0";
+    version = "1.17.0";
     src = fetchFromGitHub {
       owner = "anthropics";
       repo = "anthropic-sdk-python";
       tag = "v${version}";
-      hash = "sha256-slAzRfL6v31R59mCo3ta4Gixws0aIyykE0LJgQ96vws=";
+      hash = "sha256-A4MOxZKCsc9LFiVDH1pL6ejDchOopJ4jHQiZQAwfbVU=";
     };
     # The SDK's suite needs a mock API server; nixpkgs tests its own version.
     doCheck = false;

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-17
+
+- **Update**: [k](k.md) tracks the latest P4V 2026.3 installer checksum from Perforce.
+
 ## 2026-12-15
 
 - **Update**: [k](k.md) enables the [pin-watch user agent](../modules/pin-watch.md) and tracks the published P4V checksum.

@@ -4,7 +4,7 @@ title: Hermes Agent
 description: 'Hermes Agent (Nous Research''s self-hosted AI agent: CLI/TUI plus a messaging/cron gateway) — re-exports the hermes-agent sub-flake''s single-owner modules (services.hermes-agent: a trimmed copy of upstream''s NixOS module, and our nix-darwin twin that runs it under launchd inside a Seatbelt sandbox) into both classes, inert until a host enables it.'
 resource: modules/darwin/hermes-agent.nix
 tags: [darwin-module, nixos-module, ai-agent, sandbox]
-generated: { by: claude-code/opus-5-5, at: 2026-10-30T03:00:00+00:00 }
+generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
 sources:
   - id: hermes-nix-setup
     resource: https://hermes-agent.nousresearch.com/docs/getting-started/nix-setup
@@ -17,7 +17,7 @@ sources:
 One-line re-exports of `inputs.hermes-agent.nixosModules.default` and
 `darwinModules.default`, the same shape as [battlenet](battlenet.md). The module lives in the
 [hermes-agent sub-flake](../packages/hermes-agent.md), copied from
-upstream's module (now at v1.0.0) and trimmed
+upstream's module (now at v1.0.6) and trimmed
 ([decision](../decisions/hermes-agent-vendored-nix.md)). It defaults
 `services.hermes-agent.package` to the sub-flake's own package (every
 portable optional integration: messaging, voice, anthropic, …), so there is

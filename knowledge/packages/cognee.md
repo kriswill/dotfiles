@@ -4,14 +4,14 @@ title: Cognee
 description: 'Cognee is a graph-backed agent memory service packaged here as a locked Apple Silicon Python runtime and a Next.js dashboard.'
 resource: flakes/cognee
 tags: [sub-flake, agent-memory, darwin]
-generated: { by: codex/gpt-6, at: 2026-11-26T12:00:00-08:00 }
+generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
 sources:
   - id: dependencies
     resource: https://github.com/topoteretes/cognee/blob/v1.6.12/pyproject.toml
     title: Cognee 1.6.12 dependency metadata
   - id: dashboard
-    resource: https://github.com/topoteretes/cognee/tree/v1.6.12/cognee-frontend
-    title: Cognee 1.6.12 frontend source
+    resource: https://github.com/topoteretes/cognee/tree/v1.6.15/cognee-frontend
+    title: Cognee 1.6.15 frontend source
 ---
 
 The [Cognee module](../modules/cognee.md) consumes the runtime directly.
@@ -22,7 +22,7 @@ The package uses uv2nix and a dedicated lockfile, following the
 The 1.6.12 Python backend runs a release of the `kriswill/cognee` fork,
 pinned by its tag in the [sub-flake](../../flakes/cognee/README.md#updating)
 (`v1.6.12+custom.1`; `uv.lock` records the commit) without moving the
-dashboard (upstream 1.6.12, pinned in `frontend.nix`), Hermes plugin, or other Python dependencies. The fork's default
+dashboard (upstream 1.6.15, pinned in `frontend.nix`), Hermes plugin, or other Python dependencies. The fork's default
 branch, `custom`, is upstream's release plus its own commits, and its
 `FORK.md` lists each release's changes
 ([decision](../decisions/cognee-fork-releases.md)). Among them:

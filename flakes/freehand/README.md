@@ -78,7 +78,7 @@ against a temporary home.
 ## Packaging notes
 
 - FreeHand requires `anthropic>=1.13,<2` and nixpkgs ships 2.x, so
-  `package.nix` builds its own `anthropic` 1.13.0: nixpkgs' derivation with
+  `package.nix` builds its own `anthropic` 1.17.0: nixpkgs' derivation with
   the version and source swapped and the tests off. It is in this package's
   closure only. Drop it once upstream accepts 2.x.
 - `postFixup` moves the real script to `libexec/freehand/freehand`, so the

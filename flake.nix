@@ -237,6 +237,17 @@
     devenv = {
       url = "github:kriswill/devenv/custom";
       inputs.nixpkgs.follows = "nixpkgs";
+      # The fork locks Cachix 1.12.1, which fails with crypton >= 1.1
+      # (memory → ram, cachix/cachix#746). A lock-only bump gets reset by
+      # a full flake update. Drop this once the fork locks Cachix >= 1.13.
+      inputs.cachix = {
+        url = "github:cachix/cachix/v1.15.0";
+        # Keep the fork's follows; otherwise Cachix pulls in a second devenv.
+        inputs.devenv.follows = "devenv";
+        inputs.flake-compat.follows = "devenv/flake-compat";
+        inputs.git-hooks.follows = "devenv/git-hooks";
+        inputs.nixpkgs.follows = "devenv/nixpkgs";
+      };
     };
     # discord-phoenix — Discord's native client, from the open nixpkgs PR
     # (NixOS/nixpkgs#600743) pinned at its head commit. Only the package files

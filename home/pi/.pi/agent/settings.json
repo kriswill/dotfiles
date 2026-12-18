@@ -3,13 +3,15 @@
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "medium",
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.10.0",
   "packages": [
-    "npm:pi-open-tui"
+    "npm:pi-open-tui",
+    "npm:@kriswill/pi-hand"
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.10",
-    "{\"source\":\"..\",\"scope\":\"project\"}": "0.1.2"
+    "{\"source\":\"..\",\"scope\":\"project\"}": "0.1.2",
+    "{\"source\":\"npm:@kriswill/pi-hand\",\"scope\":\"user\"}": "0.1.1"
   },
   "modelThinkingLevels": {
     "aidc/qwen4-35b-openuncensored": "low",

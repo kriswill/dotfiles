@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-17
+
+- **Update**: [devenv](devenv.md) uses Cachix 1.15.0 with the host package set on both platforms.
+
+- **Update**: [Hermes Agent](hermes-agent.md) tracks 1.0.6 and [mini](mini-hermes-agent.md) uses the signed CuaDriver 0.76.7 bundle.
+
 ## 2026-12-15
 
 - **Update**: [pin-watch](pin-watch.md) opens the report and routes new notifications through the native viewer.

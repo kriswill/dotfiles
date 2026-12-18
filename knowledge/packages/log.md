@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-17
+
+- **Update**: Refreshed [Apple Container](apple-container.md) 1.8.0, [Podman](podman.md) 6.2.1, [Kitten](kitten.md) 0.51.1, [WowUp](wowup.md) 2.26.0 and [iv](iv.md) 0.24.4. iv now uses the Go SVG renderer instead of resvg.
+- **Update**: Bumped [pi](pi.md) to 1.10.0, [FreeHand](freehand.md)’s Anthropic SDK to 1.17.0 and [Hermes Agent](hermes-agent.md) to 1.0.6 with upstream workspace exclusions. [Cognee](cognee.md)’s dashboard moves to 1.6.15 and its Hermes integration to `a1bc3173f`; the forked backend stays on 1.6.12.
+
 ## 2026-12-15
 
 - **Update**: [FreeHand](freehand.md) adds `/provider` for confirmed, in-place connection changes between turns and shows the active connection in `/status`.

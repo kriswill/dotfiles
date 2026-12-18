@@ -13,8 +13,8 @@ buildPythonPackage {
     owner = "topoteretes";
     repo = "cognee-integrations";
     # pin-watch: cognee-hermes ref topoteretes/cognee-integrations heads/main
-    rev = "2803f9c313ab5333471898cac08963c5998296c3";
-    hash = "sha256-uFBaCtdEdBtvZMs5GxkTgU4jCRwrE7KGNT1C5I3W80c=";
+    rev = "a1bc3173fda2f9c7102cfc306c3f5d5a02372c2f";
+    hash = "sha256-WXm/KuPmnDHfMVKBsW6SV0mGGELopXLCpjh8lnkvjP0=";
   };
   sourceRoot = "source/integrations/hermes-agent";
   patches = [ ./hermes-subagent-read-only.patch ];

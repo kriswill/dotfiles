@@ -4,7 +4,7 @@ title: Devenv
 description: 'devenv.sh''s Nix developer-environment CLI on both OSes; cd auto-activation comes from devenv 2.1''s native zsh hook in the stowed integrations.zsh, not direnv.'
 resource: modules/darwin/devenv.nix
 tags: [darwin-module, nixos-module]
-generated: { by: okflight/0.4.0, at: 2026-08-01T18:07:17-07:00 }
+generated: { by: openai/codex, at: 2026-12-17T09:59:04-08:00 }
 sources:
   - id: devenv-sh-getting-started
     resource: https://devenv.sh/getting-started/
@@ -39,6 +39,12 @@ directories explicitly allowed.
 
 Gotcha: activation is prompt-driven (precmd), so non-interactive shells never
 auto-activate — agents and scripts use `devenv shell -- <cmd>` explicitly.
+
+## Package source
+
+The [overlay](../../modules/overlays.nix) installs the `kriswill/devenv`
+fork. The [Cachix override](../decisions/devenv-cachix.md) keeps its CLI
+compatible with the host’s Haskell dependencies across flake updates.
 
 ## Per-project use
 

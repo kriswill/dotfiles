@@ -45,7 +45,7 @@
               src = pkgs.fetchurl {
                 # pin-watch: p4v sha256sums
                 url = "https://cdist2.perforce.com/perforce/r26.3/bin.macosx12u/P4V.dmg";
-                hash = "sha256-oHTNzypdtcEzT7sYGIaToTKLsUKqQOroxrB9jrfePQY=";
+                hash = "sha256-9I2yeW3167oMGv2u1Bs8knwB6m4KzTr/M2VcAomrKF4=";
               };
             })
           ];

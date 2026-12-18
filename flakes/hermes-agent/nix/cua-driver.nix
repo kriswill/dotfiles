@@ -5,14 +5,14 @@
   stdenvNoCC,
   fetchurl,
 }:
-stdenvNoCC.mkDerivation {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "cua-driver-signed";
   # Ours: includes upstream PR #5690 enforcing per-app launch grants.
   # pin-watch: cua-driver tags trycua/cua cua-driver-rs-v*
-  version = "0.47.24";
+  version = "0.76.7";
   src = fetchurl {
-    url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.47.24/cua-driver-rs-0.47.24-darwin-arm64.tar.gz";
-    hash = "sha256-zKicO4AtLTmArfD41UAPNLm06ohuuFXnFiyAcdPNwPI=";
+    url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v${finalAttrs.version}/cua-driver-rs-${finalAttrs.version}-darwin-arm64.tar.gz";
+    hash = "sha256-mshVtanT+FCw9tnFlKW1SrooLP2SC/xL5h8/TdkBSOI=";
   };
   dontConfigure = true;
   dontBuild = true;
@@ -37,4 +37,4 @@ stdenvNoCC.mkDerivation {
     platforms = [ "aarch64-darwin" ];
     mainProgram = "cua-driver";
   };
-}
+})
