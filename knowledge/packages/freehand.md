@@ -58,6 +58,12 @@ starting a conversation. See the [offline check](../../flakes/freehand/openroute
   version and source swapped, tests off). It is in this package's closure
   only. Drop it once upstream accepts 2.x. `rich` and `prompt_toolkit` come
   from nixpkgs.
+- On this repo's hosts it is built on `pkgs.pythonFixes.packages`, not
+  the plain `python3Packages`: [Python Fixes](../modules/python-fixes.md)
+  (fixed httpx2, pydantic and opentelemetry-api, and a truststore without
+  its bogus dependencies, which takes the closure from 77 paths to 53).
+  `modules/{nixos,darwin}/freehand.nix` set `programs.freehand.package`
+  for that. The sub-flake alone builds on its own nixpkgs, unfixed.
 - `postFixup` moves the real script to `libexec/freehand/freehand`, so the
   process is called `freehand` and not `.freehand-wrapped`.
 - The Herdr app shows it with its name and icon through the stowed

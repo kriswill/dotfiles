@@ -33,6 +33,7 @@
     pam-reattach = import ../overlays/pam-reattach.nix;
     pass-xdg = import ../overlays/pass-xdg.nix;
     pin-watch = import ../overlays/pin-watch.nix;
+    python-fixes = import ../overlays/python-fixes.nix; # TEMPORARY entries, see lib/python-fixes.nix
     slack-leave-devopsinc = import ../overlays/slack-leave-devopsinc.nix;
     iv = import ../overlays/iv.nix;
     wowup = import ../overlays/wowup.nix;

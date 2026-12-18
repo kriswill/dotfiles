@@ -81,6 +81,9 @@ against a temporary home.
   `package.nix` builds its own `anthropic` 1.17.0: nixpkgs' derivation with
   the version and source swapped and the tests off. It is in this package's
   closure only. Drop it once upstream accepts 2.x.
+- `package.nix` takes its Python set as `python3Packages`. A consumer can
+  pass a patched set: the dotfiles repo passes `pkgs.pythonFixes.packages`
+  (its `lib/python-fixes.nix`).
 - `postFixup` moves the real script to `libexec/freehand/freehand`, so the
   process is called `freehand` and not `.freehand-wrapped`.
 - `freehand update` does not apply to this build.
