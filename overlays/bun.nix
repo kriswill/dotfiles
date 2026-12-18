@@ -1,15 +1,10 @@
-# NOT APPLIED since 2026-12-13: nixpkgs has bun 1.4.5, so the line that
-# imports this file in modules/overlays.nix is commented out. The file stays
-# (Kris, 2026-12-13) for the next time bun should run ahead of nixpkgs: set
-# `version` and `hashes` below, check each hash against the release asset,
-# and uncomment that line. The rest of this header describes it when applied.
+# TEMPORARY: bun 1.5.0 ahead of nixpkgs.
 #
-# TEMPORARY: bun 1.4.5 ahead of nixpkgs.
-#
-# Our nixpkgs lock has bun 1.4.4; the bump to 1.4.5 is NixOS/nixpkgs#592725,
-# still open on 2026-12-04. The hashes below are that PR's, and each was
-# checked here against the official release zip it names
-# (github.com/oven-sh/bun/releases/tag/bun-v1.4.5).
+# Our nixpkgs lock has bun 1.4.5; 1.5.0 came out on 2026-12-18
+# (https://bun.com/blog/bun-v1.5) and nixpkgs has no bump yet. Each hash
+# below was computed here from the official release zip
+# (github.com/oven-sh/bun/releases/tag/bun-v1.5.0) and matches that
+# release's SHASUMS256.txt.
 #
 # nixpkgs' bun is the upstream release binary repackaged, so the bump is a new
 # version and source and nothing else; the asset names come from the old URL.
@@ -30,11 +25,11 @@
 # comment its line in modules/overlays.nix out again.
 _final: prev:
 let
-  version = "1.4.5";
+  version = "1.5.0";
   hashes = {
-    aarch64-darwin = "sha256-tda8LhPK8U5XyJZh6J79Bz/xYWW0G/5DiCYWQQYJzRA=";
-    aarch64-linux = "sha256-GGVqO/DqVkH1eWrkITt1JVV5pwoP3tLzN5M3hVaM34Q=";
-    x86_64-linux = "sha256-3LI6GKHC//EtV7zvaW27tC62f94p9DgW7LWVRZokxGM=";
+    aarch64-darwin = "sha256-8ZTCyXwYzzseVbW+hrzG8x2PthThltomaYbfRAJ+bmc=";
+    aarch64-linux = "sha256-JPAjC8twdHz0iSAZeiK6TgV9Z2NjgaOnZLanf3Bi8Vk=";
+    x86_64-linux = "sha256-qIJw1DASw90L9B8Zd691OFHDg7F5yImuHbqCLENTO44=";
   };
   inherit (prev.stdenv.hostPlatform) system;
 in

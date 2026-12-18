@@ -121,7 +121,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     expect(await renewCodexLogin(tmp, bin)).toBe(false);
   });
   test("bounds a stalled client and handles a missing executable", async () => {
-    const bin = client("hang.ts", "await new Promise(() => {});");
+    const bin = client("hang.ts", "setInterval(() => {}, 1 << 30);");
     expect(await renewCodexLogin(tmp, bin, 100)).toBe(false);
     expect(await renewCodexLogin(tmp, path.join(tmp, "missing"))).toBe(false);
   });
@@ -181,7 +181,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     expect((await claudeCliUsage(tmp, out)).why).toBe("claude isn't signed in to a Claude plan");
     const refused = client("claude-error.ts", "reply({ subtype: 'error', error: 'get_usage is not supported in this context' });");
     expect((await claudeCliUsage(tmp, refused)).why).toBe("claude: get_usage is not supported in this context");
-    const hang = client("claude-hang.ts", "await new Promise(() => {});");
+    const hang = client("claude-hang.ts", "setInterval(() => {}, 1 << 30);");
     expect(await claudeCliUsage(tmp, hang, 200)).toEqual({ why: "claude timed out" });
     expect((await claudeCliUsage(tmp, path.join(tmp, "missing"))).why).toMatch(/^claude: /);
   });
@@ -264,7 +264,7 @@ console.log(JSON.stringify({ status: "SUCCESS", command: { name: "usage", data: 
     );
     expect((await antigravityCliUsage(err)).why).toBe("agy: not signed in");
 
-    const hang = mkAgy("agy-hang.ts", "await new Promise(() => {});");
+    const hang = mkAgy("agy-hang.ts", "setInterval(() => {}, 1 << 30);");
     expect(await antigravityCliUsage(hang, 150)).toEqual({ why: "agy timed out" });
   });
 });

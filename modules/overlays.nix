@@ -13,10 +13,7 @@
     ld64-lld = import ../overlays/ld64-lld.nix; # TEMPORARY, see file header
 
     btop = import ../overlays/btop.nix;
-    # Off since 2026-12-13: nixpkgs caught up with its pin. Kept so bun can be
-    # moved ahead of nixpkgs again: set the version and hashes in the file,
-    # then uncomment.
-    # bun = import ../overlays/bun.nix;
+    bun = import ../overlays/bun.nix; # TEMPORARY, see file header
     direnv = import ../overlays/direnv.nix;
     dux-shell = import ../overlays/dux-shell.nix; # TEMPORARY, see file header
     dots-adopt = import ../overlays/dots-adopt.nix;

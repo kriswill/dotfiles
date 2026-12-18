@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- **Update**: the [bun](bun.md) overlay is applied again, for 1.5.0, released today while the locked nixpkgs has 1.4.5. The hashes come from the release zips and equal its `SHASUMS256.txt`. [ai-usage](ai-usage.md)'s tests no longer play a stalled client with a top-level `await` that never settles, which bun 1.5 ends with exit code 13. [pi](pi.md) and ccglass are each 48 MiB larger.
+
 - **Update**: [Hermes Agent](hermes-agent.md) gains `newerPythonPackages` (package argument and module option): a nixpkgs build takes a locked module's place where it is a newer release of the same major version. Used for security fixes the lock has not caught up with ([Python Fixes](../modules/python-fixes.md)).
 
 ## 2026-12-17

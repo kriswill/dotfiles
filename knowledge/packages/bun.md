@@ -1,7 +1,7 @@
 ---
 type: Overlay
 title: Bun
-description: 'Switched off 2026-12-13 (nixpkgs caught up), kept for reuse: overlay moving bun, the JavaScript runtime the hosts install and run their own TypeScript tools on, from the locked nixpkgs'' 1.4.4 to 1.4.5 with the hashes of the open nixpkgs bump; a no-op once nixpkgs has that version.'
+description: 'Overlay moving bun, the JavaScript runtime the hosts install and run their own TypeScript tools on, ahead of the locked nixpkgs: 1.4.5 to 1.5.0 since 2026-12-18 (1.4.4 to 1.4.5 before that), with hashes checked against the release assets; a no-op once nixpkgs has that version.'
 resource: overlays/bun.nix
 tags: [overlay, temporary, bun]
 generated: { by: claude-code/fable-5.2, at: 2026-12-05T11:12:00-08:00 }
@@ -12,6 +12,12 @@ sources:
   - id: bun-release
     resource: https://github.com/oven-sh/bun/releases/tag/bun-v1.4.5
     title: 'bun v1.4.5 release assets'
+  - id: bun-1-5-post
+    resource: https://bun.com/blog/bun-v1.5
+    title: 'Bun v1.5 release post, with its "Upgrading to 1.5" list of breaking changes'
+  - id: bun-1-5-release
+    resource: https://github.com/oven-sh/bun/releases/tag/bun-v1.5.0
+    title: 'bun v1.5.0 release assets and SHASUMS256.txt'
 ---
 
 Kris asked for bun 1.4.5 on 2026-12-05, before the nixpkgs bump had
@@ -65,7 +71,33 @@ chose to keep the file rather than delete it, so bun can be moved ahead of
 nixpkgs again: set `version` and `hashes` in the file, check each hash
 against the release asset, uncomment the line. The two `.override` calls
 stay; without the overlay they pass nixpkgs' own bun. Everything above
-describes the overlay while it was applied.
+describes the overlay while it was applied for 1.4.5.
+
+**Applied again on 2026-12-18, for bun 1.5.0.** Kris asked for 1.5.0 the day
+it came out;[^bun-1-5-post] the locked nixpkgs has 1.4.5 and no bump was open
+yet. `version` and `hashes` are set and the line in
+[`modules/overlays.nix`](../../modules/overlays.nix) is back. Nothing else in
+the overlay changed, so what it reaches and how it retires are as above.
+
+- **Hashes.** Computed here from the three release zips; each equals its
+  line in the release's `SHASUMS256.txt`.[^bun-1-5-release] No nixpkgs pull
+  request was involved this time.
+- **1.5 is a breaking release, and one thing here broke.** A top-level
+  `await` that can never settle now prints a warning and exits with code 13
+  instead of hanging. Three fixtures in [ai-usage](ai-usage.md)'s tests
+  played a stalled client with `await new Promise(() => {})`, and one test
+  then read the warning as the client's reply. They now hang on
+  `setInterval`, which passes on 1.4.5 and 1.5.0 alike. No other code in the
+  repo waits that way.
+- **Checked against the rest of the upgrade list.** The repo's four other
+  `bun:test` files that can run from the checkout pass on 1.5.0 unchanged
+  (awaited `.rejects`, no hoisted mocks, no `vitest` imports). Its three
+  `Bun.serve` calls listen on unix sockets and never used development mode.
+  Nothing sets `BUN_JSC_useSharedArrayBuffer` or relies on `PASSWORD`.
+  The Cognee dashboard's tests run on jest under Node, not on bun.
+- **Compiled executables grew.** [pi](pi.md) and ccglass are each 48 MiB
+  larger, as is bun itself, which the release post says to expect. Its
+  `--trim` flag is not used here.
 
 ## Source
 
@@ -73,3 +105,5 @@ describes the overlay while it was applied.
 
 [^nixpkgs-pr]: NixOS/nixpkgs#592725
 [^bun-release]: bun v1.4.5 release assets
+[^bun-1-5-post]: Bun v1.5 release post
+[^bun-1-5-release]: bun v1.5.0 release assets
