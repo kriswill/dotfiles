@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-18
+
+- **Update**: [pi as a bun-compiled binary](pi-bun-compiled-binary.md) gains one compile flag that is not upstream's, bun 1.5's `--trim`: 82 MiB instead of 147 MiB, at the cost of the executable no longer running as bun.
+
 ## 2026-12-17
 
 - **Update**: [ffmpeg and git grafts](ffmpeg-git-grafts.md) records the Macs: a nix-darwin graft was built, reviewed by an outside model and dropped; the Macs get FFmpeg 9.0.3 directly and keep nixpkgs' git.

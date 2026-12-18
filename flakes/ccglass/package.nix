@@ -15,6 +15,13 @@
 #   - server.js serves web/ via path.join(__dirname, ...)    -> embed assets in the binary
 #   - cli.js spawns the MCP server as `process.execPath mcp.js` -> self-exec sentinel
 # Re-check the patch on every version bump (see Risks in the plan).
+let
+  # --trim (bun 1.5, experimental) leaves the bun command line out of the
+  # executable: about 65 MiB less, and it can't run as bun under BUN_BE_BUN.
+  # Only for a bun that has the flag: the sub-flake's standalone build gets
+  # nixpkgs' bun, which may be older than the hosts' (overlays/bun.nix).
+  trim = lib.optionalString (lib.versionAtLeast bun.version "1.5.0") "--trim";
+in
 buildNpmPackage (finalAttrs: {
   pname = "ccglass";
   # pin-watch: ccglass tags jianshuo/ccglass v*
@@ -48,7 +55,7 @@ buildNpmPackage (finalAttrs: {
   buildPhase = ''
     runHook preBuild
     export HOME=$TMPDIR # keep bun from touching the real home
-    bun build --compile ./bin/ccglass.js --outfile ccglass
+    bun build --compile ${trim} ./bin/ccglass.js --outfile ccglass
     runHook postBuild
   '';
 

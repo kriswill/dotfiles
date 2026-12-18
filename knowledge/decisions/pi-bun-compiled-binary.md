@@ -48,6 +48,15 @@ or staying on Node 22), Kris chose the compiled executable.
   then the files the executable reads from its own directory (package.json,
   themes, assets, the export template, docs, examples, photon's wasm, the
   native TUI helper for the OS and CPU).[^upstream-build-binaries]
+- **One flag of our own since 2026-12-18: `--trim`.** [Bun](../packages/bun.md)
+  1.5 made the executable 48 MiB larger, and its experimental `--trim` leaves
+  the bun command line out: 82 MiB on k instead of 147 MiB. Kris chose it
+  over parity with upstream's flags. It is passed only when bun is 1.5.0 or
+  newer, so the sub-flake's standalone build still works on an older nixpkgs
+  bun. The cost: the executable can't run as bun under `BUN_BE_BUN=1`.
+  Checked on k with the trimmed build: the install check, a prompt that used
+  the read, write and bash tools, an image prompt (the resize worker) and a
+  turn in the interactive interface.
 - **No Node in the result.** `disallowedReferences` names Node, and the
   wrapper appends none to PATH (upstream's did, so pi could find npm).
 - **Not stripped or patched.** A compiled executable is bun with the program

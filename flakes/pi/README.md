@@ -25,7 +25,7 @@ the result.
 | File | Purpose |
 | --- | --- |
 | [`flake.nix`](flake.nix) | flake-parts flake for `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. The `pi-src` input is upstream's source at a release tag (`flake = false`). Local patches are listed here. |
-| [`nix/binary.nix`](nix/binary.nix) | Ours. The bun-compiled executable, following upstream's `scripts/build-binaries.sh` for one platform: it overrides the install phase of `package.nix`'s workspace build. |
+| [`nix/binary.nix`](nix/binary.nix) | Ours. The bun-compiled executable, following upstream's `scripts/build-binaries.sh` for one platform: it overrides the install phase of `package.nix`'s workspace build. One flag is not upstream's: `--trim`, added when bun is 1.5.0 or newer (82 MiB on aarch64-darwin instead of 147 MiB; the executable can't run as bun under `BUN_BE_BUN=1`). |
 | [`nix/package.nix`](nix/package.nix) | Upstream's `nix/package.nix`, run through nixfmt. `nixfmt - < <pi-src>/nix/package.nix \| diff - nix/package.nix` shows only our changes, each marked `Ours:`. |
 
 ## Changes against upstream
@@ -96,7 +96,8 @@ change.
    ```
 3. Check upstream's `scripts/build-binaries.sh` at the new tag against
    `nix/binary.nix`: the `bun build --compile` flags and entry points, and
-   the files it copies beside the executable.
+   the files it copies beside the executable. `--trim` is ours; if the new
+   pi starts running itself as bun (`BUN_BE_BUN`), drop it.
 4. Rebase or drop each patch, then `nix build ./flakes/pi#pi` and
    `./result/bin/pi --version`. The install check already asserts the version
    and loads the native TUI and photon modules.

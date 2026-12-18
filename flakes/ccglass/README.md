@@ -23,7 +23,10 @@ executable** with `bun build --compile`, so nothing depends on a global `bun -g 
 2. `fork.patch` is applied (`patches = [ ./fork.patch ]`).
 3. A custom `buildPhase` runs `bun build --compile ./bin/ccglass.js --outfile ccglass`, bundling
    the JS module graph + the three deps (`@modelcontextprotocol/sdk`, `cross-spawn`, `zod`) and the
-   bun runtime into one ~64 MB native binary (Mach-O on darwin, ELF on linux).
+   bun runtime into one native binary (Mach-O on darwin, ELF on linux). With bun 1.5.0 or newer
+   it adds `--trim` (experimental), which leaves the bun command line out: 70 MiB on
+   aarch64-darwin with bun 1.5.0 instead of 134 MiB. A trimmed binary can't run as bun under
+   `BUN_BE_BUN=1`; ccglass re-runs itself through its own `__mcp__` sentinel, not that way.
 4. A custom `installPhase` installs only that binary to `$out/bin/ccglass`.
 
 ## Why the fork (`fork.patch`)

@@ -95,9 +95,19 @@ the overlay changed, so what it reaches and how it retires are as above.
   `Bun.serve` calls listen on unix sockets and never used development mode.
   Nothing sets `BUN_JSC_useSharedArrayBuffer` or relies on `PASSWORD`.
   The Cognee dashboard's tests run on jest under Node, not on bun.
-- **Compiled executables grew.** [pi](pi.md) and ccglass are each 48 MiB
-  larger, as is bun itself, which the release post says to expect. Its
-  `--trim` flag is not used here.
+- **Compiled executables grew, then shrank.** bun itself is 48 MiB larger,
+  and so were [pi](pi.md) and ccglass, which the release post says to
+  expect. Both are now compiled with its experimental `--trim`, which with
+  `bun build --compile` leaves the bun command line out (the new
+  `bun compile` would also drop unused APIs; not used here). On k: pi
+  147 → 82 MiB, ccglass 134 → 70 MiB, both smaller than on 1.4.5. A trimmed
+  executable can't run as bun under `BUN_BE_BUN=1`, so the check this
+  entry describes for 1.4.5 no longer applies. The flag is passed only when
+  bun is 1.5.0 or newer; the standalone sub-flake builds, on nixpkgs' 1.4.5,
+  build without it. Checked with the trimmed builds: real pi turns
+  ([decision](../decisions/pi-bun-compiled-binary.md)), and for ccglass a
+  Claude Code prompt through the proxy with both requests captured, the
+  dashboard's pages, and its MCP server.
 
 ## Source
 

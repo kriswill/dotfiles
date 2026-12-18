@@ -38,6 +38,11 @@ let
   os = if stdenv.hostPlatform.isDarwin then "darwin" else "linux";
   cpu = if stdenv.hostPlatform.isAarch64 then "arm64" else "x64";
   native = "native/${os}/prebuilds";
+  # --trim (bun 1.5, experimental) leaves the bun command line out of the
+  # executable: about 65 MiB less, and it can't run as bun under BUN_BE_BUN.
+  # Only for a bun that has the flag: the sub-flake's standalone build gets
+  # nixpkgs' bun, which may be older than the hosts' (overlays/bun.nix).
+  trim = lib.optionalString (lib.versionAtLeast bun.version "1.5.0") "--trim";
 in
 pi-node.passthru.workspacePackages.overrideAttrs (old: {
   pname = "pi";
@@ -69,7 +74,7 @@ pi-node.passthru.workspacePackages.overrideAttrs (old: {
     # Bun embeds a worker script only when it is an explicit entry point, and
     # places it relative to the entry points' common directory, so the main
     # entry stays in dist/ (upstream's note in scripts/build-binaries.sh).
-    bun build --compile \
+    bun build --compile ${trim} \
       --no-compile-autoload-bunfig --no-compile-autoload-dotenv \
       --compile-autoload-package-json \
       ./dist/bun/cli.js ./src/utils/image-resize-worker.ts ./src/extensions/codemode/worker.ts \
