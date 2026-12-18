@@ -11,7 +11,7 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.10",
     "{\"source\":\"..\",\"scope\":\"project\"}": "0.1.2",
-    "{\"source\":\"npm:@kriswill/pi-hand\",\"scope\":\"user\"}": "0.1.1"
+    "{\"source\":\"npm:@kriswill/pi-hand\",\"scope\":\"user\"}": "0.1.3"
   },
   "modelThinkingLevels": {
     "aidc/qwen4-35b-openuncensored": "low",
@@ -29,5 +29,6 @@
   "theme": "dark",
   "terminal": {
     "imageWidthCells": 120
-  }
+  },
+  "deviceId": "39b7736d-40f0-4e69-aa9d-f5f7940b79a8"
 }
