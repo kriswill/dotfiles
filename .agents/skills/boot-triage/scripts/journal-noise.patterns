@@ -65,6 +65,11 @@ mm_reap: child terminated by signal 15
 # session failure. Seen 2026-11-29 (`reboot now` from gen 258).
 (uwsm|xsession)\[[0-9]+\]: PID [0-9]+ exited with RC 143$
 Activation request for 'org\.(bluez|freedesktop\.nm_dispatcher)' failed
+# Same churn for power-profiles-daemon: clients (lact, Noctalia) ask for it
+# within 20 ms of its stop at reboot, and the bus can no longer start it. If
+# the daemon were really broken it would show as a failed unit instead. Seen
+# 2026-12-11 and 2026-12-17 shutdowns.
+Activation request for '(org\.freedesktop\.UPower|net\.hadess)\.PowerProfiles' failed
 # SSH clients on the LAN reconnect within a second of `reboot` (their
 # sessions were just killed). logind can't start a session scope while the
 # shutdown transaction is queued, so the login fails and the client drops
@@ -74,3 +79,18 @@ pam_systemd\(sshd:session\): Varlink call io\.systemd\.Login\.CreateSession fail
 # switch-to-configuration re-arms automounts that are mounted at the time.
 automount: Path .* is already a mount point, refusing start
 Failed to set up automount
+# nix-daemon.service is KillMode=process: restarting it during a switch kills
+# only the main daemon, so the per-connection workers serving the nrs that is
+# doing the switch (and its sentry crashpad_handler) stay in the cgroup and
+# systemd notes them when the new daemon starts. Seen 2026-12-17 (gen 303).
+nix-daemon\.service: Found left-over process [0-9]+ \((nix-daemon|crashpad_handle)\) in control group
+nix-daemon\.service: This usually indicates unclean termination of a previous run
+
+# --- Session bus and radios ---------------------------------------------------
+# dux-files ships its org.freedesktop.FileManager1 activation file under its
+# own app id. dbus-broker warns about the file name and still activates it.
+# Logged once per search path on every bus (re)load. Seen 2026-12-17.
+Service file '.*/dev\.duxlabs\.files\.FileManager1\.service' is not named after the D-Bus name
+# Bluetooth is soft-blocked (rfkill: hci0 blocked/unblocked), so bluetoothd
+# can't power the adapter at start. The state the user left it in.
+bluetoothd\[[0-9]+\]: Failed to set mode: Blocked through rfkill
