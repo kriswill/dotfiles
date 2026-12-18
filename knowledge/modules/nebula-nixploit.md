@@ -58,6 +58,41 @@ is libmad's CVE-2018-7263: the double free was traced to mpg321, which isn't
 installed, and no maintained libmad changes the flagged code
 ([decision](../decisions/libmad-cve-2018-7263-ignore.md)).
 
+Three more were added on 2026-12-17, after the rescan that followed the
+[ffmpeg and git grafts](../decisions/ffmpeg-git-grafts.md). cyrus-sasl's
+CVE-2026-129483 is an SRP bypass, and nixpkgs builds cyrus-sasl without the
+SRP plugin (no `libsrp` in `lib/sasl2`, no `--enable-srp`). FFmpeg's
+CVE-2026-135736 and CVE-2026-135743 say "before 9.1", but their fixes are
+in tag n9.0.3, which the graft swaps in; those two rules name
+`version = "9.0.3"`, so an older FFmpeg still reports, and they go when the
+graft does.
+
+A `notRunning` list holds findings ignored because the server they are in
+does not run on nebula (2026-12-17): two krb5 KDC crashes, krb5's
+auth_to_local cross-realm match (needs an `/etc/krb5.conf`), and five Samba
+server findings (AD DC LDAP, smbd reauthentication, SAMR password change).
+Samba is here only as the client library under gvfs. Each group names the
+option that would start the server (`services.kerberos_server.enable`,
+`security.krb5.enable`, `services.samba.enable`), and an assertion fails
+the build if that option is on while the package is older than a rule's
+fix, or the rule has no recorded fix. Samba's CVE-2026-126983 (AES-128-GMAC
+signing nonce reuse) is in the client too, so it stays reported until
+nixpkgs ships Samba 4.25.3.
+
+Seven busybox 1.37.0 findings are ignored as not compiled in (2026-12-17).
+The only busybox on nebula is the `/bin/sh` Nix mounts in build sandboxes,
+from Determinate Nix and from the nixpkgs Nix libraries under cachix, nixd,
+devenv and nix-eval-jobs. It is built with `ash` alone: neither binary
+contains tftpd, ftpd, awk, tar, netstat or archive code, which is where the
+seven are (the 9.3 tftpd path traversal CVE-2026-136411 among them). The
+two `ash` findings, CVE-2026-38754 and CVE-2026-38755, stay visible. Rules
+match by package name, so they would also hide these findings for a full
+busybox: drop them if one is ever installed. To test rules before a switch,
+scan the store paths with the generated config:
+`sudo -u nixploit nixploit --cache-dir=/var/cache/nixploit scan --config=<nixploit.toml> -R --json <paths>`.
+`--package=NAME@VERSION` is no test: without derivation metadata every
+finding lands in `unknown`, and `affected` rules match nothing.
+
 One deviation: the module enables node_exporter, which listens on
 `0.0.0.0:9100` by default. Nebula has no Prometheus and nothing scrapes it from
 another host. The firewall already keeps the port closed, so the file sets
