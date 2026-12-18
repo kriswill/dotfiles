@@ -8,7 +8,8 @@
     "npm:pi-open-tui"
   ],
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.10"
+    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.4.10",
+    "{\"source\":\"..\",\"scope\":\"project\"}": "0.1.2"
   },
   "modelThinkingLevels": {
     "aidc/qwen4-35b-openuncensored": "low",
