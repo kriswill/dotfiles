@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- **Update**: [ffmpeg and git grafts](ffmpeg-git-grafts.md) records the Macs: a nix-darwin graft was built, reviewed by an outside model and dropped; the Macs get FFmpeg 9.0.3 directly and keep nixpkgs' git.
+
+- **Update**: [ffmpeg and git grafts](ffmpeg-git-grafts.md) gains the Python modules section: a shared table of fixes used as spot grafts and as a build set, and why the default Python set is not replaced.
+
 - **Creation**: [Graft FFmpeg 9.0.3 and a Perl-free git](ffmpeg-git-grafts.md), and give nebula's Hermes the system's builds, to clear 15 of the 17 critical CVEs in the 2026-12-17 scan without recompiling their dependents.
 
 - **Creation**: [Pin Cachix inside devenv](devenv-cachix.md) so refreshing the fork cannot restore the incompatible 1.12.1 lock.

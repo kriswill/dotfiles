@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- **Creation**: [ffmpeg-fix](ffmpeg-fix.md) gives yazi, herdr-md and Hermes's ffprobe FFmpeg 9.0.3 on the Macs by overriding their `ffmpeg-headless`; the fixed build moved to `lib/ffmpeg-fix.nix`, shared with nebula's graft.
+
+- **Update**: after an outside review, [git-graft](git-graft.md) hands the replacement git to `programs.git` (five links in the system profile dangled) and no longer takes IO-Socket-SSL past 2.099 for a fix; [ffmpeg-graft](ffmpeg-graft.md) judges each build by its own version; [python-fixes](python-fixes.md) grafts an entry whole or not at all and states its reach (Hermes's own modules are outside it). nebula's flake check is the system before its grafts.
+
+- **Creation**: [python-fixes](python-fixes.md): one table of fixed Python module releases (`lib/python-fixes.nix`: urllib3 2.8.0, httpx2/httpcore2 2.18.1, pydantic 2.14.4 with pydantic-core 2.50.5, opentelemetry-api 1.46.2, truststore without its bogus dependencies), grafted into prebuilt programs on NixOS and offered as `pkgs.pythonFixes.packages` for packages we build. Each fix switches off and names itself for deletion when nixpkgs catches up.
+
 - **Creation**: [determinate-nix-graft](determinate-nix-graft.md) swaps sqlite 3.54.1 and krb5 1.22.3, built with Determinate's toolchain, into Determinate Nix; `scripts/check-grafted-nix.sh` tests the rewritten nix before a switch.
 
 - **Creation**: [ffmpeg-graft](ffmpeg-graft.md) swaps FFmpeg 9.0.3 into nebula for CVE-2026-135736 and CVE-2026-135743; [git-graft](git-graft.md) swaps in a git without Perl, which drops CGI, IO-Socket-SSL and Mozilla-CA.

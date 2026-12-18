@@ -22,10 +22,23 @@ Why a graft, and what was rejected:
   Hermes gateway unit) without an overlay on `git`, which would rebuild
   every package that uses git at build time.
 - **Who else reads the list:** [Hermes Agent (nebula)](nebula-hermes-agent.md)
-  looks its git up in `system.replaceDependencies.replacements`.
+  and `programs.git` (`modules/nixos/git.nix`) look their git up in
+  `system.replaceDependencies.replacements`, through `lib/grafted.nix`.
+- **The profile gets the replacement directly.** The system profile is
+  assembled before the rewrite and links every file of the git it was
+  given. Built on the full git, it kept links to files the replacement
+  lacks: `git-jump`, `git-credential-netrc` and three Perl library entries
+  dangled in `/run/current-system/sw` until 2026-12-17. Given the
+  replacement, it has none.
+- **nebula only.** On a Mac the same change as an overlay rebuilds 33
+  derivations (nix, gh, buf, nil, nix-index among them), and the findings
+  are in features nobody uses there. The Macs keep nixpkgs' git.
 - **Retirement:** when CGI is 5.00 or later, Mozilla-CA 20261020 or later
   and IO-Socket-SSL past 2.099, the list goes empty and a warning says to
-  delete the file. Its twin is [ffmpeg-graft](ffmpeg-graft.md); both use the
+  delete the file. IO-Socket-SSL had no fixed release when this was
+  written, so 2.099 is the end of the affected range, not a known fix: the
+  warning asks for that check first, and another one appears as soon as
+  nixpkgs moves the module off 2.083. Its twin is [ffmpeg-graft](ffmpeg-graft.md); both use the
   patched [replace-dependencies](../packages/replace-dependencies.md)
   rewriter.
 

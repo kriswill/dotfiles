@@ -9,20 +9,28 @@
   #   CGI 4.59              gitweb             four CVEs fixed in 5.00
   #   IO-Socket-SSL 2.083   git send-email     CVE-2026-129892, no fixed
   #                                            release on 2026-12-17
+  #                                            (affected up to 2.099)
   #   Mozilla-CA 20230821   via IO-Socket-SSL  CVE-2026-113812, fixed in
   #                                            20261020
   #
   # `perlSupport = false` drops gitweb, git send-email, git instaweb, the cvs
   # and arch importers, git-credential-netrc and git-jump. None of them is
-  # used here. Everything else is the same git, built from the same source,
+  # used here. The replacement has fewer files than the git it replaces, so
+  # what installs git into the system profile takes the replacement itself
+  # (lib/grafted.nix in modules/nixos/{git,neovim}.nix): a profile built on
+  # the full git would keep links to files the swap removes (git-jump and
+  # git-credential-netrc dangled in sw/bin until 2026-12-17). Everything else is the same git, built from the same source,
   # under the same store name, so replaceDependencies can swap it in without
   # an overlay on `git` (which would rebuild every package that uses git at
   # build time).
   #
   # ./hermes-agent.nix reads this list to hand Hermes the same git.
   #
-  # Once nixpkgs ships all three modules fixed the list goes empty and a
-  # warning says to delete this file. knowledge/decisions/ffmpeg-git-grafts.md
+  # Once nixpkgs ships CGI and Mozilla-CA fixed and an IO-Socket-SSL past
+  # the affected range, the list goes empty and a warning says to delete
+  # this file. Nobody has seen the IO-Socket-SSL fix yet, so until then a
+  # second warning asks for a look whenever nixpkgs moves that module.
+  # knowledge/decisions/ffmpeg-git-grafts.md
   configurations.nixos.nebula.module =
     { pkgs, lib, ... }:
     let
@@ -54,6 +62,9 @@
       );
       warnings =
         lib.optional (!needed)
-          "nixpkgs now ships CGI ${pkgs.perlPackages.CGI.version}, IO-Socket-SSL ${pkgs.perlPackages.IOSocketSSL.version} and Mozilla-CA ${pkgs.perlPackages.MozillaCA.version}, so the Perl-free git graft is switched off. Delete modules/hosts/nebula/git-graft.nix (see knowledge/decisions/ffmpeg-git-grafts.md).";
+          "nixpkgs now ships CGI ${pkgs.perlPackages.CGI.version}, IO-Socket-SSL ${pkgs.perlPackages.IOSocketSSL.version} and Mozilla-CA ${pkgs.perlPackages.MozillaCA.version}, so the Perl-free git graft is switched off. Check that IO-Socket-SSL ${pkgs.perlPackages.IOSocketSSL.version} really fixes CVE-2026-129892 (it is only known to be past the affected range), then delete modules/hosts/nebula/git-graft.nix (see knowledge/decisions/ffmpeg-git-grafts.md)."
+        ++
+          lib.optional (needed && pkgs.perlPackages.IOSocketSSL.version != "2.083")
+            "nixpkgs moved IO-Socket-SSL to ${pkgs.perlPackages.IOSocketSSL.version}. If that release fixes CVE-2026-129892, record it in modules/hosts/nebula/git-graft.nix (the header and `vulnerable`).";
     };
 }

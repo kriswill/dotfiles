@@ -60,11 +60,7 @@
     let
       # A package as the system will hold it: its replacement while a graft
       # swaps it, otherwise itself.
-      graft =
-        drv:
-        (lib.findFirst (r: r.oldDependency == drv) {
-          newDependency = drv;
-        } config.system.replaceDependencies.replacements).newDependency;
+      graft = import ../../../lib/grafted.nix { inherit lib config; };
     in
     {
       sops.secrets.hermes-env = { };

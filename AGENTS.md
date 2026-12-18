@@ -71,10 +71,14 @@ remember tool, and for repo facts instead of a harness's own private memory.
 **Testing & Validation:**
 
 - `nix flake check` — validate flake + build the current system's host checks
-  (other-system checks eval only)
+  (other-system checks are skipped). nebula's check is its system before
+  the grafts (`system.replaceDependencies`); `nrs` and CI build the grafted
+  one
 - `nix build .#darwinConfigurations.<host>.system` — test-build a darwin host
-- `nix eval .#nixosConfigurations.nebula.config.system.build.toplevel.drvPath`
-  — full cross-eval of the NixOS host from a Mac (the pre-hardware gate)
+- `nix eval '.#checks.x86_64-linux."configurations:nixos:nebula".drvPath'`
+  — full cross-eval of the NixOS host from a Mac. Not
+  `…config.system.build.toplevel`: while a graft is on, that one evaluates
+  by building, so only on x86_64-linux
 - `nix eval .#darwinConfigurations.k.config.<path>` — evaluate specific values
 - `nix build .#packages.<system>.<package>` — build a specific package
 

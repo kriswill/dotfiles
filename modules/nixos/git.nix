@@ -7,7 +7,12 @@
 # alias and the podman filter) come from modules/nixos/user-packages.nix.
 {
   flake.modules.nixos.git =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       # Auto-capture: gh rewrites config.yml via atomic rename; a path unit
       # (inotify; systemd also watches the parent dirs, so the watch survives
@@ -34,9 +39,16 @@
         '';
       };
 
+      # git itself: programs.git puts its package in the system profile.
+      # The package is the git the system will hold, the replacement while
+      # a graft swaps it (lib/grafted.nix says why the profile needs that).
+      programs.git = {
+        enable = true;
+        package = import ../../lib/grafted.nix { inherit lib config; } pkgs.git;
+      };
+
       environment.systemPackages = builtins.attrValues {
         inherit (pkgs)
-          git
           gh # github CLI + git credential helper
           gh-config # snapshot/restore ~/.config/gh/config.yml <-> config/gh/ (see config/README.md)
           git-lfs # large file storage filters ([filter "lfs"] in shared config)

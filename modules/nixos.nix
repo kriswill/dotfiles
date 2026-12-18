@@ -65,10 +65,26 @@ in
     }
   ) config.configurations.nixos;
 
+  # The check is the system before its grafts (system.replaceDependencies):
+  # the same configuration with the rewrite made a no-op, so it is the very
+  # input of the rewrite that nrs and CI build. A grafted system evaluates
+  # by building, so only its own platform can evaluate it; this one
+  # evaluates on a Mac too. The graft list is left alone, because modules
+  # read it (Hermes picks its git and ffmpeg from it).
   config.flake.checks = lib.mkMerge (
     lib.mapAttrsToList (name: cfg: {
       ${cfg.config.nixpkgs.hostPlatform.system}."configurations:nixos:${name}" =
-        cfg.config.system.build.toplevel;
+        (cfg.extendModules {
+          modules = [
+            {
+              nixpkgs.overlays = [
+                (_final: _prev: {
+                  replaceDependencies = lib.makeOverridable (_: { drv, ... }: drv) { };
+                })
+              ];
+            }
+          ];
+        }).config.system.build.toplevel;
     }) config.flake.nixosConfigurations
   );
 }

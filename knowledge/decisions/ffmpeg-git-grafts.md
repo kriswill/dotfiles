@@ -121,6 +121,50 @@ Rejected:
   names keep their length, but IO-Socket-SSL has none, so send-email had to
   go either way.
 
+### Python modules (2026-12-17)
+
+The same method for Python: [Python Fixes](../modules/python-fixes.md) keeps
+one table of fixed module releases and grafts them into prebuilt programs.
+Two things differ from the other grafts. The fixed modules are also offered
+as a Python set for packages we build (FreeHand), which works on the Macs
+too. And a fix can be marked graft-only: urllib3 in the build set rebuilt
+38 derivations for FreeHand where 10 do. Replacing the default set with
+`pythonPackagesExtensions` was rejected on the same grounds as an overlay on
+git: 1,968 derivations on nebula.
+
+### The Macs (2026-12-17)
+
+A graft for nix-darwin was built and then dropped. nix-darwin has no
+`system.replaceDependencies`; a module that declares `system.build` a second
+time with an `apply` wraps `toplevel` without a fork, and on k the grafted
+system built, named itself consistently and passed `codesign -v` on all 25
+Mach-O files once the rewriter signed changed files again. An outside review
+(GPT-6.3-Astra under FreeHand) found the trick sound and the rollout not
+worth it:
+
+- **`nix flake check` on nebula would need a Mac.** Determinate Nix reads
+  `darwinConfigurations.<host>.system.system` to learn the platform, and on
+  a grafted system that attribute comes from a build.
+- **A new ad-hoc signature per Mach-O file is not a signed app.** Bundles
+  seal their resources; entitlements and the developer identity are lost.
+  Nothing rewritten on k was a bundle, but the mechanism would not notice
+  one.
+- **There is nothing to spare on a Mac.** The graft rewrote 23 paths on k,
+  two of them compiled programs (git-crypt, tig). No desktop stack sits on
+  FFmpeg there.
+
+So the Macs get FFmpeg 9.0.3 directly: [ffmpeg-fix](../modules/ffmpeg-fix.md)
+hands it to the three wrappers that run it (yazi, herdr-md, Hermes's
+ffprobe on mini). git stays as nixpkgs ships it: without a graft the
+Perl-free build is an overlay that rebuilds 33 derivations, for findings in
+gitweb and send-email.
+
+The review also changed nebula: the profile takes the replacement git
+directly (dangling links, see [git-graft](../modules/git-graft.md)), each
+FFmpeg build is judged by its own version, the IO-Socket-SSL condition no
+longer passes for a fix, and the flake check became the real pre-graft
+system (the rewrite made a no-op) so that it evaluates on a Mac.
+
 ## Consequences
 
 The swap compiles FFmpeg three times and git once, then copies: 38 paths
@@ -128,7 +172,8 @@ The swap compiles FFmpeg three times and git once, then copies: 38 paths
 nearly all of it PipeWire's dependents. Evaluation builds the base system
 first (import-from-derivation), as with brotli.
 
-mini's Hermes is unchanged: it still runs the release's git and the
+mini's Hermes keeps the release's git, and since 2026-12-17 takes its
+ffprobe from the fixed FFmpeg ([ffmpeg-fix](../modules/ffmpeg-fix.md)). It still runs the
 prebuilt macOS ffmpeg 9.0.1.
 
 nixploit matches FFmpeg by version range, and both advisories say "before

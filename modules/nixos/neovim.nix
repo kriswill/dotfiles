@@ -88,7 +88,7 @@
               delve # golang debugger `dlv`
               fswatch # file watcher - replaces libuv.fs_event in neovim v0.10
               gcc # provides `cc` — nvim-treesitter compiles parsers with it
-              git
+              # git comes from programs.git (./git.nix), which picks the grafted build
               gnumake
               ghostscript # needed by snacks to render PDFs with the `gs` command
               imagemagick

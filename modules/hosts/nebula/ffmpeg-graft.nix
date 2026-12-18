@@ -5,7 +5,9 @@
   # in the deband filter's coupling command) and CVE-2026-135743 (heap
   # out-of-bounds read/write in dynaudnorm), both 9.2, are fixed on the 9.0
   # branch since 2026-11-24 and released in 9.0.3 (2026-11-27). nixpkgs,
-  # master included, was still on 9.0.2 on 2026-12-17.
+  # master included, was still on 9.0.2 on 2026-12-17. The fixed build is
+  # defined in lib/ffmpeg-fix.nix, which the Macs use too
+  # (modules/darwin/ffmpeg-fix.nix).
   #
   # Three builds of it are in the system: `ffmpeg` (under qtwebengine,
   # qtmultimedia, mpv, localsearch, alsa-plugins), and `ffmpeg-headless` in 64
@@ -30,40 +32,34 @@
   #
   # ./hermes-agent.nix reads this list to hand Hermes the fixed build too.
   #
-  # Once nixpkgs ships 9.0.3 or later the list goes empty (no swap, no
-  # import-from-derivation) and a warning on every evaluation says to delete
-  # this file. knowledge/decisions/ffmpeg-git-grafts.md
+  # Each build is judged by its own version: one that nixpkgs has moved to
+  # 9.0.3 or later is left alone. Once all three are there the list goes
+  # empty (no swap, no import-from-derivation) and a warning on every
+  # evaluation says to delete this file. knowledge/decisions/ffmpeg-git-grafts.md
   configurations.nixos.nebula.module =
     { pkgs, lib, ... }:
     let
-      fixedVersion = "9.0.3";
-      isVulnerable =
-        version: lib.versions.majorMinor version == "9.0" && lib.versionOlder version fixedVersion;
-      needed = isVulnerable pkgs.ffmpeg.version;
-      # 9.0.3 already contains the openapv 1.1 fix nixpkgs patches into every
-      # 8.x and 9.x ("remove when >8.1.3 and >9.0.2"), so that patch goes.
-      bump =
-        ffmpeg:
-        (ffmpeg.override {
-          version = fixedVersion;
-          hash = "sha256-fUMzz2nDZoVQsm7al4Ao7RJVVRXhL/PifyRHvmvwb3A=";
-        }).overrideAttrs
-          (old: {
-            patches = builtins.filter (
-              patch: !(lib.isDerivation patch && patch.name == "openapv-1.1-compat.patch")
-            ) old.patches;
-          });
+      inherit (import ../../../lib/ffmpeg-fix.nix { inherit lib; }) fixedVersion isVulnerable bump;
       noCheck = ffmpeg: ffmpeg.overrideAttrs { doCheck = false; };
-      # One pair per output of a build.
+      # One pair per output of a build, and none for a build that is not
+      # vulnerable.
       swap =
         fix: ffmpeg:
         let
           fixed = fix (bump ffmpeg);
         in
-        map (output: {
-          oldDependency = ffmpeg.${output};
-          newDependency = fixed.${output};
-        }) ffmpeg.outputs;
+        lib.optionals (isVulnerable ffmpeg.version) (
+          map (output: {
+            oldDependency = ffmpeg.${output};
+            newDependency = fixed.${output};
+          }) ffmpeg.outputs
+        );
+      replacements =
+        lib.concatMap (swap lib.id) [
+          pkgs.ffmpeg
+          pkgs.ffmpeg-headless
+        ]
+        ++ swap noCheck pkgs.pkgsi686Linux.ffmpeg-headless;
     in
     {
       # The patched rewriter (flakes/replace-dependencies) while the graft is
@@ -74,21 +70,15 @@
       nixpkgs.overlays = [
         (final: prev: {
           replaceDirectDependencies =
-            if isVulnerable prev.ffmpeg.version then
+            if isVulnerable prev.ffmpeg.version || isVulnerable prev.ffmpeg-headless.version then
               (inputs.replace-dependencies.overlays.default final prev).replaceDirectDependencies
             else
               prev.replaceDirectDependencies;
         })
       ];
-      system.replaceDependencies.replacements = lib.optionals needed (
-        lib.concatMap (swap lib.id) [
-          pkgs.ffmpeg
-          pkgs.ffmpeg-headless
-        ]
-        ++ swap noCheck pkgs.pkgsi686Linux.ffmpeg-headless
-      );
+      system.replaceDependencies = { inherit replacements; };
       warnings =
-        lib.optional (!needed)
-          "nixpkgs now ships ffmpeg ${pkgs.ffmpeg.version}, so the ffmpeg ${fixedVersion} graft is switched off. Delete modules/hosts/nebula/ffmpeg-graft.nix (see knowledge/decisions/ffmpeg-git-grafts.md).";
+        lib.optional (replacements == [ ])
+          "nixpkgs now ships ffmpeg ${pkgs.ffmpeg.version}, so the ffmpeg ${fixedVersion} graft is switched off. Delete modules/hosts/nebula/ffmpeg-graft.nix, and lib/ffmpeg-fix.nix once modules/darwin/ffmpeg-fix.nix is gone too (see knowledge/decisions/ffmpeg-git-grafts.md).";
     };
 }

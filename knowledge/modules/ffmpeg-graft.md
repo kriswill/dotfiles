@@ -16,7 +16,8 @@ Why a graft, and what was rejected:
   and `pkgs.pkgsi686Linux.ffmpeg-headless`. The headless builds sit under
   PipeWire and are not in [nixploit](nebula-nixploit.md)'s report, because
   their package name matches no advisory product.
-- **The fixed build:** nixpkgs' own derivation with `version` and `hash`
+- **The fixed build:** `bump` in `lib/ffmpeg-fix.nix`, shared with the
+  Macs' [ffmpeg-fix](ffmpeg-fix.md): nixpkgs' own derivation with `version` and `hash`
   overridden, minus `openapv-1.1-compat.patch`, which 9.0.3 already
   contains. The Chromium `av_stream_get_first_dts` patch still applies,
   which qtwebengine needs.
@@ -30,8 +31,10 @@ Why a graft, and what was rejected:
 - **Who else reads the list:** [Hermes Agent (nebula)](nebula-hermes-agent.md)
   looks its ffmpeg up in `system.replaceDependencies.replacements`, so it
   gets the fixed build directly.
-- **Retirement:** when `pkgs.ffmpeg.version` leaves the 9.0 line or reaches
-  9.0.3, the list goes empty and a warning says to delete the file. Its
+- **Retirement:** each of the three builds is judged by its own version
+  and swapped only while it is a 9.0 release below 9.0.3, so a build
+  nixpkgs has moved ahead is never downgraded. When none is left the list
+  goes empty and a warning says to delete the file. Its
   twin, [git-graft](git-graft.md), retires on its own condition.
 
 ## Source
