@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- **Update**: [nebula](nebula.md) no longer installs GIMP (Kris edits images on a Mac). It was the only holder of graphviz 15.1.1 (16 high findings in the scan), gegl, babl, spidermonkey, openblas and icu4c 77.1, which leave with it: 22 store paths.
+
 - **Update**: [nebula](nebula.md) drops FileZilla (`programs.filezilla.enable = false`, overriding snowglobe's office profile) and OpenVPN (`networking.networkmanager.plugins = lib.mkForce [ ]`, emptying the list snowglobe's desktop module fills with the OpenVPN plugin): neither is used.
 
 - **Update**: [nebula](nebula.md) turns off MangoHud (`programs.mangohud.enable = false`, overriding snowglobe's gaming profile): installed by default and never used.
