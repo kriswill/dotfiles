@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- **Update**: discord-phoenix 2.0.101652 → 2.0.101989 on nebula. The nixpkgs PR (NixOS/nixpkgs#600743) is repinned to its head `dd662757`, but its `sources.json` still has stable 2.0.101652 and the client nagged to update, so the overlay in `modules/overlays.nix` now carries Discord's current stable build (version, URL and hash from Discord's update manifest) and applies it only while it is newer than the PR's own.
+
 - **Update**: Pinned [OKFlight 0.7.0](https://github.com/kriswill/okflight/releases/tag/v0.7.0) for the local and published viewers. On phones, use the bottom tabs to switch between Explore, Cards, 3D and Read. The reader’s Back arrow retraces linked documents before returning to the original view.
 
 - **Update**: every pin [pin-watch](packages/pin-watch.md) reported outdated is bumped. [Hermes Agent](packages/hermes-agent.md) 1.0.6 → 1.0.7: upstream's `nix/` changed only its pnpm hash and its `flake.lock` not at all, so our inputs stay; the macOS `pnpmDeps` hash is recomputed, and `writable-skill-copies.patch` is re-cut because 1.0.7's `_replace_skill_dir` now keeps local reference files (our `_copy_dir` takes its `dirs_exist_ok`). Its tool lock moves only Node (26.12.1 → 26.15.1); ffmpeg is still the 9.0.1 that nebula grafts. [mini](modules/mini-hermes-agent.md)'s signed CuaDriver 0.76.7 → 0.76.8. [Cognee](packages/cognee.md)'s dashboard 1.6.15 → 1.6.17 (three upstream files, no lockfile change; all 138 feature tests pass) and its Hermes plugin's source to cognee-integrations 03503b6, with no change under `integrations/hermes-agent`.

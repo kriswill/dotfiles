@@ -1221,17 +1221,17 @@
     "nixpkgs-discord-phoenix": {
       "flake": false,
       "locked": {
-        "lastModified": 1797446700,
-        "narHash": "sha256-kkkHO/zPEG1hWZNTrG14/hRWtE71jQVaBN4SXbM5w8E=",
+        "lastModified": 1797602700,
+        "narHash": "sha256-HzMhBsWX3FZTxwuFg1ALnDmOpq9+zzI7iSW21judYJ8=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "a7fd80ac28d776cc74469099e218c4595cc6b0da",
+        "rev": "dd662757251b338990a0375f5ccda989b629ccdb",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "a7fd80ac28d776cc74469099e218c4595cc6b0da",
+        "rev": "dd662757251b338990a0375f5ccda989b629ccdb",
         "type": "github"
       }
     },

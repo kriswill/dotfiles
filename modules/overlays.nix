@@ -77,21 +77,50 @@
     # The x86_64 build ships no icon and its desktop entry names the generic
     # `internet-chat`, so the entry is pointed at our own icon: Discord's,
     # with a gradient behind it to tell it from the Electron client.
-    discord-phoenix = final: _prev: {
-      discord-phoenix =
-        final.callPackage "${inputs.nixpkgs-discord-phoenix}/pkgs/by-name/di/discord-phoenix/package.nix"
-          {
-            callPackage =
-              path: args:
-              final.callPackage path (
-                args
-                // {
-                  makeDesktopItem =
-                    item: final.makeDesktopItem (item // { icon = "${../overlays/discord-phoenix.png}"; });
-                }
-              );
-          };
-    };
+    #
+    # The PR's sources.json trails Discord's stable channel, and the client
+    # nags to update when it does. `stable` below is the newer build, from
+    #   curl 'https://updates.discord.com/distributions/phoenix/manifests/latest?channel=stable&platform=linux&arch=x64'
+    # (`full.host_version`, `full.url`, `full.package_sha256`). It applies only
+    # while it is newer than the PR's own, so a later pin bump retires it.
+    discord-phoenix =
+      final: _prev:
+      let
+        stable = {
+          version = "2.0.101989";
+          url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101989/full.distro";
+          hash = "sha256:8db3777b002af772e2d6240ce61cb8360a52ab2f3bd8ba2e8caeed51e3862a6e";
+        };
+        fromPr =
+          final.callPackage "${inputs.nixpkgs-discord-phoenix}/pkgs/by-name/di/discord-phoenix/package.nix"
+            {
+              callPackage =
+                path: args:
+                final.callPackage path (
+                  args
+                  // {
+                    makeDesktopItem =
+                      item: final.makeDesktopItem (item // { icon = "${../overlays/discord-phoenix.png}"; });
+                  }
+                );
+            };
+      in
+      {
+        discord-phoenix =
+          if
+            final.stdenv.hostPlatform.system == "x86_64-linux"
+            && final.lib.versionOlder fromPr.version stable.version
+          then
+            fromPr.overrideAttrs {
+              inherit (stable) version;
+              src = final.fetchurl {
+                inherit (stable) url hash;
+                name = "discord-phoenix-stable-${stable.version}-x86_64-linux.distro";
+              };
+            }
+          else
+            fromPr;
+      };
     # tomato's source is a flake input (not a flake itself), so close over
     # `inputs` here like ccglass above.
     tomato = _final: prev: {

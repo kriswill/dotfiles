@@ -259,7 +259,7 @@
     # are used (overlay in modules/overlays.nix), built with our nixpkgs. Drop
     # this input and the overlay once the PR reaches nixos-unstable.
     nixpkgs-discord-phoenix = {
-      url = "github:NixOS/nixpkgs/a7fd80ac28d776cc74469099e218c4595cc6b0da";
+      url = "github:NixOS/nixpkgs/dd662757251b338990a0375f5ccda989b629ccdb";
       flake = false;
     };
     # tomato — Rust CLI to get/set TOML values preserving comments + formatting
