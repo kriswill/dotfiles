@@ -2,6 +2,10 @@
 
 ## 2026-12-18
 
+- **Creation**: [nix-daemon](nix-daemon.md): nebula runs nixpkgs' own Nix 2.35.6 and nix-daemon in place of Determinate Nix ([decision](../decisions/nebula-nixpkgs-nix.md)). [determinate](determinate.md) is the Macs' module only now.
+
+- **Deprecation**: the Determinate Nix sqlite and krb5 graft (`modules/hosts/nebula/determinate-nix-graft.nix`, its page and `scripts/check-grafted-nix.sh`) is removed with Determinate Nix on nebula.
+
 - **Update**: [neovim](neovim.md) is built with a switch that keeps in-band resize reports (mode 2048) off, on every host: each Herdr window showing a terminal answers that mode with its own pane's size, and nvim drew at another machine's size.
 
 - **Update**: [python-fixes](python-fixes.md) grafts grpcio 1.85.5 for the critical CVE-2026-149818, with its `dev` output (`alsoOutputs`); the entry stays on for 1.86.0, which is affected too, and takes 1.86.1 there.
@@ -18,7 +22,7 @@
 
 - **Creation**: [python-fixes](python-fixes.md): one table of fixed Python module releases (`lib/python-fixes.nix`: urllib3 2.8.0, httpx2/httpcore2 2.18.1, pydantic 2.14.4 with pydantic-core 2.50.5, opentelemetry-api 1.46.2, truststore without its bogus dependencies), grafted into prebuilt programs on NixOS and offered as `pkgs.pythonFixes.packages` for packages we build. Each fix switches off and names itself for deletion when nixpkgs catches up.
 
-- **Creation**: [determinate-nix-graft](determinate-nix-graft.md) swaps sqlite 3.54.1 and krb5 1.22.3, built with Determinate's toolchain, into Determinate Nix; `scripts/check-grafted-nix.sh` tests the rewritten nix before a switch.
+- **Creation**: determinate-nix-graft swaps sqlite 3.54.1 and krb5 1.22.3, built with Determinate's toolchain, into Determinate Nix; `scripts/check-grafted-nix.sh` tests the rewritten nix before a switch.
 
 - **Creation**: [ffmpeg-graft](ffmpeg-graft.md) swaps FFmpeg 9.0.3 into nebula for CVE-2026-135736 and CVE-2026-135743; [git-graft](git-graft.md) swaps in a git without Perl, which drops CGI, IO-Socket-SSL and Mozilla-CA.
 

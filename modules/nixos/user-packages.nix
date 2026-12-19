@@ -39,7 +39,6 @@
         zip.enable = true;
 
         # Prebuilt nix-index db: zsh command-not-found + comma-with-db (`, prog`).
-        # modules/nixos/determinate.nix overlays `comma` to use the system nix.
         nix-index-database.comma.enable = true;
       };
     };

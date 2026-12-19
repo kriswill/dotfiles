@@ -1,9 +1,9 @@
 ---
-type: Dual Module
+type: Darwin Module
 title: Determinate
-description: 'Determinate Nix — Nix plus determinate-nixd, which owns /etc/nix/nix.conf — wired on both OSes through the determinate flake''s modules, so each host''s own Nix settings are declared and land in /etc/nix/nix.custom.conf.'
+description: 'Determinate Nix — Nix plus determinate-nixd, which owns /etc/nix/nix.conf — wired on the Macs through the determinate flake''s nix-darwin module, so each Mac''s own Nix settings are declared and land in /etc/nix/nix.custom.conf. nebula left it on 2026-12-18.'
 resource: modules/darwin/determinate.nix
-tags: [darwin-module, nixos-module]
+tags: [darwin-module]
 generated: { by: claude-code/opus-5.5, at: 2026-11-29T16:30:00-08:00 }
 sources:
   - id: determinate-nixd
@@ -15,33 +15,13 @@ sources:
 ---
 
 determinate-nixd owns `/etc/nix/nix.conf` and includes
-`/etc/nix/nix.custom.conf`, where the host's own settings go. Both twins
-import the `determinate` flake input's module for their class.[^determinate-flake]
-They are a cross-OS twin
-([pattern](../patterns/cross-os-module-twins.md)), universal within each
-class, auto-discovered via the
-[Dendritic module layout](../patterns/dendritic-modules.md).
-
-## NixOS (nebula)
-
-Determinate Nix replaces snowglobe-factory's Lix default. snowglobe sets
-`nix.package` at priority 1337 (setDefault), so the determinate module's
-plain assignment wins, with no fork and no mkForce. The NixOS-generated
-`nix.settings` reach `nix.custom.conf`, so snowglobe's settings survive.
-Why Lix had to go: [Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md).
-
-On top of that the module adds the install.determinate.systems substituter
-and FlakeHub cache key, and pins `nix.registry.nixpkgs.flake` to this
-flake's nixpkgs (otherwise determinate pins the registry to FlakeHub's
-nixpkgs-weekly). It also sets `narinfo-cache-negative-ttl = 300` (default
-3600). Without it, an `nrs` run before CI has pushed nebula's toplevel to
-FlakeHub Cache leaves the misses cached, and later runs keep building
-locally for up to an hour after the paths arrive. The daemon does the
-lookups and `k` is not trusted, so it can't be overridden per command.
-Measured 2026-10-24 against a throwaway HTTP cache on localhost. A path
-published 2 s after a recorded miss was found at t=303 s with 300. With the
-old 3600 it was still missing at t=343 s. No HTTP request was made while the
-miss was cached.
+`/etc/nix/nix.custom.conf`, where the host's own settings go. The module
+imports the `determinate` flake input's nix-darwin module,[^determinate-flake]
+is universal within the class and is auto-discovered via the
+[Dendritic module layout](../patterns/dendritic-modules.md). It had a NixOS
+twin until 2026-12-18, when nebula moved to nixpkgs' own Nix
+([nix-daemon](nix-daemon.md),
+[decision](../decisions/nebula-nixpkgs-nix.md)).
 
 ## darwin (the Macs)
 
@@ -86,7 +66,6 @@ sets the same value.
 ## Source
 
 - darwin module: [`modules/darwin/determinate.nix`](../../modules/darwin/determinate.nix)
-- NixOS module: [`modules/nixos/determinate.nix`](../../modules/nixos/determinate.nix)
 
 [^determinate-nixd]: Determinate Nixd (configuration and defaults)
 [^determinate-flake]: determinate flake (nixosModules / darwinModules)

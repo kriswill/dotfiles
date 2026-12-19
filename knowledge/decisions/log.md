@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- **Creation**: [nebula Runs nixpkgs' Nix](nebula-nixpkgs-nix.md): nebula leaves Determinate Nix (closed determinate-nixd, its own lagging library copies, 31 wasmtime findings with nothing to swap in) and gives up FlakeHub Cache, lazy trees and parallel evaluation. The Macs stay. [Replace Lix With Determinate Nix](lix-to-determinate.md) is marked replaced on nebula.
+
 - **Update**: [pi as a bun-compiled binary](pi-bun-compiled-binary.md) gains one compile flag that is not upstream's, bun 1.5's `--trim`: 82 MiB instead of 147 MiB, at the cost of the executable no longer running as bun.
 
 ## 2026-12-17

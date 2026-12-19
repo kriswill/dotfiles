@@ -197,8 +197,8 @@
           }
         ]
         # The only busybox here is the /bin/sh Nix mounts in build sandboxes
-        # (busybox-sandbox-shell: Determinate Nix, and the nixpkgs Nix libraries
-        # under cachix, nixd, devenv and nix-eval-jobs). It is built with ash
+        # (busybox-sandbox-shell: the nixpkgs Nix libraries under the system's
+        # nix, cachix, nixd, devenv and nix-eval-jobs). It is built with ash
         # alone, so findings in other applets can't apply. Checked 2026-12-17:
         # neither binary contains tftp, ftpd, awk, tar, netstat or unzip code.
         # The two ash findings (CVE-2026-38754, CVE-2026-38755) stay visible.

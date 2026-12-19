@@ -68,9 +68,11 @@
     };
 
     ### nixos
-    # Determinate Nix on nebula (replaces snowglobe-factory's Lix default; the Macs
-    # are already on Determinate, installer-managed). Deliberately NO nixpkgs
-    # follows: upstream recommends against it (FlakeHub cache misses).
+    # Determinate Nix's nix-darwin module, for the Macs (installer-managed
+    # Determinate; modules/darwin/determinate.nix). nebula used its NixOS
+    # module until 2026-12-18 and runs nixpkgs' Nix now
+    # (modules/nixos/nix-daemon.nix). Deliberately NO nixpkgs follows:
+    # upstream recommends against it (FlakeHub cache misses).
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
@@ -188,7 +190,7 @@
     };
 
     # nixpkgs' replaceDirectDependencies, patched (./flakes/replace-dependencies):
-    # used by nebula's ffmpeg, git and Determinate Nix grafts
+    # used by nebula's ffmpeg and git grafts
     # (modules/hosts/nebula/*-graft.nix);
     # kept between grafts for the next one.
     replace-dependencies = {

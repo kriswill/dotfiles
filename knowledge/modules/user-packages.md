@@ -47,8 +47,7 @@ decision](../decisions/stow-os-skip-lists.md)), and jq/brightnessctl in the
 options back on (nixpkgs modules for bat/lazygit, snowglobe's program
 modules for the rest) and imports the `nix-index-database` flake input —
 snowglobe dropped that input too — for the prebuilt command-not-found db
-and comma-with-db (`, prog`; [determinate](determinate.md) overlays comma to
-use the system nix). Tools other nixos modules already install (eza/fzf/fd in
+and comma-with-db (`, prog`). Tools other nixos modules already install (eza/fzf/fd in
 [zsh](zsh.md), the git suite, the nvim toolchain, Bun/Node via
 [node-runtime](node-runtime.md)) are not repeated.
 

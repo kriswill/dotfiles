@@ -106,6 +106,9 @@ observation removed the entire hard part.
   consume with a one-time `determinate-nixd login` per machine (Determinate
   Nix auto-configures substituter, netrc, and trusted keys; pull verified
   on `k` 2026-07-11 via `nix store info --store https://cache.flakehub.com`).
+  Since 2026-12-18 only the Macs consume it: nebula runs nixpkgs' Nix
+  without determinate-nixd ([nebula Runs nixpkgs' Nix](nebula-nixpkgs-nix.md)),
+  so its CI job is a build check whose pushed closure nebula can't fetch.
 - **Accepted cost (revised 2026-07-12):** originally hyprland AND noctalia
   followed this flake's nixpkgs, so their upstream caches could never hit and
   every bump PR rebuilt them from source on the nebula job. The hyprland half

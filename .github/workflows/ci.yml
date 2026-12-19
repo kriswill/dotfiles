@@ -6,7 +6,9 @@
 # Both jobs push what they build to FlakeHub Cache (private; paid
 # Determinate account) via flakehub-cache-action — FlakeHub forbids ad-hoc
 # push, CI OIDC is the only way in, so this workflow is what populates the
-# cache the hosts pull from (`determinate-nixd login` per machine). Auth is
+# cache the Macs pull from (`determinate-nixd login` per machine; nebula
+# runs nixpkgs' Nix since 2026-12-18 and can't fetch from it, so its job is
+# a build check). Auth is
 # the job's OIDC JWT (`id-token: write`) — no FlakeHub secret exists. Fork
 # PRs get no id-token, so they build without cache push (warns, still green).
 #

@@ -9,7 +9,10 @@ that keeps switching safe, and what to do when something looks wrong.
 > **Verified 2026-10-24** against `pkgs/nrs.sh` as of commit `b95c62b`, and by
 > running it:
 > - on **nebula**: NixOS, nixpkgs `3ec6363`, Determinate Nix 3.24.0
->   (Nix 2.35.3), systemd 262, GRUB;
+>   (Nix 2.35.3), systemd 262, GRUB. Since 2026-12-18 nebula runs nixpkgs'
+>   own Nix 2.35.6 and has no FlakeHub Cache: what cache.nixos.org and
+>   hyprland.cachix.org lack is built locally
+>   (`knowledge/decisions/nebula-nixpkgs-nix.md`);
 > - on **k**: nix-darwin `bb0b90d`.
 >
 > nrs replaced nh that day; until then it ran beside nh as `nrs2`. The
@@ -341,7 +344,6 @@ that actually happened.
 | Capture oneshots | Helium, Noctalia and gh capture units set `restartIfChanged = false` and `TimeoutStartSec = "2min"`. herdr-update-check is `Type=exec`. | `modules/hosts/nebula/users/k/`, [`modules/nixos/git.nix`](../modules/nixos/git.nix) |
 | GRUB menu roots | Every bootloader install GC-roots each system the menu lists, in `/nix/var/nix/gcroots/grub-menu` (root:root 0755, through `nix-store --add-root`). No GC can strand a menu entry. | [`modules/nixos/grub-menu-roots.sh`](../modules/nixos/grub-menu-roots.sh) |
 | Boot-history retention | The nightly `nix-gc` only collects. Its pre-step prunes the system profile by boot history (figure below); other profiles keep 7 days. | [`modules/nixos/prune-generations.sh`](../modules/nixos/prune-generations.sh) |
-| Short negative cache | `narinfo-cache-negative-ttl = 300`. Measured: a path published 2 s after a recorded miss was found at t=303 s, while the old 3600 still hid it at t=343 s. | [`modules/nixos/determinate.nix`](../modules/nixos/determinate.nix) |
 | Weekly store optimise | `auto-optimise-store` off; `nix-store --optimise` Sundays at 04:00. Measured: inline deduplication would have added 2.8 s to an 8.2 s download of texliveMedium. | [`modules/nixos/store-optimise.nix`](../modules/nixos/store-optimise.nix) |
 | Static Windows entry | os-prober off: a fixed chainload entry, so a switch doesn't mount the other disk. | [`modules/hosts/nebula/configuration.nix`](../modules/hosts/nebula/configuration.nix) |
 | initrd emergency access | An initrd failure drops to a usable console, not to a USB stick. | [`modules/hosts/nebula/configuration.nix`](../modules/hosts/nebula/configuration.nix) |

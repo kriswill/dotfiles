@@ -97,8 +97,8 @@ nixpkgs ships Samba 4.25.3.
 
 Seven busybox 1.37.0 findings are ignored as not compiled in (2026-12-17).
 The only busybox on nebula is the `/bin/sh` Nix mounts in build sandboxes,
-from Determinate Nix and from the nixpkgs Nix libraries under cachix, nixd,
-devenv and nix-eval-jobs. It is built with `ash` alone: neither binary
+from the nixpkgs Nix libraries under the system's nix, cachix, nixd, devenv
+and nix-eval-jobs (and, until 2026-12-18, Determinate Nix). It is built with `ash` alone: neither binary
 contains tftpd, ftpd, awk, tar, netstat or archive code, which is where the
 seven are (the 9.3 tftpd path traversal CVE-2026-136411 among them). The
 two `ash` findings, CVE-2026-38754 and CVE-2026-38755, stay visible. Rules

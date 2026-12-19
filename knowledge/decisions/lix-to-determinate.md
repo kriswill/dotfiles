@@ -6,7 +6,9 @@ tags: [nix, flakes, sub-flakes]
 generated: { by: okflight/0.4.0, at: 2026-07-03T21:45:00-07:00 }
 ---
 
-**Status:** active. **Where:** [determinate](../modules/determinate.md). Since
+**Status:** replaced on nebula on 2026-12-18 by
+[nebula Runs nixpkgs' Nix](nebula-nixpkgs-nix.md); the reason Lix had to go
+still holds. **Where:** [determinate](../modules/determinate.md). Since
 2026-11-29 the Macs also import Determinate's nix-darwin module, for their own
 settings ([LAN Nix cache](lan-nix-cache.md)); this decision was nebula's
 only — the Macs were already on Determinate (installer-managed,

@@ -1,6 +1,7 @@
-# Determinate Nix's own nix-darwin module, the twin of
-# modules/nixos/determinate.nix. determinate-nixd owns /etc/nix/nix.conf,
-# which includes /etc/nix/nix.custom.conf; this module writes that file from
+# Determinate Nix's own nix-darwin module. (nebula left Determinate Nix on
+# 2026-12-18: modules/nixos/nix-daemon.nix.) determinate-nixd owns
+# /etc/nix/nix.conf, which includes /etc/nix/nix.custom.conf; this module
+# writes that file from
 # determinateNix.customSettings (set by modules/darwin/nix-cache.nix), so the
 # Macs' own Nix settings are declared rather than hand-edited. It also turns
 # off nix-darwin's nix module, as core.nix already does.

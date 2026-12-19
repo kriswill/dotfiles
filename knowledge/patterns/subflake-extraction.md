@@ -33,7 +33,9 @@ one-line-swap property held.)
 Relative-path inputs need Nix ≥2.26 to lock stably (a relative `path` node
 with a `parent` field); under Lix they re-locked to machine-local store paths
 on every tree edit, churning `flake.lock` — the reason nebula moved to
-Determinate Nix ([Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md)).
+Determinate Nix ([Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md))
+and, since 2026-12-18, runs nixpkgs' own Nix rather than Lix
+([nebula Runs nixpkgs' Nix](../decisions/nebula-nixpkgs-nix.md)).
 
 Worked examples: [ccglass](../packages/ccglass.md) and
 [apple-container](../packages/apple-container.md) (which also exports a

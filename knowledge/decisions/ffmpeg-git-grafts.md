@@ -192,14 +192,14 @@ only to patchelf 0.19.x ([hermes-agent](../packages/hermes-agent.md)).
 The git and ffmpeg overrides stay, because the git graft and PM's prebuilt
 ffmpeg are separate from the nixpkgs pin.
 
-A third graft followed, also on 2026-12-17:
-[determinate-nix-graft](../modules/determinate-nix-graft.md) swaps a fixed
+A third graft followed, also on 2026-12-17, and was retired on 2026-12-18
+when nebula left Determinate Nix
+([nebula Runs nixpkgs' Nix](nebula-nixpkgs-nix.md)): it swapped a fixed
 sqlite and krb5 into Determinate Nix. Its lesson applies to any graft into
 a package from another nixpkgs: the replacement has to be built with that
-package's toolchain. Our own sqlite needs glibc 2.44, Determinate Nix runs
+package's toolchain. Our own sqlite needs glibc 2.44, Determinate Nix ran
 on 2.42, and the rewritten nix would not start. The dry build did not show
-it; running the binary did, which is what `scripts/check-grafted-nix.sh` is
-for.
+it; running the binary did.
 
 Not grafted: busybox 1.37.0 and cyrus-sasl 2.1.28. The busybox critical is
 a tftpd path traversal, open through 1.38.0, but the only busybox here is

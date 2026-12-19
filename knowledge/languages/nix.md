@@ -1,7 +1,7 @@
 ---
 type: Language
 title: Nix Language
-description: 'The lazy, pure, functional DSL every .nix file here is written in — evaluated by Determinate Nix, authored in dendritic idioms, kept clean by deadnix/statix/nixfmt and nil_ls.'
+description: 'The lazy, pure, functional DSL every .nix file here is written in — evaluated by Determinate Nix on the Macs and nixpkgs'' Nix on nebula, authored in dendritic idioms, kept clean by deadnix/statix/nixfmt and nil_ls.'
 tags: [nix, language]
 generated: { by: okflight/0.4.0, at: 2026-07-04T00:00:00-07:00 }
 sources:
@@ -25,9 +25,10 @@ daemon — is the [Nix runtime](../runtimes/nix.md).
 
 ## How this repo uses it
 
-- **Evaluator:** all hosts run Determinate Nix — chosen because the
-  `./flakes/*` relative-path sub-flake inputs need Nix ≥ 2.26's path-input
-  locking, which Lix lacked (see
+- **Evaluator:** the Macs run Determinate Nix and nebula nixpkgs' own Nix
+  ([nebula Runs nixpkgs' Nix](../decisions/nebula-nixpkgs-nix.md)). Both have
+  the Nix ≥ 2.26 path-input locking the `./flakes/*` relative-path
+  sub-flake inputs need, which Lix lacked (see
   [Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md)).
 - **Laziness as a feature:** the single `flake.overlays` set applies to
   both OSes because one-OS overlays either guard internally or only *add*

@@ -1,7 +1,7 @@
 ---
 type: Runtime
 title: Nix Runtime
-description: 'The executable half of Nix — evaluator, immutable /nix/store, and privileged nix-daemon realising derivations; every host here runs Determinate Nix, chosen for the ≥2.26 relative-path locking the sub-flakes depend on.'
+description: 'The executable half of Nix — evaluator, immutable /nix/store, and privileged nix-daemon realising derivations; the Macs run Determinate Nix and nebula nixpkgs'' own Nix, both with the ≥2.26 relative-path locking the sub-flakes depend on.'
 tags: [nix, runtime, determinate]
 generated: { by: okflight/0.4.0, at: 2026-08-02T17:10:00-07:00 }
 sources:
@@ -24,22 +24,25 @@ daemon.
 
 ## How this repo uses it
 
-- **Implementation: Determinate Nix on every host.** On the Macs it is
-  installer-managed and nix-darwin keeps its hands off
-  (`nix.enable = mkForce false` in [core](../modules/core.md)); on nebula
-  the [determinate](../modules/determinate.md) module's plain `nix.package`
-  assignment outbids snowglobe-factory's Lix `setDefault`. Either way
-  `determinate-nixd` owns `/etc/nix/nix.conf`, including the class-generated
-  settings via `nix.custom.conf`.
-- **Why this runtime:** the `./flakes/*` relative-path sub-flake inputs need
-  Nix ≥ 2.26's parent-relative locking, which Lix froze out — the switch is
-  recorded in [Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md).
-  Lazy trees (default in Determinate ≥ 3.5) also stop every eval copying
-  the whole repo into the store.
-- **Registry and caches:** the flake registry's `nixpkgs` is pinned to this
-  flake's own input (overriding Determinate's nixpkgs-weekly default), and
-  the FlakeHub cache + install.determinate.systems substituters are
-  declared declaratively.
+- **Implementation: Determinate Nix on the Macs, nixpkgs' Nix on nebula.**
+  On the Macs it is installer-managed and nix-darwin keeps its hands off
+  (`nix.enable = mkForce false` in [core](../modules/core.md));
+  `determinate-nixd` owns `/etc/nix/nix.conf` and includes the generated
+  settings via `nix.custom.conf` ([determinate](../modules/determinate.md)).
+  nebula ran Determinate Nix until 2026-12-18 and now sets
+  `nix.package = pkgs.nix`, which outbids snowglobe-factory's Lix
+  `setDefault` ([nix-daemon](../modules/nix-daemon.md),
+  [nebula Runs nixpkgs' Nix](../decisions/nebula-nixpkgs-nix.md)).
+- **Why not Lix:** the `./flakes/*` relative-path sub-flake inputs need
+  Nix ≥ 2.26's parent-relative locking, which Lix froze out
+  ([Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md)).
+  Both implementations in use read the same `flake.lock` and evaluate this
+  flake to the same derivations. Lazy trees (Determinate only) stop every
+  eval copying the whole repo into the store; nebula copies it.
+- **Registry and caches:** nebula pins the flake registry's `nixpkgs` to
+  this flake's own input. The Macs substitute from FlakeHub Cache, which CI
+  fills, and from each other; nebula from cache.nixos.org and
+  hyprland.cachix.org only.
 - **One daemon per machine is a contract.** Tools that shell out to `nix`
   must use the host's runtime rather than bundle their own — a
   shell-provided nix would disagree with the daemon about store paths and

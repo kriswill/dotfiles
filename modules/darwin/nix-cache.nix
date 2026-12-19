@@ -158,8 +158,7 @@
               fallback = lib.mkDefault true;
               connect-timeout = lib.mkDefault 2;
               # Forget a miss after 5 minutes instead of an hour, so a path a
-              # peer is still building is found once it lands. As on nebula
-              # (modules/nixos/determinate.nix), for the same reason.
+              # peer is still building is found once it lands.
               narinfo-cache-negative-ttl = lib.mkDefault 300;
             };
           }
