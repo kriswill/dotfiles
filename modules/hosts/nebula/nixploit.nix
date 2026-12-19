@@ -1,12 +1,21 @@
 {
   configurations.nixos.nebula.module =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       # Findings ignored because the server they are in does not run here.
       # Each group names the option that would start it. `assertions` below
       # fails the build if that option is on while the package is older than
       # a rule's fix, or the fix is unknown (`fixedIn = null`), so a rule
       # cannot outlive its reason. Advisories read 2026-12-17.
+      #
+      # A group with `ignore = false` writes no ignore rules and keeps only
+      # that check: the scan no longer counts its findings, so nothing else
+      # would say that turning the server on is unsafe.
       notRunning = [
         {
           package = "krb5";
@@ -44,44 +53,41 @@
             }
           ];
         }
-        # Samba is here only as the client library under gvfs.
-        # CVE-2026-126983 (AES-128-GMAC signing) is in the client too, so it
-        # is not ignored.
+        # Samba is here only as the client library under gvfs. Its five
+        # server findings had ignore rules until 2026-12-18; the scan has
+        # since filed every Samba finding as unmatched ("unknown", not
+        # counted), so the rules matched nothing and only the check is left.
         {
           package = "samba";
           what = "Samba server";
           option = "services.samba.enable";
           enabled = config.services.samba.enable;
           inherit (config.services.samba.package) version;
+          ignore = false;
           rules = [
             {
               id = "CVE-2026-110538";
-              fingerprint = "6e62f97c190440ffa014b79feab1eadee3bdd67a5f07ba0dc82c3c92d1190afe";
               fixedIn = "4.25.3";
               where = "the AD DC LDAP server";
             }
             {
               id = "CVE-2026-120972";
-              fingerprint = "6e62f97c190440ffa014b79feab1eadee3bdd67a5f07ba0dc82c3c92d1190afe";
               fixedIn = "4.25.3";
               where = "the file server (smbd session reauthentication)";
             }
             {
               id = "CVE-2026-125628";
-              fingerprint = "4a44d211c7f62509a9f76c61e0cad14e097166f75decc0e79f8da7229777c3d1";
               fixedIn = "4.25.3";
               where = "the AD DC LDAP server";
             }
             # The records for these two give no fixed version.
             {
               id = "CVE-2026-58221";
-              fingerprint = "a9c307a0589729680a7ce36d373a43902937f10efc9d811802e75f73ef392259";
               fixedIn = null;
               where = "the AD DC LDAP server";
             }
             {
               id = "CVE-2026-135109";
-              fingerprint = "b1455b9081541b76a03ff9524c1246318d13d0459d499ac3e325999f57ddeb26";
               fixedIn = null;
               where = "the SAMR password-change server";
             }
@@ -121,13 +127,6 @@
         # Reviewed findings. The fingerprint pins each rule to the evidence it
         # was reviewed against; if that changes, the finding comes back.
         settings.ignore = [
-          {
-            package = "libmad";
-            id = "CVE-2018-7263";
-            bucket = "affected";
-            fingerprint = "dc83a783dcf76d806dd88528d31515680108b17a35d51568f3d3cb6b7f934758";
-            reason = "Misattributed: the double free is in the caller (mpg321; Debian traced the duplicate CVE-2017-11552 there, #870406). mpg321 is not installed; sox and VLC use libmad's low-level stream/frame/synth API and never call mad_decoder_run. Tenacity libmad 0.16.5 leaves decoder.c unchanged, so no upgrade fixes it.";
-          }
           # nixpkgs builds cyrus-sasl without the SRP plugin: lib/sasl2 has no
           # libsrp and libsasl2 has no SRP code (checked 2026-12-17).
           {
@@ -136,6 +135,51 @@
             bucket = "affected";
             fingerprint = "ddfb86c06dd5fa5a8caa04f4ae73ab489c58df0eef53bad2fd8174faa783b1ec";
             reason = "Not compiled in: the bypass is in the SRP plugin (plugins/srp.c), which nixpkgs does not build.";
+          }
+          # cJSON is here only under librist (FFmpeg's rist:// protocol, and
+          # through FFmpeg the Steam and Battle.net sandboxes). Checked
+          # 2026-12-18 on both the 64-bit and 32-bit copies: nixpkgs builds no
+          # libcjson_utils, where four of the findings are, and librist
+          # imports eight functions that only build and print its own
+          # statistics object, never cJSON_Compare or a parser. An assertion
+          # below fails the build if nixpkgs turns the utilities on.
+          # CVE-2026-16554 (an integer overflow whose record names no
+          # function) stays visible. No release after 1.7.19 fixes any of
+          # them.
+          {
+            package = "cjson";
+            id = "CVE-2026-29036";
+            bucket = "affected";
+            fingerprint = "f72875fbb7e3ca0f4a113a20d70d55ac4cacf5676e50928b856f3fdd13f34e35";
+            reason = "Not compiled in: the bug is in JSON Pointer escape decoding (cJSON_Utils.c), and nixpkgs builds cJSON without the utilities library (no libcjson_utils).";
+          }
+          {
+            package = "cjson";
+            id = "CVE-2026-67215";
+            bucket = "affected";
+            fingerprint = "d93edf727e2ea4f2ce91d03b5f2197188984fb0b7ba822506f27d09ea5345ddc";
+            reason = "Not compiled in: the bug is in JSON Patch copy/add (cJSON_Utils.c), and nixpkgs builds cJSON without the utilities library (no libcjson_utils).";
+          }
+          {
+            package = "cjson";
+            id = "CVE-2026-67217";
+            bucket = "affected";
+            fingerprint = "d93edf727e2ea4f2ce91d03b5f2197188984fb0b7ba822506f27d09ea5345ddc";
+            reason = "Not compiled in: the bug is in JSON Patch application (cJSON_Utils.c), and nixpkgs builds cJSON without the utilities library (no libcjson_utils).";
+          }
+          {
+            package = "cjson";
+            id = "CVE-2026-87933";
+            bucket = "affected";
+            fingerprint = "cec9229554b8e82b5ec00bfed6586e01eb7143b82e83008819e8f76e4ba031d8";
+            reason = "Not compiled in: the bug is in cJSONUtils_MergePatch (cJSON_Utils.c), and nixpkgs builds cJSON without the utilities library (no libcjson_utils).";
+          }
+          {
+            package = "cjson";
+            id = "CVE-2026-67216";
+            bucket = "affected";
+            fingerprint = "d93edf727e2ea4f2ce91d03b5f2197188984fb0b7ba822506f27d09ea5345ddc";
+            reason = "Not called: the bug is in cJSON_Compare, and librist, the only program here that links cJSON, never calls it (it imports only the functions that create, fill, print and delete an object).";
           }
           # Python's css-parser (ebook-utils/css-parser, a cssutils fork that
           # Gajim uses) shares a name with the Ruby gem premailer/css_parser.
@@ -174,26 +218,6 @@
             bucket = "affected";
             fingerprint = "aaaf9c02f073cde8be520d567d0f2faab18fa8afc78242405e0115cd46a1709f";
             reason = "Windows only: the traversal needs a drive-letter URI in TemplateLookup.";
-          }
-          # Both advisories say "before 9.1", but release/9.0 took the fixes and
-          # tagged them in n9.0.3, which ./ffmpeg-graft.nix swaps in. The rules
-          # name that version, so an older ffmpeg still reports. Drop them with
-          # the graft once nixpkgs ships a release the advisories clear.
-          {
-            package = "ffmpeg";
-            version = "9.0.3";
-            id = "CVE-2026-135736";
-            bucket = "affected";
-            fingerprint = "044d6f6df175b53523c0b22060b0dc9c7ee26622ebaf0fb075eb6b4b13abf166";
-            reason = "Fixed in 9.0.3: release/9.0 commit ce132eb0331f (vf_deband rejects the coupling command for subsampled formats) is in tag n9.0.3.";
-          }
-          {
-            package = "ffmpeg";
-            version = "9.0.3";
-            id = "CVE-2026-135743";
-            bucket = "affected";
-            fingerprint = "0fae8db5a05f3a6c835c2f490065bbeff2999c45b7b053774d6d0b1f1f9005d3";
-            reason = "Fixed in 9.0.3: release/9.0 commits 09c7df297109, e0e0fbd0b704, f49b4466febd and 58a0ba5be986 (af_dynaudnorm frame length and window resizing) are in tag n9.0.3.";
           }
         ]
         # The only busybox here is the /bin/sh Nix mounts in build sandboxes
@@ -260,13 +284,27 @@
             bucket = "affected";
             reason = "Not running: the finding is in ${rule.where}, and nebula has no ${group.what}. The build fails if ${group.option} is set while the rule stands.";
           }) group.rules
-        ) notRunning;
+        ) (builtins.filter (group: group.ignore or true) notRunning);
       };
 
-      assertions = map (group: {
+      assertions = [
+        {
+          assertion = !lib.any (lib.hasInfix "ENABLE_CJSON_UTILS") (pkgs.cjson.cmakeFlags or [ ]);
+          message = ''
+            nixpkgs' cjson now sets ENABLE_CJSON_UTILS, but
+            modules/hosts/nebula/nixploit.nix ignores four cJSON findings
+            (CVE-2026-29036, CVE-2026-67215, CVE-2026-67217, CVE-2026-87933)
+            on the grounds that the utilities library is not built. Check
+            whether it is built now and remove those rules if so.
+          '';
+        }
+      ]
+      ++ map (group: {
         assertion = !group.enabled || unfixed group == [ ];
         message = ''
-          ${group.option} is on, but modules/hosts/nebula/nixploit.nix ignores
+          ${group.option} is on, but modules/hosts/nebula/nixploit.nix ${
+            if group.ignore or true then "ignores" else "lists"
+          }
           ${group.package} findings on the grounds that nebula has no ${group.what}:
           ${
             lib.concatMapStringsSep ", " (
@@ -277,7 +315,7 @@
             ) (unfixed group)
           }.
           The installed ${group.package} is ${group.version}. Upgrade it past the fix, or
-          remove those rules from `notRunning` and rescan, before turning this on.
+          remove those entries from `notRunning` and rescan, before turning this on.
         '';
       }) notRunning;
 

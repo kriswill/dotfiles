@@ -14,8 +14,9 @@ Why the Macs don't graft:
 [the ffmpeg and git grafts decision](../decisions/ffmpeg-git-grafts.md).
 
 - **What it fixes:** CVE-2026-135736 and CVE-2026-135743, fixed in FFmpeg
-  9.0.3. The fixed build is `bump` in `lib/ffmpeg-fix.nix`, the same one
-  nebula's [ffmpeg-graft](ffmpeg-graft.md) swaps in.
+  9.0.3. The fixed build is `bump` in `lib/ffmpeg-fix.nix`. nebula's
+  [ffmpeg-graft](ffmpeg-graft.md) used it until 2026-12-18 and now takes
+  the same file's `next` (9.1); the Macs stay on 9.0.3.
 - **Who gets it:** the three programs that hold `ffmpeg-headless` on a
   Mac. yazi (video thumbnails) through an overlay on its wrapper; herdr-md
   (video in the viewer) and Hermes (ffprobe, on mini) through their package

@@ -26,7 +26,12 @@
       # Off since 2026-10-25: its FHS runtime was the only thing pulling in
       # ffmpeg 6.1.6 (39 nixploit findings).
       programs.lutris.enable = false;
+      # Off since 2026-12-18: the performance overlay was never set up or
+      # used (no config, no launch option, not in shell history).
+      programs.mangohud.enable = false;
       snowglobe-factory.profiles.office.enable = true;
+      # Off since 2026-12-18: unused.
+      programs.filezilla.enable = false;
       # snowglobe's default (libreoffice-fresh) is a deprecated nixpkgs alias
       # since the upstream fresh/still split ended — it warns on every eval.
       # Drop this override if snowglobe-factory moves to libreoffice-stable.
@@ -37,6 +42,11 @@
       # wrappers; tcpdump's runs only for the pcap group. dnsutils is in
       # environment.systemPackages.
       programs.traceroute.enable = true;
+      # No OpenVPN: snowglobe's desktop module adds NetworkManager's OpenVPN
+      # plugin (and with it openvpn) as the only entry of this list, and no
+      # VPN connection is configured (2026-12-18). Becomes a filter if
+      # another plugin is ever wanted.
+      networking.networkmanager.plugins = lib.mkForce [ ];
       programs.tcpdump.enable = true;
       programs.nmap.enable = true;
       # Off since 2026-10-25, with Tor Browser (then from hacker-mode): VLC from

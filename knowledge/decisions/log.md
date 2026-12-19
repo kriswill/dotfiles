@@ -2,6 +2,10 @@
 
 ## 2026-12-18
 
+- **Update**: [Graft FFmpeg and a Perl-Free git](ffmpeg-git-grafts.md): nebula's FFmpeg graft moves from 9.0.3 to 9.1, a minor release under programs built against 9.0, on the strength of unchanged sonames and a symbol check of the built system.
+
+- **Deprecation**: [Ignore libmad CVE-2018-7263 Instead of Upgrading](libmad-cve-2018-7263-ignore.md) is retired: with libmad 0.16.5 the finding is gone and the rule was removed.
+
 - **Creation**: [nebula Runs nixpkgs' Nix](nebula-nixpkgs-nix.md): nebula leaves Determinate Nix (closed determinate-nixd, its own lagging library copies, 31 wasmtime findings with nothing to swap in) and gives up FlakeHub Cache, lazy trees and parallel evaluation. The Macs stay. [Replace Lix With Determinate Nix](lix-to-determinate.md) is marked replaced on nebula.
 
 - **Update**: [pi as a bun-compiled binary](pi-bun-compiled-binary.md) gains one compile flag that is not upstream's, bun 1.5's `--trim`: 82 MiB instead of 147 MiB, at the cost of the executable no longer running as bun.

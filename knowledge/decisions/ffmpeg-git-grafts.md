@@ -182,7 +182,20 @@ nixploit matches FFmpeg by version range, and both advisories say "before
 that version, citing the fix commits. That scan went from 27 critical
 findings to 6, and to none once these rules and the cyrus-sasl one apply.
 
-Later the same day Kris asked for the hermes-agent sub-flake to follow the
+On 2026-12-18 Kris asked whether FFmpeg 9.1 could be forced, FFmpeg 9.0.3
+being the scan's largest source of high findings (42). nixpkgs was still
+on 9.0.2, with 9.1 only in staging-next. The graft now swaps in 9.1
+([ffmpeg-graft](../modules/ffmpeg-graft.md) has the compatibility checks);
+the Macs stay on 9.0.3. Of the 76 distinct FFmpeg CVEs the scan reported,
+44 are recorded as fixed before 9.1 and 32 as "through 9.1", with no fixed
+release. The two 9.0.3 ignore rules went with the move. 9.1 is a minor
+release under programs compiled against 9.0, which the first graft avoided
+on purpose; it rests on upstream keeping the sonames and on the symbol
+check, and ends when a flake update brings nixpkgs' own 9.1. The scan after
+the switch: 487 findings to 399, high 138 to 116, FFmpeg's own 152 to 64
+(high 42 to 20).
+
+Later on 2026-12-17 Kris asked for the hermes-agent sub-flake to follow the
 root nixpkgs as well, to clear the libraries the rescan still reported
 under Hermes's Python environment (sqlite 3.53.3, a second openssl). That
 had first been set aside because it also changes the package on mini, where

@@ -54,18 +54,19 @@ Steam/Lutris/WowUp FHS sandboxes.
 
 `settings.ignore` holds reviewed findings. Each rule pins the finding's
 fingerprint, so changed evidence brings it back.[^nixploit-readme] The first
-is libmad's CVE-2018-7263: the double free was traced to mpg321, which isn't
-installed, and no maintained libmad changes the flagged code
-([decision](../decisions/libmad-cve-2018-7263-ignore.md)).
+was libmad's CVE-2018-7263: the double free was traced to mpg321, which isn't
+installed ([decision](../decisions/libmad-cve-2018-7263-ignore.md)). That
+rule was removed on 2026-12-18: nixpkgs ships libmad 0.16.5 and the scan no
+longer reports the finding.
 
 Three more were added on 2026-12-17, after the rescan that followed the
 [ffmpeg and git grafts](../decisions/ffmpeg-git-grafts.md). cyrus-sasl's
 CVE-2026-129483 is an SRP bypass, and nixpkgs builds cyrus-sasl without the
 SRP plugin (no `libsrp` in `lib/sasl2`, no `--enable-srp`). FFmpeg's
 CVE-2026-135736 and CVE-2026-135743 say "before 9.1", but their fixes are
-in tag n9.0.3, which the graft swaps in; those two rules name
-`version = "9.0.3"`, so an older FFmpeg still reports, and they go when the
-graft does.
+in tag n9.0.3, which the graft swapped in; those two rules named
+`version = "9.0.3"`. They were removed on 2026-12-18, when the graft moved
+to FFmpeg 9.1 and the advisories stopped matching.
 
 Five Python rules were added on 2026-12-18. css-parser's three
 (CVE-2026-53727, -152881, -44312) are for the Ruby gem
@@ -83,6 +84,20 @@ rest: pydantic, pyyaml and markdown are fixed through
 does not import it; pillow 13.0.0 and httpx 0.28.1 have no fixed release.
 No rules were written for that bucket: it is outside the counted findings.
 
+Five cJSON 1.7.19 findings are ignored (2026-12-18). cJSON is on nebula
+only under librist, which FFmpeg links for the `rist://` protocol and which
+the Steam and Battle.net sandboxes carry with FFmpeg. Four of the bugs are
+in the utilities library (JSON Pointer, JSON Patch, Merge Patch), which
+nixpkgs does not build: there is no `libcjson_utils` in either the 64-bit
+or the 32-bit copy, and an assertion fails the build if nixpkgs' cjson
+ever sets `ENABLE_CJSON_UTILS`. The fifth is in `cJSON_Compare`, which
+librist never calls: it imports eight functions that build and print its
+own statistics object. CVE-2026-16554, an integer overflow whose record
+names no function, stays visible. No release after 1.7.19 exists; upstream
+master has only the Merge Patch fix. Building FFmpeg without RIST was
+considered and dropped: the sandboxes link librist's files directly, so a
+graft would leave cJSON in the system.
+
 A `notRunning` list holds findings ignored because the server they are in
 does not run on nebula (2026-12-17): two krb5 KDC crashes, krb5's
 auth_to_local cross-realm match (needs an `/etc/krb5.conf`), and five Samba
@@ -92,8 +107,15 @@ option that would start the server (`services.kerberos_server.enable`,
 `security.krb5.enable`, `services.samba.enable`), and an assertion fails
 the build if that option is on while the package is older than a rule's
 fix, or the rule has no recorded fix. Samba's CVE-2026-126983 (AES-128-GMAC
-signing nonce reuse) is in the client too, so it stays reported until
-nixpkgs ships Samba 4.25.3.
+signing nonce reuse) is in the client too, so it was never ignored.
+
+The five Samba rules were removed on 2026-12-18. An advisory database
+update had moved every Samba finding to the unmatched ("unknown") bucket,
+which is not counted, so the rules matched nothing. The Samba group stays
+in `notRunning` with `ignore = false`: it writes no rules and keeps the
+assertion, because the scan would not say that turning the server on with
+Samba 4.25.1 is unsafe. If the scan matches Samba again, the five findings
+come back as reported.
 
 Seven busybox 1.37.0 findings are ignored as not compiled in (2026-12-17).
 The only busybox on nebula is the `/bin/sh` Nix mounts in build sandboxes,

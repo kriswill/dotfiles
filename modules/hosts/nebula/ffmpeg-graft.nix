@@ -1,13 +1,16 @@
 { inputs, ... }:
 {
-  # Swap FFmpeg 9.0.3 into nebula's system in place of 9.0.2, without
-  # rebuilding what depends on it. CVE-2026-135736 (heap out-of-bounds write
-  # in the deband filter's coupling command) and CVE-2026-135743 (heap
-  # out-of-bounds read/write in dynaudnorm), both 9.2, are fixed on the 9.0
-  # branch since 2026-11-24 and released in 9.0.3 (2026-11-27). nixpkgs,
-  # master included, was still on 9.0.2 on 2026-12-17. The fixed build is
-  # defined in lib/ffmpeg-fix.nix, which the Macs use too
-  # (modules/darwin/ffmpeg-fix.nix).
+  # Swap FFmpeg 9.1 into nebula's system in place of 9.0.2, without
+  # rebuilding what depends on it. The fixed build is `next` in
+  # lib/ffmpeg-fix.nix, which says why 9.1 can stand in for 9.0 and why it is
+  # named 9.1.0. The Macs stay on 9.0.3 (modules/darwin/ffmpeg-fix.nix).
+  #
+  # History: the graft began on 2026-12-17 with 9.0.3, for CVE-2026-135736
+  # (heap out-of-bounds write in the deband filter's coupling command) and
+  # CVE-2026-135743 (heap out-of-bounds read/write in dynaudnorm), both 9.2.
+  # It moved to 9.1 on 2026-12-18: 44 more advisories are recorded as fixed
+  # "before 9.1", nixpkgs was still on 9.0.2, and 9.1 was only in
+  # staging-next.
   #
   # Three builds of it are in the system: `ffmpeg` (under qtwebengine,
   # qtmultimedia, mpv, localsearch, alsa-plugins), and `ffmpeg-headless` in 64
@@ -16,14 +19,12 @@
   # no advisory product, but it is the same source. A plain override would
   # recompile everything above them.
   #
-  # 9.0.3 is a point release of the same branch: the libraries keep their
-  # major.minor versions, and the store names keep their length (9.0.2 →
-  # 9.0.3), which the rewrite needs. The 32-bit build skips its test suite,
-  # which can't pass in a Nix build on nebula: Nix gives builds a 64 MiB stack
-  # limit, glibc sizes thread stacks from it, and one stack per core on 24
-  # threads no longer fits a 32-bit address space ("ff_frame_thread_encoder_init
-  # failed", exit 245). The same binary passes on 8 cores or with an 8 MiB
-  # limit, and the 64-bit builds run the whole suite.
+  # The 32-bit build skips its test suite, which can't pass in a Nix build on
+  # nebula: Nix gives builds a 64 MiB stack limit, glibc sizes thread stacks
+  # from it, and one stack per core on 24 threads no longer fits a 32-bit
+  # address space ("ff_frame_thread_encoder_init failed", exit 245). The same
+  # binary passes on 8 cores or with an 8 MiB limit, and the 64-bit builds
+  # run the whole suite.
   #
   # replaceDependencies builds only FFmpeg (three times), then copies every
   # dependent path and rewrites its references: about 175 paths and 4.8 GiB
@@ -32,14 +33,14 @@
   #
   # ./hermes-agent.nix reads this list to hand Hermes the fixed build too.
   #
-  # Each build is judged by its own version: one that nixpkgs has moved to
-  # 9.0.3 or later is left alone. Once all three are there the list goes
+  # Each build is judged by its own version: one that nixpkgs has moved past
+  # the 9.0 line is left alone. Once all three are there the list goes
   # empty (no swap, no import-from-derivation) and a warning on every
-  # evaluation says to delete this file. knowledge/decisions/ffmpeg-git-grafts.md
+  # evaluation says what to delete. knowledge/decisions/ffmpeg-git-grafts.md
   configurations.nixos.nebula.module =
     { pkgs, lib, ... }:
     let
-      inherit (import ../../../lib/ffmpeg-fix.nix { inherit lib; }) fixedVersion isVulnerable bump;
+      inherit ((import ../../../lib/ffmpeg-fix.nix { inherit lib; }).next) fixedVersion isVulnerable bump;
       noCheck = ffmpeg: ffmpeg.overrideAttrs { doCheck = false; };
       # One pair per output of a build, and none for a build that is not
       # vulnerable.

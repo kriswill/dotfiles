@@ -2,6 +2,14 @@
 
 ## 2026-12-18
 
+- **Creation**: [quiet-grafts](quiet-grafts.md) passes `verbose = false` to `replaceDependencies`, ending the 17 "does not depend on" evaluation warnings per rebuild. `lib/ffmpeg-fix.nix` marks its rename to 9.1.0 with `__intentionallyOverridingVersion`, which ends nixpkgs' version-without-src warning.
+
+- **Update**: [ffmpeg-graft](ffmpeg-graft.md) swaps in FFmpeg 9.1 (packaged as 9.1.0) in place of 9.0.3: 44 of the 76 FFmpeg CVEs in the scan are fixed before 9.1. The build is `next` in `lib/ffmpeg-fix.nix`; the Macs' [ffmpeg-fix](ffmpeg-fix.md) stays on 9.0.3. [nebula-nixploit](nebula-nixploit.md) loses the two 9.0.3 ignore rules.
+
+- **Update**: [nebula-nixploit](nebula-nixploit.md) ignores five cJSON findings: four in the utilities library nixpkgs does not build (guarded by an assertion), one in `cJSON_Compare`, which librist, cJSON's only user here, never calls.
+
+- **Update**: [nebula-nixploit](nebula-nixploit.md) drops six ignore rules the scan no longer used: libmad's CVE-2018-7263 (nixpkgs ships 0.16.5) and five Samba server findings (the scan now files Samba as unmatched). The build still fails if `services.samba.enable` is set while Samba is older than their fixes.
+
 - **Creation**: [nix-daemon](nix-daemon.md): nebula runs nixpkgs' own Nix 2.35.6 and nix-daemon in place of Determinate Nix ([decision](../decisions/nebula-nixpkgs-nix.md)). [determinate](determinate.md) is the Macs' module only now.
 
 - **Deprecation**: the Determinate Nix sqlite and krb5 graft (`modules/hosts/nebula/determinate-nix-graft.nix`, its page and `scripts/check-grafted-nix.sh`) is removed with Determinate Nix on nebula.

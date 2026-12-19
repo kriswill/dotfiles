@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-18
+
+- **Update**: [nebula](nebula.md) drops FileZilla (`programs.filezilla.enable = false`, overriding snowglobe's office profile) and OpenVPN (`networking.networkmanager.plugins = lib.mkForce [ ]`, emptying the list snowglobe's desktop module fills with the OpenVPN plugin): neither is used.
+
+- **Update**: [nebula](nebula.md) turns off MangoHud (`programs.mangohud.enable = false`, overriding snowglobe's gaming profile): installed by default and never used.
+
 ## 2026-12-17
 
 - **Update**: [k](k.md) tracks the latest P4V 2026.3 installer checksum from Perforce.
