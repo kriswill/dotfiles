@@ -30,14 +30,14 @@ in
 python3Packages.buildPythonApplication rec {
   pname = "freehand";
   # pin-watch: freehand tags microsoft/FreeHand v*
-  version = "0.1.5";
+  version = "0.1.6";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "microsoft";
     repo = "FreeHand";
     tag = "v${version}";
-    hash = "sha256-dmyw5A4gMvWS39Z15o/U+H92z6XePCk11onMnrd+0hg=";
+    hash = "sha256-bHKRg7i54s4xpOWMHIdHJSKW8hzW5cAtJ4647F1bAjs=";
   };
 
   patches = [
@@ -55,6 +55,9 @@ python3Packages.buildPythonApplication rec {
     python3Packages.prompt-toolkit
     python3Packages.rich
     anthropic
+    # 0.1.6: resizes attached images over the sending budget in the terminal
+    # (pillow>=13 on Python 3.11+).
+    python3Packages.pillow
   ];
 
   # Upstream's tests start model sessions and a browser.

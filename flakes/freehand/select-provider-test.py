@@ -132,6 +132,8 @@ with TemporaryDirectory() as tmp, patch.dict(os.environ, FREEHAND_HOME=tmp), pat
     assert agent.cfg["reasoning_effort"] == "medium" and app.context_level() == 0.125
     assert agent.cfg["request_extra"] is None and agent.cfg["bash_timeout_s"] == 42
     assert not agent.cfg["project_instructions"] and not app.overrides and agent.meta["auth"] is None
+    # 0.1.6 sends a provider's own key only to its own address. A switch must not bring OPENAI_API_KEY back.
+    assert agent.cfg["api_key_env"] is None and json.loads((d / "config.json").read_text())["api_key_env"] is None
     body = agent.provider.body(agent, False)
     assert body["input"][2] == {"type": "function_call_output", "call_id": "call_1", "output": "tool result"}
     assert "old reasoning" not in json.dumps(body) and "Remember my question" in json.dumps(body)

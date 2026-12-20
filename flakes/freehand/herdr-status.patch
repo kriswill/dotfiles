@@ -1,8 +1,8 @@
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 93ec412..231ee2f 100644
+index 2c631c4..69fcb3f 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
-@@ -1261,6 +1261,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
+@@ -1284,6 +1284,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
      return None
  
  
@@ -27,7 +27,7 @@ index 93ec412..231ee2f 100644
  class Interactive:
      """The input stays at the bottom while the model works in a background thread. Enter while it works sends a
      message for its next step; Esc or Ctrl-C stops the turn; Ctrl-D quits when idle."""
-@@ -1664,6 +1682,10 @@ class Interactive:
+@@ -1713,6 +1731,10 @@ class Interactive:
              with self.pt_input.raw_mode():
                  try:
                      self.terminal_theme.set_auto(self.theme_setting not in style.PALETTES)
@@ -38,7 +38,7 @@ index 93ec412..231ee2f 100644
                      return self.loop(patch_stdout)
                  finally:
                      self.terminal_theme.close()
-@@ -1876,16 +1898,26 @@ class Interactive:
+@@ -1940,16 +1962,26 @@ class Interactive:
      def start_turn(self, text: str, images: list[tuple[str, bytes]] | None = None) -> None:
          self.agent.reset_cancel()
          self.busy, self.stopping, self.quit_requested = True, False, False
@@ -65,7 +65,7 @@ index 93ec412..231ee2f 100644
                          break
                      attached = []
                      with self.queue_lock:
-@@ -1900,6 +1932,10 @@ class Interactive:
+@@ -1964,6 +1996,10 @@ class Interactive:
                      self.return_pending()
                      self.stopping = False
                      self.renderer.close_line()

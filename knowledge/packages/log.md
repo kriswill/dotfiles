@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-19
+
+- **Update**: [FreeHand](freehand.md) 0.1.5 → 0.1.6. The four patches are moved to the new tag: two applied with new line numbers; `openrouter-context.patch` follows upstream's rename of `providers.api_key` to `request_key`, and `select-provider.patch` strips reasoning from the image-snapshotted transcript `switch_api` now converts. `pillow` is a new dependency (terminal image resizing). Upstream now sends a provider's own key only to its own address; the picker's check gained an assertion that `/provider` leaves no key named after a switch to a custom address. #589 is still open, so the attribution patch stays. Checked on nebula: both packages build standalone and from the root with their checks, nebula's patched and plain builds too; in an hc terminal the patched build reports `idle`, then `error` after a turn against an unreachable address. Not switched yet; the darwin builds are not checked.
+
 ## 2026-12-18
 
 - **Fix**: the [bun](bun.md) overlay's x86_64-linux hash was the one for `bun-linux-x64.zip`; nixpkgs fetches `bun-linux-x64-baseline.zip`, so nebula's switch failed on a hash mismatch. It now has the baseline zip's hash from the release's `SHASUMS256.txt`, and nebula builds with bun 1.5.0.

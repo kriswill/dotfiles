@@ -4,15 +4,15 @@ OpenRouter credits FreeHand's usage to it instead of listing it as Unknown.
 Requests to other hosts are unchanged.
 
 TEMPORARY: upstream microsoft/FreeHand#589 (Artemonim, head 5d1d5d8d), open
-and unreviewed on 2026-12-14. This is its change to providers.py, with the
-line numbers moved to v0.1.5; its test needs upstream's test suite, which
+and unreviewed on 2026-12-19. This is its change to providers.py, with the
+line numbers moved to v0.1.6; its test needs upstream's test suite, which
 this build doesn't run. Drop the patch once a release includes it.
 
 diff --git a/src/freehand/runtime/providers.py b/src/freehand/runtime/providers.py
-index 0b6b265..848859f 100644
+index 78a1d08..f123a79 100644
 --- a/src/freehand/runtime/providers.py
 +++ b/src/freehand/runtime/providers.py
-@@ -785,6 +785,14 @@ def _chat_mark_anthropic_cache(messages: list[dict[str, Any]]) -> list[dict[str,
+@@ -872,6 +872,14 @@ def _chat_mark_anthropic_cache(messages: list[dict[str, Any]]) -> list[dict[str,
      return out
  
  
@@ -27,7 +27,7 @@ index 0b6b265..848859f 100644
  class Chat:
      """OpenAI-compatible Chat Completions (OpenRouter, Gemini, DeepSeek, Kimi, Qwen, vLLM, Ollama, ...). The transcript
      is the `messages` list without the system message, which comes from prompt.md."""
-@@ -955,8 +963,10 @@ class Chat:
+@@ -1048,8 +1056,10 @@ class Chat:
          headers = {"Content-Type": "application/json"}
          if token:
              headers["Authorization"] = f"Bearer {token}"

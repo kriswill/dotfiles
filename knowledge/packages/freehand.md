@@ -7,8 +7,8 @@ tags: [package]
 generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
 sources:
   - id: connections
-    resource: https://raw.githubusercontent.com/microsoft/FreeHand/v0.1.5/docs/config.md
-    title: FreeHand 0.1.5 — Models settings
+    resource: https://raw.githubusercontent.com/microsoft/FreeHand/v0.1.6/docs/config.md
+    title: FreeHand 0.1.6 — Models settings
   - id: openrouter-models
     resource: https://openrouter.ai/docs/api/api-reference/models/get-models
     title: OpenRouter — List all models and their properties
@@ -35,7 +35,7 @@ checks cancellation, conversion, resume, stale windows and rollback.
 
 ## Missing context meter
 
-FreeHand 0.1.5 normally discards OpenRouter’s `context_length` when listing
+FreeHand 0.1.6 normally discards OpenRouter’s `context_length` when listing
 models.[^openrouter-models] Both packages [patch discovery](../../flakes/freehand/openrouter-context.patch)
 to cache it by model ID and fill a missing session limit when the picker’s
 background request completes. Explicit limits win. With a saved picker list
@@ -56,8 +56,15 @@ starting a conversation. See the [offline check](../../flakes/freehand/openroute
 - FreeHand requires `anthropic>=1.13,<2` and nixpkgs ships 2.x, so the
   package builds its own `anthropic` 1.17.0 (nixpkgs' derivation with the
   version and source swapped, tests off). It is in this package's closure
-  only. Drop it once upstream accepts 2.x. `rich` and `prompt_toolkit` come
-  from nixpkgs.
+  only. Drop it once upstream accepts 2.x. `rich`, `prompt_toolkit` and
+  `pillow` come from nixpkgs (0.1.6 resizes large image attachments in the
+  terminal with `pillow>=13`).
+- Since 0.1.6 a provider's own key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`)
+  goes only to that provider's own address. A connection with another
+  `api_base` must name its key (`api_key_env`), and API and HTTP MCP URLs
+  must be final: redirects are no longer followed. The OpenRouter preset
+  names `OPENROUTER_API_KEY`, so the [OpenRouter key](../modules/openrouter-api.md)
+  on the Macs is unaffected.
 - On this repo's hosts it is built on `pkgs.pythonFixes.packages`, not
   the plain `python3Packages`: [Python Fixes](../modules/python-fixes.md)
   (fixed httpx2, pydantic and opentelemetry-api, and a truststore without
@@ -86,15 +93,15 @@ starting a conversation. See the [offline check](../../flakes/freehand/openroute
   open PR [#589](https://github.com/microsoft/FreeHand/pull/589). Requests to
   `openrouter.ai` carry `HTTP-Referer`, `X-OpenRouter-Title: Freehand` and
   `X-OpenRouter-Categories: cli-agent`, so OpenRouter credits the usage to
-  FreeHand instead of listing it as Unknown. 0.1.5 has no setting for request
+  FreeHand instead of listing it as Unknown. 0.1.6 has no setting for request
   headers. Drop the patch once a release includes #589. How to check it
   without reaching OpenRouter: the sub-flake's README.
 
 ## Source
 
 - Sub-flake: [`flakes/freehand`](../../flakes/freehand/README.md) ([`package.nix`](../../flakes/freehand/package.nix), [`module.nix`](../../flakes/freehand/module.nix))
-- Version at last scaffold: `0.1.5`
+- Version at last scaffold: `0.1.6`
 
 [^openrouter-models]: [OpenRouter — List all models and their properties](https://openrouter.ai/docs/api/api-reference/models/get-models).
 
-[^connections]: [FreeHand 0.1.5 — Models settings](https://raw.githubusercontent.com/microsoft/FreeHand/v0.1.5/docs/config.md).
+[^connections]: [FreeHand 0.1.6 — Models settings](https://raw.githubusercontent.com/microsoft/FreeHand/v0.1.6/docs/config.md).

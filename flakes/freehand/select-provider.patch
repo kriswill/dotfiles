@@ -1,16 +1,16 @@
-FreeHand 0.1.5: expose named connections at startup (-s) and between turns
+FreeHand 0.1.6: expose named connections at startup (-s) and between turns
 (/provider). Share the picker, confirm history transfer, and use FreeHand's
 native session conversion. Apply after openrouter-context.patch. Drop when
 upstream supports saved connections in both terminal entry points.
 
 diff --git a/src/freehand/cli.py b/src/freehand/cli.py
-index fe11664..4ebccad 100644
+index 9c75d59..551244c 100644
 --- a/src/freehand/cli.py
 +++ b/src/freehand/cli.py
-@@ -662,6 +662,19 @@ def parse(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.Namespac
+@@ -669,6 +669,19 @@ def parse(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.Namespac
      return parser.parse_args(argv)
-
-
+ 
+ 
 +def pick_provider() -> str | None:
 +    """Pick a named connection, not a protocol: two profiles can use the same API and model."""
 +    from functools import partial
@@ -27,7 +27,7 @@ index fe11664..4ebccad 100644
  def pick_session(cwd: Path, wanted: str | None, latest: bool) -> Path | None:
      from freehand import session
      if wanted:
-@@ -700,6 +713,9 @@ def run_interactive(cwd: Path, args: argparse.Namespace, overrides: dict[str, An
+@@ -707,6 +720,9 @@ def run_interactive(cwd: Path, args: argparse.Namespace, overrides: dict[str, An
              return 0
          d = session.create(cwd, interactive=True, overrides=overrides)
      app = ui.Interactive(d, cwd, first=getattr(args, "first", None), overrides=overrides)
@@ -37,7 +37,7 @@ index fe11664..4ebccad 100644
      if resumed:
          bound = [k for k in ("provider", "api_base", "api_key_env") if k in overrides]
          if bound:                                    # the transcript is in the session's provider format
-@@ -1209,6 +1225,8 @@ def main(argv: list[str] | None = None) -> int:
+@@ -1235,6 +1251,8 @@ def main(argv: list[str] | None = None) -> int:
                          "activity goes to stderr, the final summary to stdout. `-p -` reads TASK from standard input")
      parser.add_argument("--json", action="store_true", help="with -p: print one JSON event per line on stdout "
                          "(text, tool_start, tool_end, context_edit, ..., then result)")
@@ -46,7 +46,7 @@ index fe11664..4ebccad 100644
      parser.add_argument("-c", "--continue", dest="cont", action="store_true",
                          help="continue the most recent session in this directory (with -p: TASK is its next message)")
      parser.add_argument("--resume", nargs="?", const="", metavar="SESSION",
-@@ -1345,6 +1363,20 @@ def main(argv: list[str] | None = None) -> int:
+@@ -1371,6 +1389,20 @@ def main(argv: list[str] | None = None) -> int:
      except session.SettingsError as exc:             # going on would mean the defaults, and writing over the file
          print(exc, file=sys.stderr)
          return 2
@@ -68,7 +68,7 @@ index fe11664..4ebccad 100644
          return int(args.func(args))
      cwd = Path.cwd()
 diff --git a/src/freehand/connections.py b/src/freehand/connections.py
-index 2301cf4..5abcadc 100644
+index 5d71184..8d4f070 100644
 --- a/src/freehand/connections.py
 +++ b/src/freehand/connections.py
 @@ -6,12 +6,15 @@ import json
@@ -80,17 +80,17 @@ index 2301cf4..5abcadc 100644
  from typing import Any
  import uuid
  import urllib.error
-
+ 
  from freehand import session
  from freehand.runtime import auth, providers
 +from freehand.runtime.agent import Agent, DEFAULT_CONFIG
  from freehand.workbench import WorkbenchError, endpoint, require, validate_advanced
-
-
+ 
+ 
 @@ -73,6 +76,67 @@ def activate(data: dict, cid: str) -> None:
      data["active_connection"] = cid
-
-
+ 
+ 
 +def session_profile(cfg: dict, profiles: dict) -> str | None:
 +    """An endpoint override or an edited profile may no longer describe this session."""
 +    cid = cfg.get("connection_id") or "current"
@@ -156,20 +156,20 @@ index 2301cf4..5abcadc 100644
      data = materialize(settings)
      config = {"provider": name, **{k: v for k, v in extra.items() if v is not None}}
 diff --git a/src/freehand/runtime/agent.py b/src/freehand/runtime/agent.py
-index 3227e1a..1a60d03 100755
+index f535a76..3f8aca6 100755
 --- a/src/freehand/runtime/agent.py
 +++ b/src/freehand/runtime/agent.py
-@@ -929,6 +929,9 @@ class Agent:
+@@ -954,6 +954,9 @@ class Agent:
          self.load_transcript_if_edited(when="between turns")
          old = self.provider.name
-         items = _providers.convert(self.items, old, provider)
+         items = _providers.convert(_images.capture(self), old, provider)
 +        if items is not None and old == provider and "connection_id" in settings:
 +            # Same protocol, different account: retain native messages but not the old reasoning.
 +            self.provider.strip_reasoning(items)
          if items is None:
              raise ValueError(f"a session cannot move from {old} to {provider}; start a new one with /new")
          before, previous = len(self.items), self.cfg.get("model")
-@@ -1584,6 +1587,10 @@ class Agent:
+@@ -1751,6 +1754,10 @@ class Agent:
              except BlockingIOError:
                  raise SessionBusy(f"session {self.h.name} is already running in another Freehand process") from None
              try:
@@ -181,13 +181,13 @@ index 3227e1a..1a60d03 100755
              finally:
                  fcntl.flock(f, fcntl.LOCK_UN)
 diff --git a/src/freehand/session.py b/src/freehand/session.py
-index 39f9825..51afa73 100644
+index 27d3ddf..ee3e217 100644
 --- a/src/freehand/session.py
 +++ b/src/freehand/session.py
-@@ -541,9 +541,11 @@ def model_metadata(model: str, *, cache: dict[str, Any] | None = None) -> dict[s
+@@ -547,9 +547,11 @@ def model_metadata(model: str, *, cache: dict[str, Any] | None = None) -> dict[s
      return modelmetadata.clean(metadata)
-
-
+ 
+ 
 -def new_config(cwd: Path, *, interactive: bool, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
 +def new_config(cwd: Path, *, interactive: bool, overrides: dict[str, Any] | None = None,
 +               settings: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -199,7 +199,7 @@ index 39f9825..51afa73 100644
      gw = gw if isinstance(gw, dict) and gw.get("api_base") else None
      if (overrides or {}).get("provider"):
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 03546c0..4bba793 100644
+index 62a50ed..2c631c4 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
 @@ -67,6 +67,7 @@ COMMAND_GROUPS = [
@@ -212,8 +212,8 @@ index 03546c0..4bba793 100644
          "/usage": "this session's tokens and cost (and your ChatGPT plan's page)",
 @@ -255,6 +256,22 @@ def service_text(cfg: dict[str, Any], kind: str = "") -> str:
      return "OpenAI API"
-
-
+ 
+ 
 +def pick_connection(data: dict, select: Callable, current: str | None) -> str | None:
 +    """Highlight the session's actual connection, which may not be the new-session default."""
 +    profiles = data["connections"]
@@ -230,12 +230,12 @@ index 03546c0..4bba793 100644
 +    return ids[pick] if pick is not None else None
 +
 +
- def plan_text(agent: Agent) -> str:
-     """How this session signs its requests: which credential, and the service when it is not the provider's own
-     (a gateway). Its words match /status's list of credentials, so the two never seem to disagree."""
-@@ -1663,12 +1680,14 @@ class Interactive:
+ NAME_A_KEY = "--api-key-env names one"     # ends what plan_text says of another address that is sent no key
+ 
+ 
+@@ -1667,12 +1684,14 @@ class Interactive:
              warm_models(cfg, on_ready=fill_window)
-
+ 
      def refresh_models_later(self) -> None:
 +        cfg = self.agent.cfg
 +
@@ -251,10 +251,10 @@ index 03546c0..4bba793 100644
                          self.set_session_config("context_window", window)
              except Exception:  # noqa: BLE001  (offline or signed out: the built-in table stays in use)
                  pass
-@@ -2375,6 +2394,34 @@ class Interactive:
+@@ -2399,6 +2418,34 @@ class Interactive:
                  found.append(f"{name} saved{used}")
          return found
-
+ 
 +    def switch_provider(self) -> None:
 +        data = connections.materialize(session.read_settings())
 +        profiles = data["connections"]
@@ -286,7 +286,7 @@ index 03546c0..4bba793 100644
      def status(self) -> None:
          from freehand import mcp
          m, cfg = self.agent.meta, self.agent.cfg
-@@ -2384,6 +2431,9 @@ class Interactive:
+@@ -2408,6 +2455,9 @@ class Interactive:
          window = cfg.get("context_window")
          used = m["last_context_tokens"]
          cached = f" ({100 * m['cached_tokens'] / m['input_tokens']:.0f}% cached)" if m["input_tokens"] else ""
@@ -296,7 +296,7 @@ index 03546c0..4bba793 100644
          grid.add_row("Model", f"{cfg['model']} · {cfg.get('reasoning_effort')} · {cfg.get('provider') or 'openai-responses'}")
          grid.add_row("Account", plan_text(self.agent))
          grid.add_row("Credentials", " · ".join(self.credentials()) or Text("none: /login", style="warn"))
-@@ -2408,6 +2458,11 @@ class Interactive:
+@@ -2432,6 +2482,11 @@ class Interactive:
              self.undo()
          elif cmd == "/help":
              self.help()

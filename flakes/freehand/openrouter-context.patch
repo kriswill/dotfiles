@@ -1,13 +1,13 @@
-FreeHand 0.1.5 drops context_length when listing OpenRouter models.
+FreeHand 0.1.6 drops context_length when listing OpenRouter models.
 Use the existing metadata-aware fetch for both direct and gateway routes.
 A cold session already exists when discovery finishes: fill its missing
 window too. Drop when upstream handles both discovery and live updates.
 
 diff --git a/src/freehand/cli.py b/src/freehand/cli.py
-index bcd3f07..fe11664 100644
+index f34af1f..9c75d59 100644
 --- a/src/freehand/cli.py
 +++ b/src/freehand/cli.py
-@@ -412,7 +412,7 @@ def cmd_models(args: argparse.Namespace) -> int:
+@@ -415,7 +415,7 @@ def cmd_models(args: argparse.Namespace) -> int:
                  models = [{"slug": m["slug"], "name": m.get("display_name") or m["slug"]}
                            for m in session.refresh_models(key, base, name, timeout=5)]
              else:
@@ -17,7 +17,7 @@ index bcd3f07..fe11664 100644
          _, message = connections.discovery_error(exc)
          print(message, file=sys.stderr)
 diff --git a/src/freehand/session.py b/src/freehand/session.py
-index 0867515..39f9825 100644
+index a0d4133..27d3ddf 100644
 --- a/src/freehand/session.py
 +++ b/src/freehand/session.py
 @@ -15,6 +15,7 @@ import time
@@ -25,13 +25,13 @@ index 0867515..39f9825 100644
  from pathlib import Path
  from typing import Any, Iterator
 +from urllib.parse import urlparse
-
+ 
  try:
      import fcntl
-@@ -424,6 +425,18 @@ def models_cache() -> dict[str, Any]:
+@@ -430,6 +431,18 @@ def models_cache() -> dict[str, Any]:
          return {}
-
-
+ 
+ 
 +def is_openrouter(api_base: str) -> bool:
 +    return urlparse(api_base).hostname == "openrouter.ai"
 +
@@ -47,7 +47,7 @@ index 0867515..39f9825 100644
  def refresh_models(token: str, api_base: str, provider: str = providers.RESPONSES,
                     timeout: float = 60) -> list[dict[str, Any]]:
      """Fetch the model list with its metadata (context windows) and cache it in $FREEHAND_HOME/models.json."""
-@@ -450,9 +463,9 @@ def refresh_models(token: str, api_base: str, provider: str = providers.RESPONSE
+@@ -456,9 +469,9 @@ def refresh_models(token: str, api_base: str, provider: str = providers.RESPONSE
              merged = {**prev, **{k: m.get(k) for k in ("display_name", "context_window", "visibility",
                                                         "input_modalities") if m.get(k) is not None}}
              known[m["slug"]] = merged
@@ -59,9 +59,9 @@ index 0867515..39f9825 100644
 +            cache["fetched"] = time.time()
          _atomic_write_json(auth.home() / "models.json", cache)
      return models
-
+ 
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 93ec412..03546c0 100644
+index 2fcc04c..62a50ed 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
 @@ -20,7 +20,7 @@ import sys
@@ -70,13 +70,13 @@ index 93ec412..03546c0 100644
  from pathlib import Path
 -from typing import Any
 +from typing import Any, Callable
-
+ 
  from rich import box
  from rich._loop import loop_first
-@@ -1634,6 +1634,34 @@ class Interactive:
+@@ -1638,6 +1638,34 @@ class Interactive:
          self.renderer.notice(f"Resumed · {self.agent.meta['turn']} model calls so far · {head}"
                               + (f" · {share:.0%} context" if share else "") + (f" · {tail}" if tail else ""))
-
+ 
 +    def warm_picker(self, *, startup: bool = False) -> None:
 +        cfg = self.agent.cfg
 +        base = (cfg.get("gateway") or cfg).get("api_base")
@@ -108,7 +108,7 @@ index 93ec412..03546c0 100644
      def refresh_models_later(self) -> None:
          def work() -> None:
              try:
-@@ -1651,10 +1679,8 @@ class Interactive:
+@@ -1655,10 +1683,8 @@ class Interactive:
          if self.log is not None:
              sys.stdout.write("\x1b[?1049h")    # the alternate screen, left once at the end
              sys.stdout.flush()
@@ -120,7 +120,7 @@ index 93ec412..03546c0 100644
          self.prompt = self.make_prompt()
          self.pt_input, self.pt_output = self.prompt.app.input, self.prompt.app.output
          self.terminal_theme = TerminalTheme(self.pt_input, self.pt_output, self.terminal_appearance)
-@@ -2917,6 +2943,7 @@ class Interactive:
+@@ -2941,6 +2967,7 @@ class Interactive:
          """Another session on the screen (/new, /resume, /fork): the last one's conversation goes; this one's welcome
          and, when it has one, its conversation. Inline (no full screen) the terminal keeps what it printed, so a
          rule sets the new one apart."""
@@ -128,16 +128,16 @@ index 93ec412..03546c0 100644
          r = self.renderer
          r.close_line()
          r.end_group()
-@@ -3109,7 +3136,7 @@ def offered_models(cfg: dict[str, Any]) -> list[str]:
+@@ -3133,7 +3160,7 @@ def offered_models(cfg: dict[str, Any]) -> list[str]:
      return list(saved) if saved is not None else models_now(cfg)
-
-
+ 
+ 
 -def warm_models(cfg: dict[str, Any]) -> None:
 +def warm_models(cfg: dict[str, Any], on_ready: Callable[[], None] | None = None) -> None:
      """Fetch the list in the background unless it is fresh or on its way, so a picker opens without waiting."""
      key = models_key(cfg)
      with _models_lock:
-@@ -3121,6 +3148,8 @@ def warm_models(cfg: dict[str, Any]) -> None:
+@@ -3145,6 +3172,8 @@ def warm_models(cfg: dict[str, Any]) -> None:
      def fetch() -> None:
          try:
              list_models(cfg)
@@ -146,23 +146,23 @@ index 93ec412..03546c0 100644
          except Exception:  # noqa: BLE001  (no key, no network: the picker says so when it is opened)
              pass
          finally:
-@@ -3138,8 +3167,8 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
+@@ -3162,8 +3191,8 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
          return [m["slug"] for m in result["models"]]
      gw = cfg.get("gateway")
      if gw:                                           # every model the gateway serves, whichever API it takes
--        return [m["slug"] for m in auth.list_models(providers.api_key(str(gw.get("api_key_env") or "")),
+-        return [m["slug"] for m in auth.list_models(providers.request_key(str(gw.get("api_key_env") or "")),
 -                                                    str(gw["api_base"]))]
-+        key = providers.api_key(str(gw.get("api_key_env") or ""))
++        key = providers.request_key(str(gw.get("api_key_env") or ""))
 +        return [m["slug"] for m in session.list_models(key, str(gw["api_base"]))]
      if cfg.get("auth") == "google":                  # Vertex AI lists no models for its Chat or Claude routes
          raise connections.DiscoveryGuidance(auth.google_problem() or "Vertex AI does not list its models here; enter "
                                              "a model ID, like google/gemini-4-neon or claude-opus-5-5.")
-@@ -3157,7 +3186,7 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
+@@ -3181,7 +3210,7 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
                                                  f"(or set ${cfg.get('api_key_env')}).")
          return [m["slug"] for m in session.refresh_models(key, cfg["api_base"], provider, timeout=5)]
      can_list = key or provider == "openai-chat" or cfg.get("auth") == "none"
 -    return [m["slug"] for m in auth.list_models(key, cfg["api_base"])] if can_list else []
 +    return [m["slug"] for m in session.list_models(key, cfg["api_base"])] if can_list else []
-
-
+ 
+ 
  def discard(d: Path) -> None:

@@ -81,6 +81,14 @@ against a temporary home.
   `package.nix` builds its own `anthropic` 1.17.0: nixpkgs' derivation with
   the version and source swapped and the tests off. It is in this package's
   closure only. Drop it once upstream accepts 2.x.
+- Since 0.1.6 the terminal resizes attached images that are over the
+  sending budget, with `pillow>=13` on Python 3.11+. It comes from the
+  Python set (nixpkgs has 13.0.0).
+- Since 0.1.6 FreeHand sends `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` only
+  to that provider's own address. A connection with another `api_base`
+  must name its key (`--api-key-env`, or `api_key_env` in the config).
+  `/provider` keeps to that: `select-provider-test.py` checks that a
+  switch to such a connection leaves no key named.
 - `package.nix` takes its Python set as `python3Packages`. A consumer can
   pass a patched set: the dotfiles repo passes `pkgs.pythonFixes.packages`
   (its `lib/python-fixes.nix`).
@@ -91,7 +99,7 @@ against a temporary home.
 ## The OpenRouter attribution patch
 
 OpenRouter credits a request to an app only when it carries an
-`HTTP-Referer` header; `X-OpenRouter-Title` names the app. FreeHand 0.1.5
+`HTTP-Referer` header; `X-OpenRouter-Title` names the app. FreeHand 0.1.6
 sends neither, so OpenRouter lists its usage as Unknown, and it has no
 setting for request headers (`--header` is for MCP servers, `request_extra`
 for body fields). `openrouter-attribution.patch` is upstream's open PR
@@ -112,7 +120,7 @@ not. Checked on k on 2026-12-14.
 
 ## The OpenRouter context patch
 
-FreeHand 0.1.5 can read `context_length` from OpenRouter, but the terminal
+FreeHand 0.1.6 can read `context_length` from OpenRouter, but the terminal
 picker and `freehand models` normally keep only model names. Without a
 known limit the meter has no denominator. `openrouter-context.patch` uses
 FreeHand's existing metadata-aware fetch for `openrouter.ai`, whether
@@ -133,7 +141,7 @@ and applies them to the running session after discovery.
 ## The Herdr status patch
 
 Herdr lists a terminal as an agent only when its program reports a status
-with OSC 7501. FreeHand 0.1.5 reports none, and its user hooks have no
+with OSC 7501. FreeHand 0.1.6 reports none, and its user hooks have no
 turn-start event. `herdr-status.patch` adds the reports to the interactive
 screen (`src/freehand/ui.py`):
 
@@ -172,8 +180,10 @@ questions do not report).
    at a scratch folder. `hc get <terminal> --json` should show
    `{"app":"freehand","state":"idle"}`; after `hc send <terminal> "hi"` it
    shows `working`, then `done`, and `turn` goes up by one. With
-   `--api-base http://127.0.0.1:9/v1` and any `OPENAI_API_KEY` the turn
-   fails without a network call and ends in `error`.
+   `--api-base http://127.0.0.1:9/v1` the turn fails without a network
+   call and ends in `error` (no key is needed: 0.1.6 sends that address
+   none unless `--api-key-env` names one). Checked on nebula with 0.1.6
+   on 2026-12-19.
 4. Remove the patch when upstream reports to the terminal itself.
 
 ## Using it from another flake
