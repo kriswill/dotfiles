@@ -72,7 +72,11 @@ source "$ZDOTDIR/darwin.zsh"
 
 ## PATH: bun globals and user-local bins. Darwin's persistent system-profile
 ## fallback lives in /etc/zshenv so noninteractive SSH commands get it too.
-export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
+## The bun entry is the directory `bun pm bin -g` prints, resolved the way bun
+## does it: $BUN_INSTALL_BIN, else $BUN_INSTALL/bin, else
+## $XDG_CACHE_HOME/.bun/bin, else ~/.bun/bin. nebula sets XDG_CACHE_HOME, so
+## its globals are in ~/.cache/.bun/bin, not ~/.bun/bin.
+export PATH="${BUN_INSTALL_BIN:-${BUN_INSTALL:-${XDG_CACHE_HOME:-$HOME}/.bun}/bin}:$HOME/.local/bin:$PATH"
 
 ## Third-party tool hooks: starship prompt, zoxide, direnv, fzf, atuin. Must
 ## follow the PATH export above so the tools are findable.
