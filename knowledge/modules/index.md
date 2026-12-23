@@ -37,6 +37,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [Direnv](direnv.md) - direnv + nix-direnv on both OSes; links nix-direnv's stdlib into ~/.config/direnv/lib so `use flake` works, with a filename that deliberately sorts before direnv-nom's wrapper.
 * [Disko](disko.md) - Declarative disko layout for the NixOS NVMe — GPT with a 1M bios-boot partition, a 512M vfat ESP at /boot, and an unencrypted ext4 root filling the rest.
 * [Dnsmasq](dnsmasq.md) - dnsmasq — lightweight DNS forwarder/cache, configured here as a loopback-bound local resolver for custom hostnames like `p4c`.
+* [Document Recovery](document-recovery.md) - Owner-only recovery identity for personal hosts, with matching SOPS recipients.
 * [dotbar](dotbar.md) - Installs dotbar, a braille-dot progress-bar CLI, on every host of both OSes for the Claude Code statuslines; its own module twin since the herdr TUI, its other consumer, was dropped.
 * [Dotfiles Cognee](dotfiles-cognee.md) - Renders the project's Cognee API key from sops so Claude Code and Codex sessions in this checkout can recall curated notes from mini's `dotfiles` store.
 * [Dotfiles Stow](dotfiles-stow.md) - Restows every home/ package into $HOME on each rebuild via the shared lib/stow-restow-script.nix builder — live-repo symlinks, self-healing, per-OS skip lists.

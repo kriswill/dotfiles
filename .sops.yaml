@@ -182,3 +182,11 @@ creation_rules:
           - *k
           - *mini
           - *nebula
+  # Backup recovery is personal only. Keep the explicit hosts in sync with
+  # modules/document-recovery.nix; no work or future host by default.
+  - path_regex: ^modules/hosts/document-recovery\.yaml$
+    key_groups:
+      - age:
+          - *nebula
+          - *k
+          - *mini

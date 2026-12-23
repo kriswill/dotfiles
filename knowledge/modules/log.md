@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-23
+
+- **Creation**: [Document recovery](document-recovery.md) pairs an explicit personal-host allowlist with a matching SOPS rule.
+
 ## 2026-12-18
 
 - **Creation**: [quiet-grafts](quiet-grafts.md) passes `verbose = false` to `replaceDependencies`, ending the 17 "does not depend on" evaluation warnings per rebuild. `lib/ffmpeg-fix.nix` marks its rename to 9.1.0 with `__intentionallyOverridingVersion`, which ends nixpkgs' version-without-src warning.
