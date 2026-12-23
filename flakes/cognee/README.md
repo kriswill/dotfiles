@@ -1,6 +1,6 @@
 # Cognee on Apple Silicon
 
-This flake packages Cognee 1.6.12 for Apple Silicon Macs running macOS 15 or
+This flake packages Cognee 1.6.18 for Apple Silicon Macs running macOS 15 or
 newer. The `cognee` and `default` package outputs provide a Python 3.12
 environment with `cognee-cli`, `uvicorn`, FastEmbed, and the Postgres drivers.
 Graph extraction requires a configured LLM provider. The offline GLiNER
@@ -10,7 +10,7 @@ FastEmbed embeddings do not need Transformers.
 `uv.lock` pins the wheel and source hashes. Dependencies install during the
 Nix build. Local model weights download into the service's cache on first use.
 The optional `cognee-frontend` package builds the Next.js dashboard from the
-upstream 1.6.17 tag and its npm lockfile. Its standalone bundle includes the
+upstream 1.6.18 tag and its npm lockfile. Its standalone bundle includes the
 static assets and Nix-packaged Geist fonts.
 The `lib.mkHermesPlugin` output builds the pinned native Cognee memory
 plugin against Hermes' Python package set for use in
@@ -323,7 +323,7 @@ nowhere else. All run under `nix flake check` from this directory.
 
 The Python backend runs a release of `kriswill/cognee`, a fork whose default
 branch, `custom`, is upstream's latest release plus the fixes and features mini
-needs first. `pyproject.toml` pins the release tag (`v1.6.12+custom.1`), and
+needs first. `pyproject.toml` pins the release tag (`v1.6.18+custom.1`), and
 `uv.lock` records the commit it resolved to. The fork's `FORK.md` lists what
 each release changes and how a release is cut
 ([decision](../../knowledge/decisions/cognee-fork-releases.md)). To deploy a
@@ -345,6 +345,9 @@ Since 1.6.11, `mini` keeps its explicit FastEmbed provider and
 `BAAI/bge-small-en-v1.5` model. The migration to the new default local embedding
 model is for installs that leave the provider and model unconfigured; do not
 drop the existing pins during the upgrade. The 1.6.12 frontend uses the same
-npm lockfile as 1.6.11. Its sign-out became a page that calls the backend and
+npm lockfile as 1.6.11, and the 1.6.18 frontend is identical to 1.6.17's.
+1.6.18 cuts chunks at 2048 tokens by default, or at the embedding model's limit
+where that is smaller, so mini's 512-token model keeps its chunk size. The 1.6.12
+frontend's sign-out became a page that calls the backend and
 then opens the login page by a relative path, so the substitution that fixed
 the old `/api/local-signout` route's absolute redirect is gone.

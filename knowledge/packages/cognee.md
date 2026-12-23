@@ -7,11 +7,11 @@ tags: [sub-flake, agent-memory, darwin]
 generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
 sources:
   - id: dependencies
-    resource: https://github.com/topoteretes/cognee/blob/v1.6.12/pyproject.toml
-    title: Cognee 1.6.12 dependency metadata
+    resource: https://github.com/topoteretes/cognee/blob/v1.6.18/pyproject.toml
+    title: Cognee 1.6.18 dependency metadata
   - id: dashboard
-    resource: https://github.com/topoteretes/cognee/tree/v1.6.17/cognee-frontend
-    title: Cognee 1.6.17 frontend source
+    resource: https://github.com/topoteretes/cognee/tree/v1.6.18/cognee-frontend
+    title: Cognee 1.6.18 frontend source
 ---
 
 The [Cognee module](../modules/cognee.md) consumes the runtime directly.
@@ -19,10 +19,10 @@ The root also re-exports it as `packages.aarch64-darwin.cognee`.
 The package uses uv2nix and a dedicated lockfile, following the
 [Hermes packaging](hermes-agent.md) pattern.
 
-The 1.6.12 Python backend runs a release of the `kriswill/cognee` fork,
+The 1.6.18 Python backend runs a release of the `kriswill/cognee` fork,
 pinned by its tag in the [sub-flake](../../flakes/cognee/README.md#updating)
-(`v1.6.12+custom.1`; `uv.lock` records the commit) without moving the
-dashboard (upstream 1.6.17, pinned in `frontend.nix`), Hermes plugin, or other Python dependencies. The fork's default
+(`v1.6.18+custom.1`; `uv.lock` records the commit) without moving the
+dashboard (upstream 1.6.18, pinned in `frontend.nix`), Hermes plugin, or other Python dependencies. The fork's default
 branch, `custom`, is upstream's release plus its own commits, and its
 `FORK.md` lists each release's changes
 ([decision](../decisions/cognee-fork-releases.md)). Among them:
@@ -50,6 +50,11 @@ branch, `custom`, is upstream's release plus its own commits, and its
   time and downloaded it into the service's home; the package's copy (Nix
   strips and re-signs it, so its hash differs from the fork's file) loads
   with no network, which `checks.cognee-ladybug-json` proves.
+- From `v1.6.18+custom.1`: adding an item again sets its stored
+  `importance_weight` again (upstream's rule since 1.6.13); its chunks keep the
+  weight they were built with until they are rebuilt. A background remember
+  cancelled before it starts closes the runs it reserved, which otherwise left
+  the dataset reading as processing until a restart.
 
 The Ladybug release supplies a macOS 15 wheel. The derivation sets its
 wheel selection target accordingly and includes FastEmbed and PostgreSQL
