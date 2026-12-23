@@ -1,0 +1,34 @@
+cognee-advisor-api-key: ENC[AES256_GCM,data:Uh+XqOc9uqtS82EhPe/uCXAo6kYFKOqQgwHM3ojoou7ihlQHhNQV/+rbrQDK5BC4WV+rdpBo4fZTDygVDog/1g==,iv:6K83P8DC7XMCB+GguqtHjE2ov2L4h4bWpm2e5wBBm5E=,tag:1/hzWSMCL3XeRlLyW/3YgA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBNSjRURzd6dEFMMEZrR3Bk
+            SXkzaUZhVUhaUWN5Nzc4bVdMWVY0c1RaRFFrCml2SnZ5SFgwcHNFY2pSSGFpMTUz
+            Qlc2ZkpxT3loLzcxcjZFWmZocjczUVUKLS0tIGN6OGFoQjJNeXlhWXp3RUZBdEd4
+            NXp5Wk5Tei8rYXdUOXJHa09YUGJxbU0KZa0Q1xTJK/KBvCcdQKW2Ne5hZJS2t58S
+            /xlIOgt8YoWzH0+FVj/BZ8rUEMYv1eEQuWezKJvulFjOGNcE/ISSxQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1gduheq5k8trpxduq56qt3yy6g0mveshx4h06nshccejvv6yxp4vq77m3qf
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBHSHQyRHN5dVFLN1g0QjFh
+            T0ZlbEd2U1YwU0tlNGhQVlRZN0t2Q3BkTHhFCkhpbmppb3hGVE0xWUhSV0JLUitX
+            TlZzd1pHMTJvR3liWHhlcjZIME9mNzQKLS0tIEN1SEJPdUNBKzFRVHdTblovVnNS
+            eEJ5YjR0b0JvUVZCbkIySjI2eFUwSkUKGpEiPvNwnG/ptfbS0iO0fO/OL5VfJjpw
+            yPhM3Gp6TQDOeP9EW6quO6mXUab0LEQlTY0UkKqZ2RU49Cv1rR8uVw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age19lm2fsr2ugl0e2m4s84z885vluma0dlg8xv3vua72dn8zmu7paeq7tmqv2
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBjNFgzOEFlQnRPWHVmcEFY
+            ZXR4eWNZZEV4dFZzenl5aHRPbC9qdHlsTWtFCnQ1eDFYN1B4SWxFZmVjd0tPOHIr
+            aStWTTlsNjF1cUZmQnlMelJobi8yV0kKLS0tIFRaY1BWNy82U0gzWXVWMHF2akor
+            Q0p4N1Y2cktJWjc4QkdURUVCNFh0dEEKRSMrOmgK4bAZeHt9yOaytXjlGCG9YDVi
+            flsARuQnJYzDQeZtxWDLpP8gjTer0RdtQynlPpvdKZmIxBPNqMHLHA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1l3xh6zwrwtlgrepvt05sjn73sd7x93my3rfjuhxtgnsj7alxx9aslwhdjw
+    lastmodified: "2026-12-23T23:31:11Z"
+    mac: ENC[AES256_GCM,data:JdN3MhWBY2xWwyzu/whtxHBHPKdRMxqmtm6tZydNjGci07DRaBkZY5RSTtqKH7e01CDmzTV+mKaasekhXEwCNirARijlry7GyhAyZvH+2Auy3boaQMiIszuX90oSfA8taUcDZNqdrJpft15GJ7Ea3K9PzWyC3HwQyYJMQ7Sq3vM=,iv:K0M5keGow0gr5Bnb/gdn3VnlV525e5h+eR45VawSyqE=,tag:d5h9lld7Vtk+1u/9LFPFWg==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- **Creation**: [Cognee Advisor](cognee-advisor.md) delivers the Cognee key of `advisor@mini.home.lan` to nebula, k and mini only.
+
 - **Creation**: [Document recovery](document-recovery.md) pairs an explicit personal-host allowlist with a matching SOPS rule.
 
 ## 2026-12-18
