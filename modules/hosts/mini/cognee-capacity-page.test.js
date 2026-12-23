@@ -24,9 +24,12 @@ test('publisher exports only validated display fields from private history', () 
     const history = join(dir, 'history.sqlite'), output = join(dir, 'history.json');
     const t = Math.floor(Date.now() / 1000) - 60;
     const diskWarning = 'plan: host storage reserve in ~84 days at 3.0 GiB/day over 15 sampled days. Compare Cognee store growth with other disk use; reclaim or provision storage.';
-    const warnings = ['Critical host memory pressure now.', diskWarning];
+    const warnings = ['Critical host memory pressure now.', diskWarning,
+      'High host load repeated or coincided with a slow health probe. Check other workloads too.',
+      'PostgreSQL metrics unavailable across three exports; do not trust retired SQLite counts.'];
     const row = sample(t, {
       load: 0.5, ram: 16 * G, swap: 0, cores: 8, rss: G, cpu: 2.5, health_s: 0.02,
+      service: service(t, { postgres_bytes: G }),
       forecast: { eta: 84, days: 15, rate: 3 * G }, warnings,
     });
     const db = new Database(history);
@@ -98,6 +101,8 @@ test('stale host data is never presented as current runway', () => {
 });
 
 test('missing service data is different from a measured zero-traffic hour', () => {
+  const live = page([sample(now, { service: service(now, { postgres_bytes: G }) })], now);
+  expect(live).toContain('PostgreSQL database');
   const missing = page([sample(now, { service: undefined })], now);
   const inactive = page([sample(now, { service: service(now, { ops_hour: {} }) })], now);
   expect(missing).toContain('Service readings unavailable');

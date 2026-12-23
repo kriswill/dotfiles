@@ -44,7 +44,7 @@
       };
       launchd.daemons.cognee-capacity = {
         # The packaged interpreter, so the sample can name the installed engine versions.
-        command = "${config.services.cognee.package}/bin/python -I ${./cognee-capacity.py} ${config.services.cognee.stateDirectory} ${capacityDir}/latest.json";
+        command = "${config.services.cognee.package}/bin/python -I ${./cognee-capacity.py} ${config.services.cognee.stateDirectory} ${capacityDir}/latest.json ${config.services.postgres.package}/bin/psql ${config.services.postgres.socketDirectory}";
         serviceConfig = {
           UserName = "_cognee";
           GroupName = "_cognee";

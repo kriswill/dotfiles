@@ -181,9 +181,17 @@ spent nearly all of its turn time in model calls on `gpt-6.2-sol`:
 The module therefore sets `agent.reasoning_effort: medium`,
 `auxiliary.compression.reasoning_effort: low` and
 `auxiliary.background_review.enabled: false`. `/refine` can still run the
-review. It also sets `compression.proactive_prune_tokens: 150000`, which prunes
+review. It also sets `compression.proactive_prune_tokens: 120000`, which prunes
 tool results over 8,000 characters without an LLM call; each prune causes one
-prompt-cache miss. Finally, it lowers `tool_output.max_bytes` from 50000 to 20000.
+prompt-cache miss. `tool_output.max_bytes` is 12000. These are trial limits,
+not a measured end-to-end speedup. On mini a compressed row keeps all its
+archive references for retention. Only the model request replaces long lists
+with a content-addressed index in `cache/pruned`; failed writes keep the list.
+The TUI gives `session.mutate` compression the CLI's 660-second wait budget
+without extending other requests or changing an explicit deadline.
+The session kernel binds `rpc` inside its existing private temporary directory
+instead of Darwin's `/tmp`, outside Seatbelt. No new socket access is required.
+Use the packaged Python inside the sandbox to run `flakes/hermes-agent/nix/test-mini-runtime.py`.
 
 Fast mode is the Codex `priority` tier. On a ChatGPT login, it consumes plan
 limits at 2.5× the standard rate.[^codex-speed] In that session, 44% of calls

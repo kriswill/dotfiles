@@ -109,7 +109,7 @@ def main():
         with tempfile.TemporaryDirectory() as fixture:
             sample = Path(fixture) / "latest.json"
             sample.write_text(json.dumps({
-                "sampled": 100, "store_bytes": 512,
+                "sampled": 100, "store_bytes": 512, "postgres_bytes": 1234,
                 "components": {"sqlite": 512, PASSWORD: 99},
                 "ops_hour": {"recall": {"calls": 4, "failed": 0, "mean_s": 0.5, "payload": PASSWORD}},
                 "secret": PASSWORD,
@@ -120,6 +120,7 @@ def main():
             assert status["process"]["peak_rss_bytes"] > 0
             assert status["capacity"]["sample"]["store_bytes"] == 512
             assert status["capacity"]["sampled_at"] == 100
+            assert status["capacity"]["sample"]["postgres_bytes"] == 1234
             assert status["capacity"]["age_seconds"] > 0
             assert status["capacity"]["sample"]["ops_hour"] == {"recall": {"calls": 4, "failed": 0, "mean_s": 0.5}}
             assert PASSWORD not in json.dumps(status)

@@ -122,7 +122,7 @@ def capacity_status(sampled_at: int) -> dict:
     if type(stamp) is not int or not 0 < stamp <= sampled_at:
         return {"state": "unavailable"}
     sample = {}
-    for key in ("store_bytes", "components_schema", "data", "datasets"):
+    for key in ("store_bytes", "postgres_bytes", "components_schema", "data", "datasets"):
         value = source.get(key)
         if type(value) is int and value >= 0:
             sample[key] = value

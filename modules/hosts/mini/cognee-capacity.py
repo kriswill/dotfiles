@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -95,7 +96,31 @@ def versions():
     return found
 
 
-def collect(root):
+# One snapshot, completed top-level operations only. The session cache is
+# already in this database. Do not add its size to the state-directory walk.
+QUERY = """
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '4s';
+SET LOCAL lock_timeout = '500ms';
+WITH ops AS (
+  SELECT operation_name, count(*) AS calls,
+         count(*) FILTER (WHERE outcome = 'failed') AS failed,
+         avg(extract(epoch FROM ended_at - started_at)) AS mean_s
+  FROM pipeline_runs
+  WHERE ended_at >= now() - interval '1 hour' AND ended_at < now()
+    AND parent_operation_id IS NULL AND operation_name IN ('remember','recall')
+  GROUP BY operation_name
+)
+SELECT json_build_object(
+  'postgres_bytes', pg_database_size(current_database()),
+  'data', (SELECT count(*) FROM data), 'datasets', (SELECT count(*) FROM datasets),
+  'ops_hour', coalesce((SELECT json_object_agg(operation_name,
+      json_build_object('calls', calls, 'failed', failed, 'mean_s', mean_s)) FROM ops), '{}'::json));
+ROLLBACK;
+"""
+
+
+def collect(root, psql, socket_dir):
     result: dict = {"sampled": int(time.time()), 'versions': versions()}
     try:
         sizes = measure(root, time.monotonic() + 45)
@@ -103,22 +128,20 @@ def collect(root):
         result.update(store_bytes=sum(sizes.values()), components=sizes, components_schema=COMPONENTS_SCHEMA)
     except (OSError, TimeoutError):
         pass
-    with sqlite3.connect((root/'system/databases/cognee_db').as_uri() + '?mode=ro', uri=True, timeout=1) as db:
-        deadline = time.monotonic() + 4
-        db.set_progress_handler(lambda: int(time.monotonic() > deadline), 10000)
-        for table in ('data', 'datasets'):
-            result[table] = db.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
-        # A fixed trailing UTC hour; these are recorded operations, not HTTP traffic.
-        rows = db.execute('''SELECT operation_name, count(*), sum(outcome='failed'),
-            avg((julianday(ended_at)-julianday(started_at))*86400)
-            FROM pipeline_runs WHERE created_at >= datetime('now','-1 hour')
-            AND operation_name IN ('remember','recall') GROUP BY operation_name''').fetchall()
-        result['ops_hour'] = {op: {'calls': n, 'failed': fail, 'mean_s': sec} for op,n,fail,sec in rows}
+    try:
+        raw = subprocess.check_output(
+            [psql, '-XqwAt', '-v', 'ON_ERROR_STOP=1', '-h', socket_dir,
+             '-U', 'cognee', '-d', 'cognee', '-c', QUERY],
+            timeout=7, stderr=subprocess.DEVNULL, env={'PGCONNECT_TIMEOUT': '2'})
+        result.update(json.loads(raw))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        # No SQLite fallback: publish file measurements without false zeroes.
+        print('Cognee PostgreSQL aggregates unavailable', file=sys.stderr)
     return result
 
 
 if __name__ == '__main__':
-    out = Path(sys.argv[2]); data = collect(Path(sys.argv[1]))
+    out = Path(sys.argv[2]); data = collect(Path(sys.argv[1]), sys.argv[3], sys.argv[4])
     # Directory traversal is restricted to the service owner and the reader group.
     with tempfile.NamedTemporaryFile(mode='w', dir=out.parent, delete=False) as f:
         json.dump(data, f); f.flush(); os.fchmod(f.fileno(), 0o644)

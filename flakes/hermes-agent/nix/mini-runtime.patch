@@ -1,0 +1,53 @@
+--- a/tools/code_kernel.py
++++ b/tools/code_kernel.py
+@@ -777,2 +777,7 @@
+-        sock_tmpdir = socket_safe_tmpdir()
+-        rpc_endpoint = kernel.sock_path = os.path.join(sock_tmpdir, f"hermes_rpc_{uuid.uuid4().hex}.sock")
++        if sys.platform == "darwin" and os.environ.get("HERMES_SANDBOX"):
++            # _spawn already created a private 0700 directory. /tmp is outside
++            # Seatbelt; keep the basename short for Darwin's sun_path limit.
++            rpc_endpoint = kernel.sock_path = os.path.join(kernel.tmpdir, "rpc")
++        else:
++            sock_tmpdir = socket_safe_tmpdir()
++            rpc_endpoint = kernel.sock_path = os.path.join(sock_tmpdir, f"hermes_rpc_{uuid.uuid4().hex}.sock")
+--- a/tools/results.py
++++ b/tools/results.py
+@@ -712,1 +712,27 @@
++def mini_archive_view(text, root):
++    """Project long lists on the wire only. Stored rows still own retention."""
++    import hashlib
++    import os
++    import tempfile
++
++    if not isinstance(text, str) or ARCHIVE_LIST_HEADING not in text:
++        return text
++
++    def manifest(match):
++        block = match.group().strip().encode()
++        if len(block) < 1024:
++            return match.group()
++        path = root / ('manifest-' + hashlib.sha256(block).hexdigest() + '.txt')
++        try:
++            root.mkdir(mode=0o700, parents=True, exist_ok=True)
++            if not path.is_file() or path.read_bytes() != block:
++                with tempfile.NamedTemporaryFile(dir=root, delete_on_close=False) as tmp:
++                    tmp.write(block)
++                    tmp.close()
++                    os.replace(tmp.name, path)
++            return f'\n\nArchived tool output index (read_file): {path}'
++        except OSError:
++            return match.group()
++    return _ARCHIVE_LIST_BLOCK_RE.sub(manifest, text)
++
+ def strip_archive_list(summary: str) -> str:
+--- a/agent/turn_context.py
++++ b/agent/turn_context.py
+@@ -1636,1 +1636,8 @@
++        if msg.get('_compressed_summary') and msg.get('role') == 'user':
++            import os as _os
++            if _os.environ.get('HERMES_SANDBOX'):
++                from hermes_constants import get_hermes_home
++                from tools.results import mini_archive_view
++                api_msg['content'] = mini_archive_view(
++                    api_msg.get('content'), get_hermes_home() / 'cache' / 'pruned')
+         # Replay stored reasoning on every carrier the active route reads (and strip the

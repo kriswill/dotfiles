@@ -11,8 +11,12 @@ hermesNpmLib.buildPnpmPackage {
 
   # Ours: the Ink TUI must maintain the same continuation breadcrumbs as the
   # classic CLI, including accepted attachment changes and compaction.
-  patches = [ ./tui-terminal-breadcrumbs.patch ];
+  patches = [
+    ./tui-terminal-breadcrumbs.patch
+    ./tui-compress-timeout.patch
+  ];
   postPatch = ''
+    cp ${./tui-breadcrumbs/compressTimeout.test.ts} apps/shared/src/compressTimeout.test.ts
     cp ${./tui-breadcrumbs/terminalBreadcrumbs.ts} ui-tui/src/lib/terminalBreadcrumbs.ts
     cp ${./tui-breadcrumbs/terminalBreadcrumbs.test.ts} ui-tui/src/lib/terminalBreadcrumbs.test.ts
   '';
@@ -20,7 +24,7 @@ hermesNpmLib.buildPnpmPackage {
   doCheck = true;
   checkPhase = ''
     runHook preCheck
-    bun test ui-tui/src/lib/terminalBreadcrumbs.test.ts
+    bun test ui-tui/src/lib/terminalBreadcrumbs.test.ts apps/shared/src/compressTimeout.test.ts
     runHook postCheck
   '';
 

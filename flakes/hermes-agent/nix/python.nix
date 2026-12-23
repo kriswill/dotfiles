@@ -177,6 +177,8 @@ let
                 ./external-cua-socket.patch
                 # Ours: same-profile, opt-in Cognee recall for delegated children.
                 ./subagent-cognee-recall.patch
+                # Ours: private kernel RPC socket inside the inherited Seatbelt.
+                ./mini-runtime.patch
               ];
               HERMES_NIX_BUILD = "1";
             });

@@ -1,0 +1,9 @@
+--- a/apps/shared/src/json-rpc-channel.ts
++++ b/apps/shared/src/json-rpc-channel.ts
+@@ -480 +480,5 @@
+-    timeoutMs = this.options.requestTimeoutMs,
++    // Match the CLI's compression budget; keep explicit deadlines and longer defaults.
++    timeoutMs = this.options.replySurface === 'tui' && method === 'session.mutate' &&
++      params.operation === 'compress' && this.options.requestTimeoutMs > 0
++      ? Math.max(660_000, this.options.requestTimeoutMs)
++      : this.options.requestTimeoutMs,

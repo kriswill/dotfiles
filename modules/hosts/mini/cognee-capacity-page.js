@@ -11,7 +11,7 @@ const OPS = { recall: 'Recall', remember: 'Remember' };
 // Keys come from cognee-capacity.py's classify(); an unlisted key is shown as it arrives.
 const COMPONENTS = {
   lancedb: 'LanceDB vectors and metadata', ladybug: 'Ladybug graph', model_cache: 'FastEmbed model cache',
-  sqlite: 'SQLite relational and session databases', wal: 'WAL and shared-memory files', logs: 'Logs',
+  sqlite: 'SQLite rollback files', wal: 'WAL and shared-memory files', logs: 'Logs',
   ingest: 'Raw and normalized ingest files', other: 'Directories and unclassified files',
 };
 const ENGINES = { cognee: 'Cognee', lancedb: 'LanceDB', pylance: 'Lance format', ladybug: 'Ladybug', kuzu: 'Kuzu', fastembed: 'FastEmbed', sqlite: 'SQLite' };
@@ -28,6 +28,8 @@ const WATCHDOG_WARNINGS = new Set([
   'Critical host memory pressure now.',
   'Memory pressure persisted across three hourly samples. Compare API RSS and swap with other processes; reduce concurrency or plan more RAM if recurring.',
   'Host load exceeded CPU count across three hourly samples. Inspect API CPU and other workloads before moving hardware.',
+  'High host load repeated or coincided with a slow health probe. Check other workloads too.',
+  'PostgreSQL metrics unavailable across three exports; do not trust retired SQLite counts.',
   'Health endpoint took at least 3 s for three hourly probes. Check recall/ingest timings, DB contention and host pressure before sizing hardware.',
   'API process measurements unavailable. Check the process sampler.',
   'Cognee growth/usage snapshot missing or stale. Check org.nixos.cognee-capacity; host metrics are separate.',
@@ -50,7 +52,7 @@ function entries(source, limit, valid) {
 
 function publicService(s, t) {
   if (!count(s?.sampled) || s.sampled > t) return null;
-  const service = { sampled: s.sampled, ...numericFields(s, ['store_bytes', 'data', 'datasets', 'components_schema'], count) };
+  const service = { sampled: s.sampled, ...numericFields(s, ['store_bytes', 'postgres_bytes', 'data', 'datasets', 'components_schema'], count) };
   const components = entries(s.components, 32, (key, value) => COMPONENT_KEY.test(key) && count(value));
   if (components) service.components = components;
   const versions = entries(s.versions, 16, (key, value) => ENGINE_KEY.test(key) && typeof value === 'string' && VERSION.test(value));
@@ -314,7 +316,7 @@ function raw(r, s, hostDays, serviceDays) {
   }).join('');
   return `<section><details class="panel measurements"><summary>Raw measurements</summary><div class="raw"><div class="pair">
     <div><h3>Host headroom</h3>${list([['Volume free', gib(r.free)], ['Volume capacity', gib(r.total)], ['Installed RAM', gib(r.ram)], ['Swap in use', mib(r.swap)], ['Memory pressure', pressure(r.pressure)], ['15-minute load / cores', `${num(r.load)} / ${num(r.cores)}`]])}</div>
-    <div><h3>Cognee consumption</h3>${list([['Service state on disk', mib(s?.store_bytes)], ['Documents / datasets', `${num(s?.data)} / ${num(s?.datasets)}`], ['API account RSS (sum)', gib(r.rss)], ['API account CPU (100% = 1 core)', num(r.cpu, '%')], ['Health probe', num(r.health_s, ' ms', .001, 0)], ['Service sample', timestamp(s?.sampled)]])}</div></div>
+    <div><h3>Cognee consumption</h3>${list([['Service state on disk', mib(s?.store_bytes)], ['PostgreSQL database', mib(s?.postgres_bytes)], ['Documents / datasets', `${num(s?.data)} / ${num(s?.datasets)}`], ['API account RSS (sum)', gib(r.rss)], ['API account CPU (100% = 1 core)', num(r.cpu, '%')], ['Health probe', num(r.health_s, ' ms', .001, 0)], ['Service sample', timestamp(s?.sampled)]])}</div></div>
     <h3 class="table-heading">Recorded operations · preceding hour</h3>${table('Recorded operations', ['Operation', 'Calls', 'Failed', 'Mean duration'], operations)}
     <h3 class="table-heading">Daily history</h3>${table('Daily history', ['UTC date', 'Host free', 'Cognee state', 'Documents', 'API RSS'], daily)}</div></details></section>`;
 }

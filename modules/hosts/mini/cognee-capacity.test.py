@@ -45,6 +45,13 @@ class Classify(unittest.TestCase):
 
 
 class Measure(unittest.TestCase):
+    def test_no_database_is_unknown_and_not_sqlite(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = capacity.collect(Path(folder), '/missing/psql', folder)
+            self.assertIn('store_bytes', result)
+            self.assertFalse({'data', 'datasets', 'ops_hour', 'postgres_bytes'} & result.keys())
+            self.assertFalse((Path(folder) / 'system').exists())
+
     def test_components_sum_to_the_store_and_hard_links_count_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -1,0 +1,32 @@
+--- a/cognee_integration_hermes/provider.py
++++ b/cognee_integration_hermes/provider.py
+@@ -95,0 +96,17 @@
++
++
++def _mini_timed(stage):
++    from functools import wraps
++
++    def decorate(fn):
++        @wraps(fn)
++        def timed(*args, **kwargs):
++            started = time.monotonic_ns()
++            try:
++                return fn(*args, **kwargs)
++            finally:
++                elapsed = (time.monotonic_ns() - started) // 1_000_000
++                logger.info("cognee_perf stage=%s ms=%d", stage, elapsed)
++        return timed
++    return decorate
++
+@@ -956,1 +973,2 @@
++    @_mini_timed('wait')
+     def prefetch(self, query: str, *, session_id: str = "") -> str:
+@@ -1068,1 +1086,2 @@
++    @_mini_timed('capture')
+     def _write_turn(
+@@ -1788,1 +1807,2 @@
++    @_mini_timed('auto')
+     def _run_layered_prefetch(self, query: str, session_id: str, generation: int) -> None:
+@@ -2045,1 +2065,2 @@
++    @_mini_timed('explicit')
+     def _handle_recall(self, args: dict[str, Any]) -> str:

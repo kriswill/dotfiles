@@ -77,6 +77,17 @@ health latency are distinct from Cognee's own growth. After `nrs`, the
 and dataset counts, and recorded remember/recall activity for the trailing
 hour at `/var/lib/cognee-capacity/latest.json`. It runs as the service user;
 no document text, query, account identifier or API key is exported.
+`psql` uses peer authentication and a bounded read-only query. `postgres_bytes`
+measures the main database including session cache, **outside** `store_bytes`.
+Only completed top-level operations ending in the trailing hour are counted.
+After the December 1 cutover, samples without `postgres_bytes` are not valid
+live database readings. SQLite and WAL sizes refer to rollback storage.
+The profile watchdog pages for consecutive high-load hours or high load with
+a health probe of at least three seconds. Endpoint failures still alert at once.
+The weekly review writes the full report locally and delivers a short digest.
+The `cognee-report` skill's `scripts/mini.ts` reads bounded numeric provider
+timings (prefetch, consumer wait, explicit Recall and capture worker); no
+prompt, response, identifier or operation outcome is included in those events.
 
 Each sample also splits the state directory's allocated bytes by component
 (`components`) and names the installed engine versions (`versions`: Cognee,

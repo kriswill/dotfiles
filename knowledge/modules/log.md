@@ -18,6 +18,8 @@
 
 - **Deprecation**: the Determinate Nix sqlite and krb5 graft (`modules/hosts/nebula/determinate-nix-graft.nix`, its page and `scripts/check-grafted-nix.sh`) is removed with Determinate Nix on nebula.
 
+- **Update**: [mini Hermes](mini-hermes-agent.md) keeps kernel IPC private and projects large archive lists out of model requests. [Cognee monitoring](mini-cognee.md) measures PostgreSQL independently of rollback files.
+
 - **Update**: [neovim](neovim.md) is built with a switch that keeps in-band resize reports (mode 2048) off, on every host: each Herdr window showing a terminal answers that mode with its own pane's size, and nvim drew at another machine's size.
 
 - **Update**: [python-fixes](python-fixes.md) grafts grpcio 1.85.5 for the critical CVE-2026-149818, with its `dev` output (`alsoOutputs`); the entry stays on for 1.86.0, which is affected too, and takes 1.86.1 there.
