@@ -44,8 +44,8 @@
 {"id":"q-0116a293","set":"note","src":"written 2026-12-05","question":"herdr: command not found, how do I split a pane or start an agent with the herdr CLI now?","expect":["n-7aaab9416e"]}
 {"id":"q-e1342343","set":"note","src":"real k 2026-12-05","question":"open that markdown note in a pane so I can read it","expect":["n-a0f66ff595"]}
 {"id":"q-fb6ea196","set":"note","question":"A note that Cognee recalled has no kind line and no closing --- fence. Is the note damaged?","expect":["n-f049c0c424"]}
-{"id":"q-73c064f0","set":"note","src":"real k 2026-12-05","question":"How much of a pi bash tool output reaches the model's context when the output is truncated?","expect":["n-pending-bash"]}
-{"id":"q-28727fb3","set":"note","src":"real k 2026-12-05","question":"A pi agent says compaction never fired but the session log shows compaction entries. Which do I trust?","expect":["n-pending-selfreport"]}
+{"id":"q-73c064f0","set":"note","src":"real k 2026-12-05","question":"How much of a pi bash tool output reaches the model's context when the output is truncated?","expect":["n-8e8f8dcbeb"]}
+{"id":"q-28727fb3","set":"note","src":"real k 2026-12-05","question":"A pi agent says compaction never fired but the session log shows compaction entries. Which do I trust?","expect":["n-9446cb9c72"]}
 {"id":"q-5e89048c","set":"note","src":"real k 2026-12-05","question":"A headless Helium screenshot of my page comes out blank or shows the top instead of the section I scrolled to, and an element that fades in never appears. Why?","expect":["n-4d5b64e561"]}
 {"id":"q-73dd9ccf","set":"note","src":"real nebula 2026-12-09","question":"nrs says stow pi conflicted, skipped: cannot stow models.json over existing target, neither a link nor a directory. What happened and how do I fix it?","expect":["n-b13365552b"]}
 {"id":"q-29f2e9bb","set":"note","src":"real nebula 2026-12-18","question":"When I open a file in neovim from yazi or lazygit inside Herdr, the buffer is smaller than the terminal pane. Why, and what is the fix?","expect":["n-83c2666913"]}
