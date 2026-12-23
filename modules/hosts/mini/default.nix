@@ -77,6 +77,9 @@
     # The pi coding agent on Gemini 4 Neon through Vertex AI, with its
     # settings stowed from home/pi (modules/darwin/pi.nix).
     programs.pi.enable = true;
+    # FreeHand, Microsoft's agent harness, built with the patch that reports its
+    # turns to the Herdr app (modules/darwin/freehand.nix, ./flakes/freehand).
+    programs.freehand.enable = true;
 
     # The LAN Nix cache (modules/darwin/nix-cache.nix): serve this store to
     # the other Macs, pull from k's, and pre-build every Mac's system from

@@ -42,6 +42,11 @@ are opted into below per the
   service-account key from sops, so this headless Mac needs no Google login
   ([decision](../decisions/pi-vertex-service-account.md)).
 
+- [FreeHand](../modules/freehand.md): Microsoft's agent harness on the system
+  PATH, built with the patch that reports its turns to Herdr. The OpenRouter
+  key ([openrouter-api](../modules/openrouter-api.md)) is not enabled here, so
+  its connections are set up with `freehand web` or `freehand login`.
+
 - [SSH client](../modules/mini-ssh-client.md): a separate Ed25519 machine key,
   encrypted for mini with sops, authenticates outgoing SSH without the
   interactive 1Password agent. All managed hosts authorize its public key
