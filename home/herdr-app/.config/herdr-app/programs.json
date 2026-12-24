@@ -12,6 +12,13 @@
       "run": [
         "freehand"
       ]
+    },
+    "advisor-monitor": {
+      "name": "Advisor Monitor",
+      "icon": "my-icons/advisor-monitor.png",
+      "tint": false,
+      "tile": "#10263A",
+      "color": "#79FFF2"
     }
   },
   "interpreters": [

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+  <title>Advisor Monitor · Polaris</title>
+  <defs>
+    <linearGradient id="orbit" gradientUnits="userSpaceOnUse" x1="8" y1="12" x2="48" y2="58">
+      <stop stop-color="#52e4da"/><stop offset=".53" stop-color="#28abc6"/><stop offset="1" stop-color="#437ffa"/>
+    </linearGradient>
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="25" y1="1" x2="39" y2="63">
+      <stop stop-color="#e1fff9"/><stop offset=".47" stop-color="#79fff2"/><stop offset="1" stop-color="#56c0fa"/>
+    </linearGradient>
+  </defs>
+  <path d="M19.5 9.8A25.5 25.5 0 0 0 19.5 54.2M44.5 54.2A25.5 25.5 0 0 0 56.8 26" fill="none" stroke="url(#orbit)" stroke-width="6.6" stroke-linecap="round"/>
+  <path fill="url(#beam)" d="M32 0 39 24 51 32 39 40 32 64 25 40 13 32 25 24Z"/>
+  <path fill="#0ec4bb" d="M32 0V32L25 24ZM32 32H51L39 24Z"/>
+  <path fill="#3486ec" d="M32 64V32L39 40ZM32 32H13L25 40Z"/>
+  <path fill="#0c273f" d="M32 24.8 37.6 32 32 39.2 26.4 32Z"/>
+  <circle cx="49.5" cy="13.4" r="7.1" fill="#ffb340"/>
+</svg>
