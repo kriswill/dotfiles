@@ -4,9 +4,11 @@
 #
 # A preview's scripts run, so the browser must treat every page as a stranger:
 # the `sandbox` policy below gives each one an origin of its own, without
-# storage, cookies, service workers, windows, forms or any network. Keep the
-# headers as docs/previews.md in the Reading Room's repository has them; never
-# add `allow-same-origin`, and never serve previews from docs.mini.home.lan.
+# storage, cookies, service workers, windows, forms or requests. WebRTC is the
+# known gap: no header stops it, so preview only pages with trusted scripts.
+# Keep the headers as docs/previews.md in the Reading Room's repository has
+# them; never add `allow-same-origin`, and never serve previews from
+# docs.mini.home.lan.
 {
   configurations.darwin.mini.module =
     {
@@ -30,17 +32,21 @@
         /usr/bin/install -d -o k -g _caddy -m 0750 ${root}/site || exit 1
       '';
 
-      # Takes expired previews away. Idle until a release and its folders exist.
+      # Takes expired previews away, and every preview if it cannot read the
+      # records. Idle until a release and its folders exist. Runs at load too:
+      # a preview may have expired while the machine was off.
       launchd.daemons.reading-room-preview-sweep = {
         script = ''
           cd ${root} || exit 1
-          [ -e app/live/preview.ts ] && [ -e state/lock.sqlite ] || exit 0
+          [ -e app/live/preview.ts ] && [ -d site/live ] || exit 0
           exec ${pkgs.bun}/bin/bun --no-install --no-env-file app/live/preview.ts sweep --root ${root}
         '';
         serviceConfig = {
           UserName = "k";
+          RunAtLoad = true;
           StartInterval = 300;
           ProcessType = "Background";
+          StandardErrorPath = "/var/log/reading-room-preview-sweep.log";
         };
       };
 
@@ -58,14 +64,15 @@
             X-Content-Type-Options nosniff
             Referrer-Policy no-referrer
             Cache-Control "private, no-store"
-            Cross-Origin-Opener-Policy same-origin
             Cross-Origin-Resource-Policy same-origin
           }
           basic_auth {
             reader {file.${reader}}
           }
           root * ${root}/site/live
-          file_server
+          file_server {
+            hide .*
+          }
         '';
       };
     };

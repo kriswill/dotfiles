@@ -4,7 +4,7 @@ title: Reading Room previews on mini
 description: 'Shows finished HTML pages privately at preview.mini.home.lan on mini''s shared Caddy, each page sandboxed by the browser, for the home LAN only and behind the Reading Room''s reader sign-in.'
 resource: modules/hosts/mini/reading-room-preview.nix
 tags: [darwin-module, host-specific, https]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T23:55:00-08:00 }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T00:25:00-08:00 }
 ---
 
 [mini](../hosts/mini.md) shows mock-ups at `https://preview.mini.home.lan/NAME/`
@@ -21,12 +21,18 @@ address. Only the reader sign-in is shared, so there is no second password.
 
 - **Pages are treated as strangers.** The `sandbox` policy lets a page's scripts
   run but gives it an origin of its own: no storage, cookies, service worker,
-  window, form or network, and no view of the sign-in or of another site. It can
-  still send its own tab to another address, which no header prevents.
+  window, form or request, and no view of the sign-in or of another site. Two
+  ways out remain that no header closes: a page can send its own tab to another
+  address, and it can send data through WebRTC. Preview only pages whose scripts
+  are trusted.
+- **No `Cross-Origin-Opener-Policy`.** The HTML standard refuses to load a
+  sandboxed page that also has it.
 - **Why a separate address.** A policy mistake here must not reach the finished
   pages, so previews never move to `docs.mini.home.lan`.
-- **Expiry.** `reading-room-preview-sweep` runs every five minutes as `k` and
-  does nothing until a release is in place.
+- **Expiry.** `reading-room-preview-sweep` runs at load and every five minutes
+  as `k`, and does nothing until a release is in place. If it cannot read the
+  records it takes every preview away. Its errors are in
+  `/var/log/reading-room-preview-sweep.log`.
 - **Taking it out.** Without the module the address, the job and the policy are
   gone; the folders stay until someone deletes them.
 
