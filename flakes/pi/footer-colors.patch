@@ -5,8 +5,8 @@
 +import { basename, isAbsolute, relative, resolve, sep } from "node:path";
  import { type Component, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
  import type { AgentSession } from "../../../core/agent-session.ts";
- import { areExperimentalFeaturesEnabled } from "../../../core/experimental.ts";
-@@ -161,29 +161,32 @@
+ import { getBillingLabel } from "../../../core/billing.ts";
+@@ -162,34 +162,37 @@
  		const contextPercentValue = contextUsage?.percent ?? 0;
  		const contextPercent = contextUsage?.percent !== null ? contextPercentValue.toFixed(1) : "?";
  
@@ -47,17 +47,15 @@
 +			statsParts.push(theme.fg("muted", `CH${latestCacheHitRate.toFixed(1)}%`));
  		}
  
- 		// Kimi Coding is subscription-backed despite using API-key authentication.
-@@ -192,7 +195,7 @@
- 			: false;
- 		if (usageTotals.cost || usingSubscription) {
- 			const costStr = `$${usageTotals.cost.toFixed(3)}${usingSubscription ? " (sub)" : ""}`;
--			statsParts.push(costStr);
-+			statsParts.push(theme.fg("muted", costStr));
- 		}
+ 		const billingLabel = getBillingLabel(this.session);
+-		if (usageTotals.cost || billingLabel) statsParts.push(`$${usageTotals.cost.toFixed(3)}`);
+-		if (billingLabel) statsParts.push(billingLabel);
++		if (usageTotals.cost || billingLabel) statsParts.push(theme.fg("muted", `$${usageTotals.cost.toFixed(3)}`));
++		if (billingLabel) statsParts.push(theme.fg("muted", billingLabel));
  
  		// Colorize context percentage based on usage
-@@ -207,7 +210,7 @@
+ 		let contextPercentStr: string;
+@@ -203,7 +206,7 @@
  		} else if (contextPercentValue > 70) {
  			contextPercentStr = theme.fg("warning", contextPercentDisplay);
  		} else {
@@ -66,7 +64,7 @@
  		}
  		statsParts.push(contextPercentStr);
  		if (areExperimentalFeaturesEnabled()) {
-@@ -217,7 +220,8 @@
+@@ -213,7 +216,8 @@
  		let statsLeft = statsParts.join(" ");
  
  		// Add model name on the right side, plus thinking level if model supports it
@@ -76,7 +74,7 @@
  
  		let statsLeftWidth = visibleWidth(statsLeft);
  
-@@ -231,27 +235,16 @@
+@@ -227,27 +231,16 @@
  		const minPadding = 2;
  
  		// Add thinking level indicator if model supports reasoning
@@ -107,7 +105,7 @@
  		}
  
  		const rightSideWidth = visibleWidth(rightSide);
-@@ -276,15 +269,8 @@
+@@ -272,15 +265,8 @@
  			}
  		}
  

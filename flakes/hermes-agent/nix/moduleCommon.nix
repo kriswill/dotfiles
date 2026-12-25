@@ -2,9 +2,9 @@
 #
 # Ours: upstream shares this file between its NixOS and Home Manager modules.
 # Only the NixOS module is kept (nixosModules.nix), so the Home Manager
-# variants are gone: the `run` dry-run prefix, an owner-less install, the
-# managedSystem values, the configWorkingDirectory that only container mode
-# set, and installPackageRemovedMessage. `settings` lists now concatenate
+# variants are gone: an owner-less install, the managedSystem values, the
+# configWorkingDirectory that only container mode set, and
+# installPackageRemovedMessage. `settings` lists now concatenate
 # across definitions (deepConfigType). The file keeps upstream's name and
 # layout so a diff against a new tag ports cleanly.
 { lib }:
@@ -777,32 +777,63 @@ let
       mode="$2"
       shift 2
 
-      install -m "$mode" ${base} "$dest"
-      for file in "$@"; do
-        if [ -r "$file" ]; then
-          printf '\n' >> "$dest"
-          cat "$file" >> "$dest"
-        else
-          echo "hermes-agent: WARNING cannot read environmentFile $file" >&2
-        fi
-      done
+      render() {
+        cat ${base}
+        for file in "$@"; do
+          if [ -r "$file" ]; then
+            printf '\n'
+            cat "$file"
+          else
+            echo "hermes-agent: WARNING cannot read environmentFile $file" >&2
+          fi
+        done
+      }
+
+      # dest "-" prints .env, for a writer that runs as another user.
+      if [ "$dest" = - ]; then
+        render "$@"
+        exit 0
+      fi
+      install -m "$mode" /dev/null "$dest"
+      render "$@" >> "$dest"
+    '';
+
+  # Writes stdin to $1 with mode $2 through a sibling file and a rename, so
+  # a link at $1 is replaced and not written through.
+  mkStdinInstall =
+    pkgs:
+    pkgs.writeShellScript "hermes-install-stdin" ''
+      set -eu
+      tmp=$(mktemp "$1.XXXXXX")
+      trap 'rm -f "$tmp"' EXIT
+      cat > "$tmp"
+      chmod "$2" "$tmp"
+      mv -fT "$tmp" "$1"
+      trap - EXIT
     '';
 
   # ── State setup ─────────────────────────────────────────────────────────
   # The activation code that makes the directories and installs config.yaml,
   # .env, auth.json, the documents and the plugins.
   #
+  #   run       the command prefix: a switch to the service user on NixOS,
+  #             "" on nix-darwin (ours), whose activation chowns at the end
   #   owner     "user:group" that owns each file
   #   modes     the file mode for each kind of file
+  #   pipeSources  true when `run` drops to a user that may not read the
+  #             source files: root opens environmentFiles, authFile and
+  #             configFile and hands their bytes to the write that `run` makes
   mkStateScript =
     {
       pkgs,
       cfg,
       hermesHome,
       workingDirectory,
+      run ? "",
       owner,
       modes,
       stateDirs ? [ ],
+      pipeSources ? false,
     }:
     let
       installFlags =
@@ -826,7 +857,14 @@ let
         documents = cfg.hermesHomeFiles;
       };
 
-      inst = "install ${installFlags}";
+      inst = "${run}install ${installFlags}";
+      stdinInstall = mkStdinInstall pkgs;
+      copyIn =
+        mode: src: dest:
+        if pipeSources then
+          "${run}${stdinInstall} ${dest} ${mode} < ${src}"
+        else
+          "${inst} -m ${mode} -D ${src} ${dest}";
 
       installDocuments =
         tree: root: docs:
@@ -841,7 +879,7 @@ let
       # directories when they first need them. Activation makes them here so
       # that the first activation sets the correct owner and mode, and does
       # not use the umask.
-      mkdir -p ${
+      ${run}mkdir -p ${
         lib.escapeShellArgs (
           [
             hermesHome
@@ -857,11 +895,11 @@ let
       # on disk, and the module keeps all other keys.
       ${
         if cfg.configFile != null then
-          "${inst} -m ${modes.config} -D ${configFiles.effective} ${hermesHome}/config.yaml"
+          copyIn modes.config configFiles.effective "${hermesHome}/config.yaml"
         else
           ''
-            ${configFiles.mergeScript} ${configFiles.generated} ${hermesHome}/config.yaml
-            chmod ${modes.config} ${hermesHome}/config.yaml
+            ${run}${configFiles.mergeScript} ${configFiles.generated} ${hermesHome}/config.yaml
+            ${run}chmod ${modes.config} ${hermesHome}/config.yaml
           ''
       }
 
@@ -870,17 +908,33 @@ let
       ${inst} -m ${modes.managed} ${pkgs.writeText "hermes-managed" "nixos"} ${hermesHome}/.managed
 
       ${lib.optionalString (cfg.environment != { } || cfg.environmentFiles != [ ]) ''
-        ${envScript} ${hermesHome}/.env ${modes.env} ${lib.escapeShellArgs cfg.environmentFiles}
-        chown ${owner} ${hermesHome}/.env
+        ${
+          if pipeSources then
+            # Root reads the files, and the user of `run` writes .env. The
+            # whole file is read first (x keeps trailing newlines), so a read
+            # error keeps the old .env and fails the step.
+            ''
+              if _env=$(${envScript} - ${modes.env} ${lib.escapeShellArgs cfg.environmentFiles} && printf x); then
+                printf '%s' "''${_env%x}" | ${run}${stdinInstall} ${hermesHome}/.env ${modes.env}
+              else
+                echo "hermes-agent: ERROR cannot read environmentFiles, .env is unchanged" >&2
+                false
+              fi
+              unset _env
+            ''
+          else
+            "${run}${envScript} ${hermesHome}/.env ${modes.env} ${lib.escapeShellArgs cfg.environmentFiles}"
+        }
+        ${run}chown ${owner} ${hermesHome}/.env
       ''}
 
       ${lib.optionalString (cfg.authFile != null) (
         if cfg.authFileForceOverwrite then
-          "${inst} -m ${modes.auth} ${cfg.authFile} ${hermesHome}/auth.json"
+          copyIn modes.auth cfg.authFile "${hermesHome}/auth.json"
         else
           ''
             if [ ! -e ${hermesHome}/auth.json ]; then
-              ${inst} -m ${modes.auth} ${cfg.authFile} ${hermesHome}/auth.json
+              ${copyIn modes.auth cfg.authFile "${hermesHome}/auth.json"}
             fi
           ''
       )}
@@ -891,13 +945,13 @@ let
       # Declarative plugins. Activation first deletes the old managed
       # symlinks. Thus a plugin that you remove from the configuration also
       # goes away from the plugins directory.
-      find ${hermesHome}/plugins -maxdepth 1 -type l -name 'nix-managed-*' -delete 2>/dev/null || true
+      ${run}find ${hermesHome}/plugins -maxdepth 1 -type l -name 'nix-managed-*' -delete 2>/dev/null || true
       ${lib.concatMapStringsSep "\n" (plugin: ''
         if [ ! -f ${plugin}/plugin.yaml ]; then
           echo "hermes-agent: ERROR extraPlugins entry '${plugin}' has no plugin.yaml" >&2
           exit 1
         fi
-        ln -sfn ${plugin} ${hermesHome}/plugins/nix-managed-${lib.getName plugin}
+        ${run}ln -sfn ${plugin} ${hermesHome}/plugins/nix-managed-${lib.getName plugin}
       '') cfg.extraPlugins}
     '';
 

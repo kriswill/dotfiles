@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-24
+
+- **Update**: [Python Fixes](python-fixes.md) offers Hermes only pyyaml. The lock of Hermes 1.1.1 has the fixed httpx2, httpcore2, pydantic, pydantic-core, filelock and markdown.
+
 ## 2026-12-23
 
 - **Creation**: [Cognee Advisor](cognee-advisor.md) delivers the Cognee key of `advisor@mini.home.lan` to nebula, k and mini only.

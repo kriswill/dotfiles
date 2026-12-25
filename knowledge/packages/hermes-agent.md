@@ -1,7 +1,7 @@
 ---
 type: Sub-flake
 title: hermes-agent
-description: 'Sub-flake that builds Nous Research''s Hermes Agent (the hermes CLI and its messaging/cron gateway) from a trimmed, path-rewritten copy of upstream''s nix/ against the v1.0.7 source for Linux and aarch64-darwin, plus single-owner services.hermes-agent modules for NixOS (wrapped CLI, 2750 state, Herdr integration option) and nix-darwin (launchd agent inside a Seatbelt sandbox); enabled on nebula and mini.'
+description: 'Sub-flake that builds Nous Research''s Hermes Agent (the hermes CLI and its messaging/cron gateway) from a trimmed, path-rewritten copy of upstream''s nix/ against the v1.1.1 source for Linux and aarch64-darwin, plus single-owner services.hermes-agent modules for NixOS (wrapped CLI, 2750 state, Herdr integration option) and nix-darwin (launchd agent inside a Seatbelt sandbox); enabled on nebula and mini.'
 resource: flakes/hermes-agent/
 tags: [sub-flake, package, ai-agent]
 generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
@@ -9,8 +9,8 @@ sources:
   - id: subflake-readme
     resource: ../../flakes/hermes-agent/README.md
     title: 'flakes/hermes-agent/README.md (layout, outputs, module changes, bumping the tag)'
-  - id: upstream-nix-v1-0-7
-    resource: https://github.com/NousResearch/hermes-agent/tree/v1.0.7/nix
+  - id: upstream-nix-v1-1-1
+    resource: https://github.com/NousResearch/hermes-agent/tree/v1.1.1/nix
     title: 'Upstream nix/ at the pinned tag (the files the copy started from)'
   - id: patchelf-674
     resource: https://github.com/NixOS/patchelf/issues/674
@@ -25,7 +25,7 @@ Each changed file explains itself in a comment marked
 [hermes-agent-vendored-nix](../decisions/hermes-agent-vendored-nix.md).
 
 - **The source is a `flake = false` input**, `hermes-agent-src`, at
-  `v1.0.7`. `nix/packages.nix` turns it into `hermesSrc`, a path value at its
+  `v1.1.1`. `nix/packages.nix` turns it into `hermesSrc`, a path value at its
   root, and a `lib.makeScope` hands it to every `callPackage`. Upstream's
   `../x` becomes `hermesSrc + "/x"`. It has to be a path: `lib.fileset`
   rejects strings, and copying a path is what reproduces upstream's filtered
@@ -52,8 +52,8 @@ Each changed file explains itself in a comment marked
   `newerPythonPackages` (package argument and module option, ours) maps a
   module's name in `uv.lock` to a nixpkgs build, used only where it is a
   newer release of the same major version than the lock has. The dotfiles
-  hand Hermes seven fixed modules this way (httpx2, httpcore2, pydantic,
-  pydantic-core, filelock, pyyaml, markdown) ([Python Fixes](../modules/python-fixes.md)). Patching `uv.lock` was
+  hand Hermes one fixed module this way, pyyaml; the lock of 1.1.1 caught up
+  on the other six ([Python Fixes](../modules/python-fixes.md)). Patching `uv.lock` was
   the alternative: the lock is read during evaluation, so that needs a
   build at evaluation time.
 - **Extras are sealed into the venv (v1.0.0+).** `extraPythonPackages` (mini's
@@ -108,7 +108,7 @@ Each changed file explains itself in a comment marked
 - **Bumping** means reading upstream's `nix/` diff between tags, porting it
   into the copies, re-locking those inputs to the new tag's lock, refreshing
   the `aarch64-darwin` `pnpmDeps` hash when `pnpm-lock.yaml` changes, and
-  re-checking parity.[^upstream-nix-v1-0-7]
+  re-checking parity.[^upstream-nix-v1-1-1]
 
 Enabled on [nebula](../hosts/nebula.md) by
 [nebula-hermes-agent](../modules/nebula-hermes-agent.md) and on
@@ -123,5 +123,5 @@ root flake as a relative-path input. See the
 - README: [`flakes/hermes-agent/README.md`](../../flakes/hermes-agent/README.md)
 
 [^subflake-readme]: flakes/hermes-agent/README.md
-[^upstream-nix-v1-0-7]: Upstream nix/ at the pinned tag
+[^upstream-nix-v1-1-1]: Upstream nix/ at the pinned tag
 [^patchelf-674]: NixOS/patchelf#674

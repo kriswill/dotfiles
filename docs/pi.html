@@ -649,7 +649,7 @@
 <div id="here" aria-hidden="true"><span class="bar"></span><span class="pin"></span></div>
 <h1>pi across the fleet</h1>
 <p class="subtitle">How the pi coding agent is built, installed and configured on <code>k</code>,
-<code>mini</code> and <code>nebula</code>, and which parts stay per-machine. The 1.10.0 package passed its Apple Silicon build and install checks on 2026-12-17.
+<code>mini</code> and <code>nebula</code>, and which parts stay per-machine. The 1.11.0 package passed its Apple Silicon build and install checks on 2026-12-24 and is installed on <code>k</code>.
 The last live check was on <code>k</code> on 2026-12-05: pi 1.8.0, pi-open-tui 0.4.9.</p>
 
 <p>
@@ -693,7 +693,7 @@ against a pinned release tag:
 </p>
 <ul>
 <li><strong>Source.</strong> The <code>pi-src</code> input is
-<a href="https://github.com/earendil-works/pi/tree/v1.10.0"><code>github:earendil-works/pi/v1.10.0</code></a>
+<a href="https://github.com/earendil-works/pi/tree/v1.11.0"><code>github:earendil-works/pi/v1.11.0</code></a>
 with <code>flake = false</code>. The version and the model-catalog pin are read from that tree, so a
 tag bump brings its own pin.</li>
 <li><strong>Packaging.</strong> <span class="path">flakes/pi/nix/package.nix</span> is upstream's

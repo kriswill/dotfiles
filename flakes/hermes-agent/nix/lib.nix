@@ -277,7 +277,7 @@ let
     # Keep upstream's hash on Linux so nebula matches upstream CI.
     hash =
       if stdenv.hostPlatform.isDarwin then
-        "sha256-Nzzo91k+RBfk9fYtxELEnZ0Ptx5ExYPtgl2qpBEccHg="
+        "sha256-6J+Tag4XzdXUjmBY8ygQQmidTLYntgLZbpq0AwRJzfI="
       else
         lib.fileContents (repoRoot + "/nix/pnpm-deps-hash");
   };

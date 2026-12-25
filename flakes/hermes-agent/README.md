@@ -52,7 +52,7 @@ these commands still show the derivations for comparison:
 ```sh
 nix eval --raw --apply 'p: (p.override { version = "0.0.0"; }).drvPath' \
   ./flakes/hermes-agent#packages.x86_64-linux.hermes-agent
-nix eval --raw github:NousResearch/hermes-agent/v1.0.7#packages.x86_64-linux.default.drvPath
+nix eval --raw github:NousResearch/hermes-agent/v1.1.1#packages.x86_64-linux.default.drvPath
 ```
 
 ## Flake outputs
@@ -136,6 +136,11 @@ Upstream's options keep their meaning, except for these:
   to files. The CLI refuses to reach the gateway through a group-writable
   `HERMES_HOME` (`unsafe_control_permissions`) unless the group is the
   owner's private group.
+- **Activation writes below `stateDir` as `user`** (upstream's, since
+  v1.1.1). Root creates only `stateDir` and a `workingDirectory` outside it,
+  and reads the secret files; every other step goes through `setpriv`, so a
+  link in the agent's own tree can't redirect a write by root. The nix-darwin
+  module still runs these steps as root and chowns the result.
 - **`addToSystemPackages` installs a wrapped CLI.** Every binary gets
   `--set-default HERMES_HOME`, and the variable is still exported.
   `environment.variables` alone is skipped by every process under a running
@@ -343,7 +348,7 @@ evaluation was checked (mini's system evaluates), not a build.
 1. Read upstream's `nix/` changes since the current tag, and port them into
    `nix/` (only the files copied here):
    ```sh
-   git -C <hermes-agent checkout> diff v1.0.7 v<new> -- nix/
+   git -C <hermes-agent checkout> diff v1.1.1 v<new> -- nix/
    ```
 2. Point `hermes-agent-src` at the new tag. Set `version` in
    `nix/packages.nix` to match.

@@ -1,7 +1,7 @@
 ---
 type: Sub-flake
 title: pi
-description: 'Sub-flake that builds pi, Earendil''s terminal coding agent (earendil-works/pi), from a copy of upstream''s own nix/package.nix against the source at a pinned release tag (v1.10.0), with a patches hook for local changes, and installs it as a bun-compiled executable with no Node; follows the root nixpkgs and reaches hosts as pkgs.pi, installed on nebula, k and mini.'
+description: 'Sub-flake that builds pi, Earendil''s terminal coding agent (earendil-works/pi), from a copy of upstream''s own nix/package.nix against the source at a pinned release tag (v1.11.0), with a patches hook for local changes, and installs it as a bun-compiled executable with no Node; follows the root nixpkgs and reaches hosts as pkgs.pi, installed on nebula, k and mini.'
 resource: flakes/pi/
 tags: [sub-flake, package, ai-agent]
 generated: { by: openai/codex, at: 2026-12-17T09:21:51-08:00 }
@@ -9,8 +9,8 @@ sources:
   - id: subflake-readme
     resource: ../../flakes/pi/README.md
     title: 'flakes/pi/README.md (layout, changes against upstream, customizing, bumping)'
-  - id: upstream-nix-v1-10-0
-    resource: https://github.com/earendil-works/pi/tree/v1.10.0/nix
+  - id: upstream-nix-v1-11-0
+    resource: https://github.com/earendil-works/pi/tree/v1.11.0/nix
     title: 'Upstream nix/ at the pinned tag (the file the copy started from)'
   - id: nixpkgs-pi-coding-agent
     resource: https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/pi/pi-coding-agent/package.nix
@@ -23,11 +23,11 @@ sources:
 The source is upstream's;[^pi-site] the packaging is upstream's
 `nix/package.nix`, copied and run through nixfmt so that
 `nixfmt - < <pi-src>/nix/package.nix | diff - nix/package.nix` shows only our
-changes, each marked `Ours:`.[^upstream-nix-v1-10-0] Why this base rather than
+changes, each marked `Ours:`.[^upstream-nix-v1-11-0] Why this base rather than
 nixpkgs' `pi-coding-agent`:
 [pi-upstream-nix-on-vertex](../decisions/pi-upstream-nix-on-vertex.md).
 
-- **Source input.** `pi-src` is `github:earendil-works/pi/v1.10.0`,
+- **Source input.** `pi-src` is `github:earendil-works/pi/v1.11.0`,
   `flake = false`. The package's version, both npm locks and the model-catalog
   pin are read from it, so a bump is a tag change plus a re-lock, with no deps
   hash: upstream's `importNpmLock` reads `package-lock.json` and the
@@ -72,6 +72,6 @@ nixpkgs' `pi-coding-agent`:
 - README: [`flakes/pi/README.md`](../../flakes/pi/README.md)
 
 [^subflake-readme]: flakes/pi/README.md (layout, changes against upstream, customizing, bumping)
-[^upstream-nix-v1-10-0]: Upstream nix/ at the pinned tag
+[^upstream-nix-v1-11-0]: Upstream nix/ at the pinned tag
 [^nixpkgs-pi-coding-agent]: nixpkgs pi-coding-agent
 [^pi-site]: pi.dev

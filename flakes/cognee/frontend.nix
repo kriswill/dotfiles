@@ -9,13 +9,13 @@
 buildNpmPackage (finalAttrs: {
   pname = "cognee-frontend";
   # pin-watch: cognee-frontend tags topoteretes/cognee v*
-  version = "1.6.18";
+  version = "1.6.19";
 
   src = fetchFromGitHub {
     owner = "topoteretes";
     repo = "cognee";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-Ouuu1r3BSFb/eNhktBUxOtpdu2BKn85YntImFbxTPDU=";
+    hash = "sha256-2FGReQgdUi6cYOCqRfNsoSHOPRCHTDRRSbnwSAXiI7k=";
   };
   sourceRoot = "${finalAttrs.src.name}/cognee-frontend";
   npmDepsHash = "sha256-UDUVo15T5lUuqJ3013On2BMKUdVOMP9t1xIUwwlVJyg=";

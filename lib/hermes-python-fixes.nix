@@ -2,12 +2,12 @@
 # for both classes: modules/{nixos,darwin}/python-fixes.nix import it.
 #
 # Hermes brings its own locked modules (uv2nix, flakes/hermes-agent), so
-# neither the build set nor a graft reaches them: on 2026-12-18 its lock had
-# httpx2 and httpcore2 2.15.1, pydantic 2.14.1 with pydantic-core 2.50.1,
-# filelock 4.2.6, pyyaml 6.0.3 and markdown 3.11.2, all below the fixed
-# releases. Our derivation can put a nixpkgs build in a locked module's
-# place (services.hermes-agent.newerPythonPackages), and takes one only
-# where it is a newer release of the same major version than the lock has.
+# neither the build set nor a graft reaches them. Our derivation can put a
+# nixpkgs build in a locked module's place
+# (services.hermes-agent.newerPythonPackages), and takes one only where it is
+# a newer release of the same major version than the lock has. Hermes 1.1.1's
+# lock (2026-12-24) has the fixed httpx2, httpcore2, pydantic, pydantic-core,
+# filelock and markdown, so only pyyaml is still offered (6.0.4 there).
 #
 # The offer is `pkgs.pythonFixes.modules`, nixpkgs' set with every fix
 # applied (graft-only ones too), so it outlives the table:
@@ -17,12 +17,12 @@
 # `offered`.
 #
 # Not offered: urllib3, truststore and multidict, where Hermes's lock is
-# already at a fixed release, and opentelemetry-api. Its lock has 1.45.2, the release with the fix, and
-# the rest of the OpenTelemetry family there (sdk, semantic-conventions)
-# requires exactly that version: the table's newer 1.46.2 would break the
-# set for no gain.
+# already at a fixed release, and opentelemetry-api. Its lock has 1.46.1, past
+# the release with the fix (1.45.2), and the rest of the OpenTelemetry family
+# there (sdk, semantic-conventions) requires exactly that version: the table's
+# newer 1.46.2 would break the set for no gain.
 #
-# Hermes itself pins pydantic==2.14.1, httpx2==2.15.1 and Markdown==3.11.2. Its package
+# Hermes pins some modules exactly (pydantic, httpx2, Markdown). Its package
 # manager validates an environment only when it builds one, which it never
 # does for a Nix package (pm/nix_admission.py), so nothing enforces the
 # pins here. A plugin that itself required one of those exact versions
@@ -37,15 +37,7 @@
 let
   cfg = config.services.hermes-agent;
   offered = {
-    inherit (pkgs.pythonFixes.modules)
-      httpx2
-      httpcore2
-      pydantic
-      pydantic-core
-      filelock
-      pyyaml
-      markdown
-      ;
+    inherit (pkgs.pythonFixes.modules) pyyaml;
   };
   replaced = (cfg.package.override { newerPythonPackages = offered; }).replacedPythonModules;
   unused = lib.subtractLists replaced (builtins.attrNames offered);

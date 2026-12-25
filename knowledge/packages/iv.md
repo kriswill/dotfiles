@@ -7,12 +7,12 @@ tags: [package]
 generated: { by: openai/codex, at: 2026-12-17T09:23:53-08:00 }
 sources:
   - id: upstream
-    resource: https://github.com/xo/iv/blob/v0.24.4/go.mod
-    title: iv 0.24.4 Go dependencies
+    resource: https://github.com/xo/iv/blob/v0.24.5/go.mod
+    title: iv 0.24.5 Go dependencies
 ---
 
 The [iv module](../modules/iv.md) installs the [package](../../pkgs/iv.nix)
-on both platforms. Version 0.24.4 uses `xo/okage` for SVG instead of
+on both platforms. Version 0.24.5 uses `xo/okage` for SVG instead of
 `xo/resvg`.[^upstream] No resvg library or loader-path wrapper is needed.
 
 ## Build notes
@@ -25,4 +25,4 @@ Blitz archives, leaving the machine code intact. This runs after GOPROXY
 points at the module cache, not in `preBuild`, which the `goModules`
 derivation would inherit.
 
-[^upstream]: iv 0.24.4 Go dependencies
+[^upstream]: iv 0.24.5 Go dependencies

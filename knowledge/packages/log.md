@@ -1,5 +1,16 @@
 # Log
 
+## 2026-12-24
+
+- **Update**: every pin [pin-watch](pin-watch.md) reported outdated is bumped, and nixploit, which it does not track.
+  - [Hermes Agent](hermes-agent.md) 1.0.7 → 1.1.1. Upstream's `flake.lock` is unchanged, so our inputs stay; the macOS `pnpmDeps` hash is recomputed. Ported from upstream's `nix/`: NixOS activation writes below `stateDir` as the service user, and `config.yaml` and `.env` are replaced by rename. Ours on top: the config merge keeps the file's owner when root runs it (nix-darwin). `external-cua-socket.patch` is re-cut around the new daemon start, and no longer asks for the sandbox fallback in external mode, which two of its tests had caught since before this bump.
+  - CuaDriver 0.76.8 → 0.86.0 for [mini](../modules/mini-hermes-agent.md): signature check and the 14 control tests pass; no live GUI run.
+  - [pi](pi.md) 1.10.0 → 1.11.0: `nix/package.nix` and the release script are unchanged; `footer-colors.patch` is re-cut for the footer's new billing label.
+  - [iv](iv.md) 0.24.4 → 0.24.5: upstream changed only its Linux release build.
+  - [Cognee](cognee.md)'s dashboard 1.6.18 → 1.6.19, with an identical source; the server stays at the fork release `v1.6.18+custom.1`. The Hermes plugin moves to cognee-integrations `619afff`, which changes only the Cognee version local mode installs; mini uses remote mode.
+  - [nixploit](nixploit.md) to `bf0698f`: a switch no longer restarts a running scan.
+  - k is switched. The systems of mini and SOC-Kris-Williams build on k; nebula evaluates.
+
 ## 2026-12-23
 
 - **Update**: [Cognee](cognee.md)'s server 1.6.12 → 1.6.18, as the fork release `v1.6.18+custom.1`: the fork's commits rebuilt on upstream's tag, a merge revision that joins upstream's new memory-revision tables with the fork's ontology branch, and a fix for background remembers cancelled before they start. The dashboard moves to 1.6.18, whose source equals 1.6.17's. pypdf 6.21.4 → 7.4.2 clears its high-severity alert; orjson 3.13.0 and pillow 13.0.0 have no fixed release yet.

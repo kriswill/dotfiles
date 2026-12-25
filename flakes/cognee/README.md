@@ -10,7 +10,7 @@ FastEmbed embeddings do not need Transformers.
 `uv.lock` pins the wheel and source hashes. Dependencies install during the
 Nix build. Local model weights download into the service's cache on first use.
 The optional `cognee-frontend` package builds the Next.js dashboard from the
-upstream 1.6.18 tag and its npm lockfile. Its standalone bundle includes the
+upstream 1.6.19 tag and its npm lockfile. Its standalone bundle includes the
 static assets and Nix-packaged Geist fonts.
 The `lib.mkHermesPlugin` output builds the pinned native Cognee memory
 plugin against Hermes' Python package set for use in
@@ -345,7 +345,7 @@ Since 1.6.11, `mini` keeps its explicit FastEmbed provider and
 `BAAI/bge-small-en-v1.5` model. The migration to the new default local embedding
 model is for installs that leave the provider and model unconfigured; do not
 drop the existing pins during the upgrade. The 1.6.12 frontend uses the same
-npm lockfile as 1.6.11, and the 1.6.18 frontend is identical to 1.6.17's.
+npm lockfile as 1.6.11, and the 1.6.18 and 1.6.19 frontends are identical to 1.6.17's.
 1.6.18 cuts chunks at 2048 tokens by default, or at the embedding model's limit
 where that is smaller, so mini's 512-token model keeps its chunk size. The 1.6.12
 frontend's sign-out became a page that calls the backend and

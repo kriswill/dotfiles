@@ -191,7 +191,8 @@ The TUI gives `session.mutate` compression the CLI's 660-second wait budget
 without extending other requests or changing an explicit deadline.
 The session kernel binds `rpc` inside its existing private temporary directory
 instead of Darwin's `/tmp`, outside Seatbelt. No new socket access is required.
-Use the packaged Python inside the sandbox to run `flakes/hermes-agent/nix/test-mini-runtime.py`.
+Use the packaged Python inside the sandbox to run `flakes/hermes-agent/nix/test-mini-runtime.py`
+(outside it, set `HERMES_SANDBOX=1`).
 
 Fast mode is the Codex `priority` tier. On a ChatGPT login, it consumes plan
 limits at 2.5× the standard rate.[^codex-speed] In that session, 44% of calls
@@ -251,9 +252,14 @@ boot are not part of these checks.
 ## Bounded desktop driver package
 
 The local signed-driver package at
-[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.76.8**.
+[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.86.0**.
 Version 0.21.0 allowed `launch_app` by tool name without checking the
 per-application launch grant; upstream PR #5690 adds that admission check.[^cua-launch-grants]
+Releases 0.82.0 to 0.86.0 dropped many tools (`hotkey`, `move_cursor`, the
+browser page tools, Computer History); the seven the Calculator manifest
+allows are still there. Hermes 1.1.1 is written for 0.82.1 and uses the
+driver's event waits only with exactly that version, so with ours it polls,
+as it did before.
 The official ARM64 bundle is redistributed without binary modifications,
 and the package verifies bundle identity `com.trycua.driver` and Team ID
 `YCK386LBJ7`.

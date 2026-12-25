@@ -51,9 +51,10 @@ used two ways. The grafting method and its limits are in
   `services.hermes-agent.newerPythonPackages`, an option of our
   [Hermes Agent](../packages/hermes-agent.md) packaging: a nixpkgs build
   takes a locked module's place only where it is a newer release of the
-  same major version. Offered from `modules`: httpx2, httpcore2, pydantic,
-  pydantic-core, filelock, pyyaml, markdown. Not multidict (its lock has
-  6.9.1). Not opentelemetry-api: Hermes's lock has 1.45.2, which has the fix, and
+  same major version. Offered from `modules`: pyyaml. Until Hermes 1.1.1
+  (2026-12-24) also httpx2, httpcore2, pydantic, pydantic-core, filelock and
+  markdown, which its lock now has fixed. Not multidict (its lock has
+  6.9.1). Not opentelemetry-api: Hermes's lock has 1.46.1, which has the fix, and
   its OpenTelemetry SDK requires exactly that version. A text patch to
   `uv.lock` was the other way; the lock is read during evaluation, so a
   patched copy would mean a build at evaluation time. When a Hermes release

@@ -17,13 +17,13 @@
 buildGo127Module rec {
   pname = "iv";
   # pin-watch: iv tags xo/iv v*
-  version = "0.24.4";
+  version = "0.24.5";
 
   src = fetchFromGitHub {
     owner = "xo";
     repo = "iv";
     rev = "v${version}";
-    hash = "sha256-CRCuwEZXP3+uJXOPkbNw3GbpI+EZgjTYnRZRHDK3YDo=";
+    hash = "sha256-INsMXYz4CMqLm4szManjMLffeL8N4Td1OYWPEmSQOJg=";
   };
 
   # xo/magic and xo/blitz carry prebuilt static archives (libmagic/, libblitz/)
