@@ -20,8 +20,9 @@ are opted into below per the
 - [caddy](../modules/caddy.md): the LAN HTTPS front for Cognee
   (`cognee.mini.home.lan`), Hermes (`hermes.mini.home.lan`), the Nix
   cache (`cache.mini.home.lan`) and the
-  [Reading Room](../modules/mini-reading-room.md) (`docs.mini.home.lan`),
-  on 443.
+  [Reading Room](../modules/mini-reading-room.md) (`docs.mini.home.lan`) with
+  its [previews](../modules/mini-reading-room-preview.md)
+  (`preview.mini.home.lan`), on 443.
 - [Cognee Project Memory Key](../modules/cognee-cognee.md): renders the key
   of `cognee@mini.home.lan` for the sessions that maintain the Cognee forks.
 - [nix-cache](../modules/nix-cache.md): serves this store at `https://cache.mini.home.lan`

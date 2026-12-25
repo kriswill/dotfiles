@@ -82,6 +82,7 @@ the home LAN and the work VLAN. Sites today:
 | mini | hermes | `hermes.mini.home.lan` | `127.0.0.1:9119` |
 | mini | nix-cache | `cache.mini.home.lan` | harmonia's socket |
 | mini | reading-room | `docs.mini.home.lan` | static files, behind a sign-in |
+| mini | reading-room-preview | `preview.mini.home.lan` | static files, sandboxed, behind the same sign-in |
 | k | nix-cache | `cache.k.home.lan` | harmonia's socket |
 
 The DNS records live on the UniFi gateway (`docs/unifi-dream-machine.md`).
