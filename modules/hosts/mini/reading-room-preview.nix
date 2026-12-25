@@ -32,9 +32,9 @@
         /usr/bin/install -d -o k -g _caddy -m 0750 ${root}/site || exit 1
       '';
 
-      # Takes expired previews away, and every preview if it cannot read the
-      # records. Idle until a release and its folders exist. Runs at load too:
-      # a preview may have expired while the machine was off.
+      # Takes expired previews away, and every preview if it cannot tell which
+      # have expired. Idle until a release and its folders exist. Runs at load
+      # too: a preview may have expired while the machine was off.
       launchd.daemons.reading-room-preview-sweep = {
         script = ''
           cd ${root} || exit 1
@@ -46,7 +46,8 @@
           RunAtLoad = true;
           StartInterval = 300;
           ProcessType = "Background";
-          StandardErrorPath = "/var/log/reading-room-preview-sweep.log";
+          # Opened as k, who cannot create a file in /var/log.
+          StandardErrorPath = "/Users/k/Library/Logs/reading-room-preview-sweep.log";
         };
       };
 

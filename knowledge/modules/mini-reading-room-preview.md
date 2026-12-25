@@ -30,9 +30,10 @@ address. Only the reader sign-in is shared, so there is no second password.
 - **Why a separate address.** A policy mistake here must not reach the finished
   pages, so previews never move to `docs.mini.home.lan`.
 - **Expiry.** `reading-room-preview-sweep` runs at load and every five minutes
-  as `k`, and does nothing until a release is in place. If it cannot read the
-  records it takes every preview away. Its errors are in
-  `/var/log/reading-room-preview-sweep.log`.
+  as `k`, and does nothing until a release is in place. If it cannot tell
+  which have expired it takes every preview away. Its errors are in
+  `/Users/k/Library/Logs/reading-room-preview-sweep.log`: launchd opens the file
+  as `k`, who cannot create one in `/var/log`.
 - **Taking it out.** Without the module the address, the job and the policy are
   gone; the folders stay until someone deletes them.
 
