@@ -18,8 +18,10 @@ are opted into below per the
 - [agent-remote](../modules/agent-remote.md): a second, key-only sshd on
   port 2122, independent of Remote Login.
 - [caddy](../modules/caddy.md): the LAN HTTPS front for Cognee
-  (`cognee.mini.home.lan`), Hermes (`hermes.mini.home.lan`) and the Nix
-  cache (`cache.mini.home.lan`), on 443.
+  (`cognee.mini.home.lan`), Hermes (`hermes.mini.home.lan`), the Nix
+  cache (`cache.mini.home.lan`) and the
+  [Reading Room](../modules/mini-reading-room.md) (`docs.mini.home.lan`),
+  on 443.
 - [Cognee Project Memory Key](../modules/cognee-cognee.md): renders the key
   of `cognee@mini.home.lan` for the sessions that maintain the Cognee forks.
 - [nix-cache](../modules/nix-cache.md): serves this store at `https://cache.mini.home.lan`

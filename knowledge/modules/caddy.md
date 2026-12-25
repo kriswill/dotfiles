@@ -25,8 +25,9 @@ Host-selective: apps turn it on by declaring a site
 ([host-mounted modules pattern](../patterns/host-mounted-modules.md)).
 [mini](../hosts/mini.md) serves [Cognee](mini-cognee.md)
 (`cognee.mini.home.lan`), [Hermes](mini-hermes-agent.md)
-(`hermes.mini.home.lan`) and its [Nix cache](nix-cache.md)
-(`cache.mini.home.lan`); [k](../hosts/k.md) serves its Nix cache
+(`hermes.mini.home.lan`), its [Nix cache](nix-cache.md)
+(`cache.mini.home.lan`) and the [Reading Room](mini-reading-room.md)
+(`docs.mini.home.lan`, without the work VLAN); [k](../hosts/k.md) serves its Nix cache
 (`cache.k.home.lan`). The names are DNS records on the UniFi gateway, created
 through its API ([unifi-api](unifi-api.md)). Why the CA key is shared and the
 sites look like this: [LAN HTTPS through Caddy](../decisions/lan-https-caddy.md).

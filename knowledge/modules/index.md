@@ -77,6 +77,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [Cognee on mini](mini-cognee.md) - Mini serves Cognee agent memory and its dashboard over LAN HTTPS, with local storage and OpenAI inference.
 * [Hermes Agent (mini)](mini-hermes-agent.md) - Hermes gateway and CLI on mini share private state and a Seatbelt sandbox with checkout access, plus explicit delegation through the existing Herdr Core socket into user k's host authority.
 * [PostgreSQL on mini](mini-postgres.md) - Enables the shared PostgreSQL server on mini, with k as its admin locally and over TLS from the home LAN at pg.mini.home.lan; each service on mini declares its own role and database.
+* [Reading Room on mini](mini-reading-room.md) - Serves the Reading Room, a private library of finished pages, as static files at docs.mini.home.lan on mini's shared Caddy, for the home LAN only and behind one reader sign-in.
 * [Mini Machine SSH Client](mini-ssh-client.md) - OpenSSH client identity for headless mini, decrypted with sops-nix and trusted for user k across every managed host without contacting the 1Password agent.
 * [Nas Mount](nas-mount.md) - On-demand SMB mount of the UNAS-PRO (192.168.0.82) personal drive's backups/wowdps-journal folder: the destination for the wowdps-suite coordinator's daily journal snapshots (the live SQLite journal stays on local disk and is never opened over SMB).
 * [Agent Remote on nebula](nebula-agent-remote.md) - Enable-gate that turns on the second, key-only sshd on port 2122 for nebula, so Herdr reaches it on the same port as the Macs.

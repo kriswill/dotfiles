@@ -5,12 +5,14 @@
 # network. Caddy serves `site/current`, the live edition, and nothing else; its
 # account can also read the older editions beside it, so serve no other folder.
 #
-# Two steps, so a bad sign-in cannot take mini's other sites down: this makes
-# the folders and delivers the sign-in secret; the site follows once Caddy has
-# been seen to start with that secret.
+# The site is declared only while the sign-in's sops file is tracked, so it is
+# never served without one. That file must hold a bcrypt hash: Caddy refuses to
+# start at all when a basic_auth hash is missing, empty or no hash at all, and
+# every other site on mini goes down with it. Deliver a new secret in a switch
+# of its own first (knowledge/modules/mini-reading-room.md).
 {
   configurations.darwin.mini.module =
-    { lib, ... }:
+    { config, lib, ... }:
     let
       sopsFile = ./reading-room.yaml;
       haveReader = builtins.pathExists sopsFile;
@@ -32,6 +34,29 @@
         owner = "_caddy";
         group = "_caddy";
         mode = "0400";
+      };
+
+      services.caddy.sites.reading-room = lib.mkIf haveReader {
+        hostNames = [ "docs.mini.home.lan" ];
+        # Not the work VLAN, which modules/darwin/caddy.nix allows by default.
+        allowedNetworks = [
+          "127.0.0.0/8"
+          "::1/128"
+          "192.168.0.0/24"
+        ];
+        extraConfig = ''
+          header {
+            Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            X-Content-Type-Options nosniff
+            Referrer-Policy no-referrer
+            Cache-Control "private, no-cache"
+          }
+          basic_auth {
+            reader {file.${config.sops.secrets.reading-room-reader.path}}
+          }
+          root * ${root}/site/current
+          file_server
+        '';
       };
     };
 }

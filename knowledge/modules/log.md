@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- **Creation**: [Reading Room on mini](mini-reading-room.md) serves a private library of finished pages at `docs.mini.home.lan`, for the home LAN only and behind one reader sign-in.
 - **Update**: [Python Fixes](python-fixes.md) offers Hermes only pyyaml. The lock of Hermes 1.1.1 has the fixed httpx2, httpcore2, pydantic, pydantic-core, filelock and markdown.
 
 ## 2026-12-23
