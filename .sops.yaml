@@ -57,6 +57,12 @@ creation_rules:
     key_groups:
       - age:
           - *mini
+  # The Reading Room's one reader sign-in (modules/hosts/mini/reading-room.nix):
+  # a bcrypt hash for Caddy's basic_auth, never the password itself.
+  - path_regex: ^modules/hosts/mini/reading-room\.yaml$
+    key_groups:
+      - age:
+          - *mini
   # Nix binary cache signing keys (modules/darwin/nix-cache.nix, registry in
   # lib/nix-cache-peers.nix): each serving Mac's own, readable only by it.
   # Encrypting needs only the public recipient, so any checkout can rotate one.
