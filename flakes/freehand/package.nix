@@ -30,14 +30,14 @@ in
 python3Packages.buildPythonApplication rec {
   pname = "freehand";
   # pin-watch: freehand tags microsoft/FreeHand v*
-  version = "0.1.6";
+  version = "0.2.0";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "microsoft";
     repo = "FreeHand";
     tag = "v${version}";
-    hash = "sha256-bHKRg7i54s4xpOWMHIdHJSKW8hzW5cAtJ4647F1bAjs=";
+    hash = "sha256-UDLEd5wir/R3g6zpnvQyLVb5JkoXS+Lmd/GXVqvBEAA=";
   };
 
   patches = [
@@ -55,9 +55,17 @@ python3Packages.buildPythonApplication rec {
     python3Packages.prompt-toolkit
     python3Packages.rich
     anthropic
-    # 0.1.6: resizes attached images over the sending budget in the terminal
+    # Since 0.1.6: resizes attached images over the sending budget in the terminal
     # (pillow>=13 on Python 3.11+).
     python3Packages.pillow
+  ];
+
+  # 0.2.0 tells the person about a newer release and to run `freehand update`,
+  # which can't change a Nix build. FREEHAND_NO_UPDATE_CHECK= turns it on again.
+  makeWrapperArgs = [
+    "--set-default"
+    "FREEHAND_NO_UPDATE_CHECK"
+    "1"
   ];
 
   # Upstream's tests start model sessions and a browser.

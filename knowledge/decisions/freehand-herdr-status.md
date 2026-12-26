@@ -45,10 +45,16 @@ one-second interval alone they moved once a second. While a turn runs the
 patch therefore redraws every 120 ms itself (review, 2026-12-13).
 On Unix Herdr clears status when the interactive shell takes the foreground.
 
+Since 0.2.0 the model can stop and wait for an answer. The patch reports
+blocked for that and working once it is answered (2026-12-26); before, the
+terminal read as working for as long as the question stood. A question the
+model works on past reports nothing.
+
 ## Verification on upgrades
 
 Build the package and check the idle desktop entry, then send two messages
 from another terminal. Expect working followed by done (error when the
 provider cannot be reached), turn counts one and two, and no agent status on return to Zsh. Use a disposable home and a
-local test provider. Recheck when upstream changes its UI or hook API;
+local test provider, and have it call `request_user_input` with `wait` to see
+blocked. Recheck when upstream changes its UI or hook API;
 remove the patch before enabling another reporter for the same terminal.

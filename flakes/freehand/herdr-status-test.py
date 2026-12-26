@@ -1,8 +1,10 @@
 """Package check: terminal status is opt-in by environment and never required for a turn."""
-from threading import Lock
+from threading import Lock, RLock, Thread
+from time import sleep
 from unittest.mock import Mock, call, patch
 
 from freehand import ui
+from freehand.questions import Questions
 
 
 def reports(env, tty=True):
@@ -39,7 +41,7 @@ def stopped(app):
 
 for outcomes, last in (([True], "done"), ([False], "error"), ([True, True], "done"), ([True, False], "error"),
                        (stopped, "done")):
-    app = Mock(turns_started=0, queue_lock=Lock())
+    app = Mock(turns_started=0, queue_lock=RLock())
     if callable(outcomes):
         outcomes, app.send.side_effect = [False], outcomes(app)
     else:
@@ -51,6 +53,30 @@ for outcomes, last in (([True], "done"), ([False], "error"), ([True, True], "don
         assert not app.worker.is_alive() and not app.busy
         assert app.send.call_count == len(outcomes)
         assert report.call_args_list == [call("working"), call(last)], (outcomes, report.call_args_list)
+
+# 0.2.0 lets the model stop and wait for an answer: that is blocked. A question it works on past is not.
+app = Mock(busy=True, stopping=False, blocked=False)
+app.questions = Questions(RLock(), lambda: ui.Interactive.questions_changed(app), app.send_answer)
+ask = {"questions": [{"title": "Which one?"}]}
+with patch.object(ui, "_herdr_status") as report:
+    app.questions(ask, lambda: None)
+    assert not report.called
+    asker = Thread(target=app.questions, args=({**ask, "wait": True}, lambda: None))
+    asker.start()
+    for _ in range(100):
+        if report.called:
+            break
+        sleep(0.02)
+    assert report.call_args_list == [call("blocked")]
+    app.questions.answer(app.questions.snapshot()[0]["id"], ["This one"])
+    asker.join(5)
+    assert not asker.is_alive() and report.call_args_list == [call("blocked"), call("working")]
+    # Esc during a question: interrupt() clears it, and only the end of the turn reports.
+    app.blocked, app.stopping = True, True
+    app.questions.clear()
+    app.busy = False
+    ui.Interactive.questions_changed(app)
+    assert report.call_args_list[2:] in ([], [call("working")])
 
 # While a turn runs the screen is redrawn at the rate the idle interval gave up, and that stops with the turn.
 import threading

@@ -70,12 +70,32 @@ with TemporaryDirectory() as tmp, patch.dict(os.environ, FREEHAND_HOME=tmp), \
         warm.call_args.kwargs["on_ready"]()
         assert read(switching)["context_window"] == 128000
 
-    # An intentionally saved picker list suppresses discovery, but the cache still works.
+    # A saved picker list has names only, so the limits are still fetched. The picker keeps the saved names.
     with patch.object(ui.connections, "saved_models", return_value=[OTHER]), patch.object(ui, "warm_models") as warm:
         app.set_session_config("context_window", None)
         app.warm_picker()
-        warm.assert_not_called()
-        assert read(switching)["context_window"] == 128000
+        warm.assert_called_once()
+        assert read(switching)["context_window"] == 128000 and ui.offered_models(options) == [OTHER]
+
+    # 0.2.0 syncs a catalog that has the smallest window any reseller gives a model. A window from it is replaced
+    # when OpenRouter answers, a later sync doesn't bring it back, and other models still take the catalog's.
+    small = {"openrouter": {"id": "openrouter", "models": {
+        m: {"id": m, "name": "From the catalog", "limit": {"context": 32000, "output": 8000}}
+        for m in (MODEL, OTHER, "vendor/later")}}}
+    with patch.object(auth, "get_json", return_value=small):
+        assert session.sync_catalog()
+    cached = session.models_cache()["models"]
+    assert cached[MODEL]["context_window"] == 400000 and cached[MODEL]["display_name"] == "From the catalog"
+    assert session.context_window(OTHER) == 128000 and session.context_window("vendor/later") == 32000
+    guessed = session.create(home, interactive=True, overrides={**options, "model": "vendor/later"}, project=False)
+    app.open(guessed)
+    assert app.agent.cfg["context_window"] == 32000
+    fetch.return_value = {"data": [*CATALOG["data"], {"id": "vendor/later", "context_length": 1000000}]}
+    with patch.object(ui, "_models_seen", {}), patch.object(app, "refresh", side_effect=ready.set):
+        ready.clear()
+        app.warm_picker()
+        assert ready.wait(5), "OpenRouter's limit did not replace the catalog's"
+    assert app.agent.cfg["context_window"] == read(guessed)["context_window"] == 1000000
 
     # Same catalog for an explicit gateway; a different host should not update the cache.
     fetch.return_value = {"data": [{"id": MODEL, "context_length": 600000}]}

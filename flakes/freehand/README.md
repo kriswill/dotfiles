@@ -57,6 +57,10 @@ headless tasks, subcommands and explicit endpoint overrides.
 
 ## Switch a running conversation
 
+FreeHand 0.2.0's own `/model` can move a conversation to a model of another
+saved connection. `/provider` picks the connection by name instead, asks
+before the history goes there, and makes it the default for new sessions.
+
 Between turns, enter `/provider`. The picker marks the session’s **current**
 connection and, if different, the **default** for new sessions. Choose a
 connection, then move from **Stay** to **Switch** and press Enter. Esc or
@@ -66,14 +70,15 @@ Stay cancels. `/status` shows the connection alongside the model and API.
 results and images, on the selected connection.** To keep the two accounts’
 conversations separate, start a fresh `freehand -s` instead.
 
-`select-provider.patch` shares the picker with `-s`. A confirmed switch
-keeps the session directory, project permissions and usage counters. It
-loads the selected profile’s model and options as for a new session, uses
-FreeHand’s API converter when the protocol changes, discards nonportable
-reasoning and remembers the new default. A failed save restores the previous
-configuration and transcript. If another window had this session open,
-resume there before continuing. Both builds run `select-provider-test.py`
-against a temporary home.
+`select-provider.patch` shares the picker with `-s` and leaves the move to
+upstream's code (`connections.move_session`), which keeps the session and its
+permissions and converts the transcript when the API changes. When it
+doesn't, earlier reasoning stays, and FreeHand removes it if the new service
+rejects it. Before the first message there is no history to confirm: the
+session starts over on the connection. If another window had this session
+open, resume there before continuing: the patch stops it from sending to the
+old connection, which upstream doesn't. Both builds run
+`select-provider-test.py` against a temporary home.
 
 ## Packaging notes
 
@@ -94,12 +99,14 @@ against a temporary home.
   (its `lib/python-fixes.nix`).
 - `postFixup` moves the real script to `libexec/freehand/freehand`, so the
   process is called `freehand` and not `.freehand-wrapped`.
-- `freehand update` does not apply to this build.
+- `freehand update` can't change this build, so the wrapper sets
+  `FREEHAND_NO_UPDATE_CHECK=1` and 0.2.0's "newer release" notice stays away.
+  Set it empty to see the notice.
 
 ## The OpenRouter attribution patch
 
 OpenRouter credits a request to an app only when it carries an
-`HTTP-Referer` header; `X-OpenRouter-Title` names the app. FreeHand 0.1.6
+`HTTP-Referer` header; `X-OpenRouter-Title` names the app. FreeHand 0.2.0
 sends neither, so OpenRouter lists its usage as Unknown, and it has no
 setting for request headers (`--header` is for MCP servers, `request_extra`
 for body fields). `openrouter-attribution.patch` is upstream's open PR
@@ -120,28 +127,32 @@ not. Checked on k on 2026-12-14.
 
 ## The OpenRouter context patch
 
-FreeHand 0.1.6 can read `context_length` from OpenRouter, but the terminal
-picker and `freehand models` normally keep only model names. Without a
-known limit the meter has no denominator. `openrouter-context.patch` uses
-FreeHand's existing metadata-aware fetch for `openrouter.ai`, whether
-configured as the Chat Completions endpoint or a gateway. It reuses the
-picker request and caches limits by exact model ID in `~/.freehand/models.json`.
+Since 0.2.0 FreeHand reads context windows once a day from the
+[models.dev](https://models.dev) catalog. That catalog has hundreds of
+resellers, and FreeHand keeps the smallest window any of them lists for a
+model. On 2026-12-26 that was less than OpenRouter serves for 181 of its 493
+models: `anthropic/claude-sonnet-4.6` got 200,000 tokens instead of
+1,000,000, so the meter fills five times too fast. OpenRouter's own list has
+its limits, but FreeHand takes only the names from it.
 
-On a cold start the session already exists when the request finishes. The
-terminal fills a missing `context_window` for the current model, saves it in
-that session and redraws the meter. Resuming an older session also checks the
-cache offline. Existing limits and connection defaults are not overwritten.
-A saved picker list still skips discovery; use `freehand models` to populate
-the cache before opening such a session or a headless run.
+`openrouter-context.patch` fetches that list with FreeHand's existing
+metadata-aware function for `openrouter.ai`, as the Chat Completions endpoint
+or a gateway. The limits go into `~/.freehand/models.json` by exact model ID,
+and the daily catalog sync leaves them alone. When the list arrives, the
+running session takes the current model's limit and the meter is redrawn. A
+limit configured for the connection or the model still wins. The list is
+fetched for a connection with a saved picker list too, whose names stay as
+saved. A headless run uses what is cached: run `freehand models` first on a
+new machine.
 
 Both builds run `openrouter-context-test.py` in a temporary FreeHand home
-with a fake catalog. Drop the patch when upstream caches OpenRouter limits
-and applies them to the running session after discovery.
+with fake lists. Drop the patch when upstream keeps a service's own limits
+over the catalog's.
 
 ## The Herdr status patch
 
 Herdr lists a terminal as an agent only when its program reports a status
-with OSC 7501. FreeHand 0.1.6 reports none, and its user hooks have no
+with OSC 7501. FreeHand 0.2.0 reports none, and its user hooks have no
 turn-start event. `herdr-status.patch` adds the reports to the interactive
 screen (`src/freehand/ui.py`):
 
@@ -150,6 +161,9 @@ screen (`src/freehand/ui.py`):
   turn, `error` if the turn ended on its own without a reply (the provider
   failed, the context is full, another FreeHand holds the session). The
   reason is on the screen. A later turn replaces the state.
+- `blocked` while the model waits for an answer (0.2.0's questions, answered
+  with F2), then `working` again. A question it works on past doesn't count.
+  `hc send` refuses to type into a blocked terminal.
 - It reports only when `HC_TERMINAL_ID` is set and standard output is a
   terminal, and never when `COORD_LAUNCHED_BY` or `SUITE_LAUNCHED_BY` is set:
   a coordinator's supervisor reports for its own workers.
@@ -163,10 +177,7 @@ screen (`src/freehand/ui.py`):
 
 `herdr-status-test.py` runs in the patched build with a scripted turn (no
 provider, model or account): what is written and when, the cases that must
-stay silent, and that the 120 ms redraw runs during a turn and stops after.
-
-Not reported: `blocked` (FreeHand has no permission prompt; its own
-questions do not report).
+stay silent, a waiting question, and that the 120 ms redraw runs during a turn and stops after.
 
 ## Updating
 
@@ -176,14 +187,18 @@ questions do not report).
    hand in a checkout of the new tag and replace the file with `git diff`.
    Drop `openrouter-attribution.patch` instead once the tag includes
    upstream's #589.
+   To look for breakage our tests miss, run upstream's own suite on the
+   patched checkout and on the plain tag, and compare. With 0.2.0 one test
+   fails only when patched: `/provider` isn't in upstream's `docs/usage.md`.
 3. In a Herdr terminal run the patched build with `FREEHAND_HOME` pointing
    at a scratch folder. `hc get <terminal> --json` should show
    `{"app":"freehand","state":"idle"}`; after `hc send <terminal> "hi"` it
    shows `working`, then `done`, and `turn` goes up by one. With
    `--api-base http://127.0.0.1:9/v1` the turn fails without a network
-   call and ends in `error` (no key is needed: 0.1.6 sends that address
-   none unless `--api-key-env` names one). Checked on nebula with 0.1.6
-   on 2026-12-19.
+   call and ends in `error` (no key is needed: that address is sent none
+   unless `--api-key-env` names one). Slash commands need `hc keys`: `hc send`
+   wraps its text in a tag, so they arrive as messages. Checked on mini with
+   0.2.0 on 2026-12-26.
 4. Remove the patch when upstream reports to the terminal itself.
 
 ## Using it from another flake

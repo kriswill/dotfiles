@@ -1,8 +1,12 @@
+FreeHand 0.2.0: report interactive turns to the Herdr app with OSC 7501: idle,
+working, blocked while the model waits for an answer, then done or error.
+Apply after select-provider.patch. Drop when upstream reports to the terminal.
+
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 2c631c4..69fcb3f 100644
+index aca0bed..13783a9 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
-@@ -1284,6 +1284,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
+@@ -1316,6 +1316,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
      return None
  
  
@@ -27,10 +31,44 @@ index 2c631c4..69fcb3f 100644
  class Interactive:
      """The input stays at the bottom while the model works in a background thread. Enter while it works sends a
      message for its next step; Esc or Ctrl-C stops the turn; Ctrl-D quits when idle."""
-@@ -1713,6 +1731,10 @@ class Interactive:
-             with self.pt_input.raw_mode():
-                 try:
-                     self.terminal_theme.set_auto(self.theme_setting not in style.PALETTES)
+@@ -1360,6 +1378,7 @@ class Interactive:
+         self.queued: list[str] = []
+         self.queue_lock = threading.RLock()
+         self.question_boxes: dict[Path, questions.Questions] = {}
++        self.blocked = False                 # what questions_changed last reported to Herdr
+         self.sent_as: dict[str, str] = {}       # a queued message as typed -> as the model gets it (@ expanded)
+         self.images: dict[int, tuple[str, bytes]] = {}
+         self.image_paths: dict[int, str] = {}          # an image pasted as a file: its path, for the history
+@@ -1394,7 +1413,8 @@ class Interactive:
+         self.dir = session_dir
+         self.agent = Agent(session_dir)
+         if session_dir not in self.question_boxes:
+-            self.question_boxes[session_dir] = questions.Questions(self.queue_lock, self.refresh, self.send_answer)
++            self.question_boxes[session_dir] = questions.Questions(self.queue_lock, self.questions_changed,
++                                                                   self.send_answer)
+         self.questions = self.question_boxes[session_dir]
+         self.agent.user_input = self.questions
+         self.agent.log_to_stderr = False
+@@ -1571,6 +1591,15 @@ class Interactive:
+         """The latest line the user's status-line command printed, shown above the footer."""
+         return self.status_cmd.line()
+ 
++    def questions_changed(self) -> None:
++        """The model stopped for an answer (blocked), or got one. A question it works on past is not a stop."""
++        blocked = self.busy and not self.stopping and any(q["wait"] for q in self.questions.snapshot())
++        if blocked != self.blocked:
++            self.blocked = blocked
++            if self.busy:                            # the end of a turn reports itself
++                _herdr_status("blocked" if blocked else "working")
++        self.refresh()
++
+     def interrupt(self) -> None:
+         if self.busy:
+             self.stopping = True
+@@ -1797,6 +1826,10 @@ class Interactive:
+                         self.terminal_theme.set_auto(True)
+                         # A late OSC 11 reply must go through the parser, where it cannot cancel a picker.
+                         self.terminal_theme.refresh()
 +                    if _herdr_status("idle"):
 +                        # Let hc see settled output while idle: the 120 ms periodic redraw keeps `hc send` waiting.
 +                        # Keys redraw directly; start_turn redraws at the old rate while a turn runs.
@@ -38,10 +76,11 @@ index 2c631c4..69fcb3f 100644
                      return self.loop(patch_stdout)
                  finally:
                      self.terminal_theme.close()
-@@ -1940,16 +1962,26 @@ class Interactive:
+@@ -2042,14 +2075,28 @@ class Interactive:
      def start_turn(self, text: str, images: list[tuple[str, bytes]] | None = None) -> None:
          self.agent.reset_cancel()
          self.busy, self.stopping, self.quit_requested = True, False, False
++        self.blocked = False
 +        if _herdr_status("working"):
 +            # The working dot, the light along the line and the clocks are drawn from the time of each redraw,
 +            # and the idle interval above is too slow for them.
@@ -54,25 +93,25 @@ index 2c631c4..69fcb3f 100644
          self.turn_t0 = time.time()
          self.renderer.stream_chars = 0
  
-         def work() -> None:
-+            failed = False
-             try:
-                 message: str | None = text
-                 attached = images or []
-                 while message:
-                     if not self.send(message, attached):
-+                        failed = not self.stopping       # stopped by the person is not an error
-                         break
-                     attached = []
-                     with self.queue_lock:
-@@ -1964,6 +1996,10 @@ class Interactive:
-                     self.return_pending()
-                     self.stopping = False
-                     self.renderer.close_line()
-+                    # Error: the turn ended on its own without a reply (the provider, a full context, a busy
-+                    # session). Done: it replied, or the person stopped it.
-+                    # Report before a new submission can acquire queue_lock and start another turn.
-+                    _herdr_status("error" if failed else "done")
-                     self.busy = False
-                 self.refresh()
+-        def finish() -> None:
++        def finish(replied: bool = False) -> None:
++            # Error: the turn ended on its own without a reply (the provider, a full context, a busy session).
++            # Done: it replied, or the person stopped it.
++            state = "done" if replied or self.stopping else "error"
+             self.return_pending()
+             self.stopping = False
+             self.renderer.close_line()
++            # Before busy goes: a new submission could acquire queue_lock and start another turn.
++            _herdr_status(state)
+             self.busy = False
  
+         def work() -> None:
+@@ -2065,7 +2112,7 @@ class Interactive:
+                         leftovers = self.agent.take_inbox()   # sent after the model's last step: the next message
+                         if not leftovers:
+                             finished = True
+-                            finish()
++                            finish(replied=True)
+                             return
+                         self.queued.clear()
+                     message = "\n\n".join(leftovers)

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-26
+
+- **Update**: [Report FreeHand activity](freehand-herdr-status.md): a question the model waits on is reported as blocked, new in FreeHand 0.2.0.
+
 ## 2026-12-18
 
 - **Update**: [Graft FFmpeg and a Perl-Free git](ffmpeg-git-grafts.md): nebula's FFmpeg graft moves from 9.0.3 to 9.1, a minor release under programs built against 9.0, on the strength of unchanged sonames and a symbol check of the built system.

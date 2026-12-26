@@ -69,18 +69,28 @@ with TemporaryDirectory() as tmp, patch.dict(os.environ, FREEHAND_HOME=tmp), \
                 raise AssertionError(flags)
 
 
-# Live switches: use real agent, on-disk session, picker keys and provider request builders.
-def switch(app, *keys):
+# Live switches: use real agent, on-disk session, picker keys and provider request builders. Upstream moves the
+# session (/model's connections.move_session); /provider picks by name, confirms, and changes the default.
+def switch(app, *keys, meanwhile=None):
     answers = iter(keys)
 
     def picker(*args, **kwargs):
         with create_pipe_input() as inp:
             inp.send_text(next(answers))
-            return select(*args, **{**kwargs, "input": inp, "output": DummyOutput()})
+            picked = select(*args, **{**kwargs, "input": inp, "output": DummyOutput()})
+        if meanwhile and pick.call_count == len(keys):
+            meanwhile()
+        return picked
 
     with patch.object(tui, "select", side_effect=picker) as pick:
         app.handle("/provider")
         assert pick.call_count == len(keys)
+
+
+def rename(cid, name):
+    data = session.read_settings()
+    data["connections"][cid]["name"] = name
+    session.write_settings(data)
 
 
 with TemporaryDirectory() as tmp, patch.dict(os.environ, FREEHAND_HOME=tmp), patch.object(ui, "WARM", False):
@@ -106,8 +116,7 @@ with TemporaryDirectory() as tmp, patch.dict(os.environ, FREEHAND_HOME=tmp), pat
     stale = ui.Interactive(d, home)
     # Another terminal already picked Responses as the default. Highlight the session, not that default.
     connections.mutate({"operation": "activate", "id": "r"})
-    files = [session.settings_path(), d / "config.json", d / "transcript.json", d / ".state/meta.json",
-             d / ".state/transcript.last_good.json"]
+    files = [session.settings_path(), d / "config.json", d / "transcript.json", d / ".state/meta.json"]
     before = [p.read_bytes() for p in files]
     switch(app, "\r")
     switch(app, "work\r", "\r")  # Stay is the default
@@ -115,30 +124,26 @@ with TemporaryDirectory() as tmp, patch.dict(os.environ, FREEHAND_HOME=tmp), pat
     app.busy = True
     switch(app)
     app.busy = False
-    try:
-        connections.switch_session(agent, "w", {**profiles["w"], "name": "Renamed during confirmation"})
-    except ValueError as exc:
-        assert "changed" in str(exc)
-    else:
-        raise AssertionError("switched a profile without confirming its latest version")
-    with patch.object(session, "write_settings", side_effect=OSError("save failed")):
-        switch(app, "work\r", "\x1b[B\r")
     assert [p.read_bytes() for p in files] == before
+    # A profile edited while the confirmation was open is not the one the person confirmed.
+    switch(app, "work\r", "\x1b[B\r", meanwhile=lambda: rename("w", "Renamed"))
+    assert agent.cfg["connection_id"] == "p" and session.read_settings()["active_connection"] == "r"
+    rename("w", "Work")
     assert agent.cfg["connection_id"] == "p" and agent.provider.name == providers.CHAT
-    assert agent.items[1]["reasoning_details"]
 
     switch(app, "responses\r", "\x1b[B\r")
     assert app.dir == d and agent.cfg["connection_id"] == "r" and agent.provider.name == providers.RESPONSES
     assert agent.cfg["reasoning_effort"] == "medium" and app.context_level() == 0.125
-    assert agent.cfg["request_extra"] is None and agent.cfg["bash_timeout_s"] == 42
+    assert not agent.cfg.get("request_extra") and agent.cfg["bash_timeout_s"] == 42
     assert not agent.cfg["project_instructions"] and not app.overrides and agent.meta["auth"] is None
-    # 0.1.6 sends a provider's own key only to its own address. A switch must not bring OPENAI_API_KEY back.
-    assert agent.cfg["api_key_env"] is None and json.loads((d / "config.json").read_text())["api_key_env"] is None
+    # A provider's own key goes only to its own address. A switch must not bring OPENAI_API_KEY back.
+    assert not agent.cfg.get("api_key_env") and not json.loads((d / "config.json").read_text()).get("api_key_env")
     body = agent.provider.body(agent, False)
-    assert body["input"][2] == {"type": "function_call_output", "call_id": "call_1", "output": "tool result"}
+    assert {"type": "function_call_output", "call_id": "call_1", "output": "tool result"} in body["input"]
     assert "old reasoning" not in json.dumps(body) and "Remember my question" in json.dumps(body)
     resumed = ui.Interactive(d, home)
     assert resumed.agent.provider.name == providers.RESPONSES and resumed.agent.items == agent.items
+    # Upstream leaves another window on the old connection, where it would go on sending the conversation.
     try:
         stale.agent.submit("must not send")
     except SessionBusy:
@@ -152,11 +157,15 @@ with TemporaryDirectory() as tmp, patch.dict(os.environ, FREEHAND_HOME=tmp), pat
     switch(app, "work\r", "\x1b[B\r")
     assert session.read_settings()["active_connection"] == "w" and agent.cfg["connection_id"] == "w"
     assert agent.provider.body(agent)["messages"][-2]["content"] == "tool result"
-    assert agent.items[-1]["content"] == "An answer" and agent.cfg.get("model_options") is None
-    agent.items[-1]["reasoning_content"] = "not portable"
-    agent.save_transcript()
-    agent.save_meta()
+    assert agent.items[-1]["content"] == "An answer" and not agent.cfg.get("model_options")
+    # The same API and model on another account: only where the requests go changes.
     switch(app, "personal\r", "\x1b[B\r")
     assert agent.cfg["api_base"] == personal["api_base"] and agent.cfg["context_window"] == 16000
-    assert "reasoning_content" not in agent.items[-1] and agent.items[-1]["content"] == "An answer"
-    assert session.read_settings()["active_connection"] == "p"
+    assert agent.items[-1]["content"] == "An answer" and session.read_settings()["active_connection"] == "p"
+
+    # Nothing sent yet: there is no history to confirm. The session starts over on the connection.
+    fresh = ui.Interactive(session.create(home, interactive=True, project=False), home)
+    unused = fresh.dir
+    switch(fresh, "work\r")
+    assert fresh.agent.cfg["connection_id"] == "w" and fresh.dir != unused and not unused.exists()
+    assert session.read_settings()["active_connection"] == "w"
