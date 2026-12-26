@@ -8,13 +8,16 @@
 # address, the certificate, the networks and the headers. It never opens a
 # preview file: k can put a link in the served folder, a file server follows
 # links, and _caddy can read the LAN CA's private key and the Reading Room's
-# pages. So a second, small Caddy reads the files, as an account that can read
-# them and otherwise only what everyone on mini can, and answers on a socket.
+# pages. So a second, small Caddy reads the files and answers on a socket, as an
+# account that can read them, its own web/ folder and otherwise only what
+# everyone on mini can. Keep nothing private in web/: a link can show it.
 #
 # A preview's scripts run, so the browser must treat every page as a stranger:
 # the `sandbox` policy below gives each one an origin of its own, without
-# storage, cookies, service workers, windows, forms or requests. WebRTC is the
-# known gap: no header stops it, so preview only pages with trusted scripts.
+# storage, cookies, service workers, windows, forms or requests. No header here
+# stops a script from sending data out through WebRTC, in the host name of a
+# preconnect or dns-prefetch link, or by moving its own tab, so preview only
+# pages with trusted scripts.
 # Keep the headers as docs/previews.md in the Reading Room's repository has
 # them; never add `allow-same-origin`, and never serve previews from
 # docs.mini.home.lan.
@@ -34,6 +37,8 @@
 
       # Formatted and adapted at build time, as the shared Caddy's file is.
       # Mode 0220: _caddy connects through the folder's group, nobody else.
+      # `hide .*` looks at the whole path, so never move the root below a folder
+      # whose name starts with a dot: every page would be a 404.
       caddyfile =
         pkgs.runCommand "reading-room-preview-Caddyfile"
           {
@@ -111,12 +116,14 @@
       };
 
       # Takes expired previews away, and every preview if it cannot tell which
-      # have expired. Idle until a release and its folders exist. Runs at load
-      # too: a preview may have expired while the machine was off.
+      # have expired. Quiet only while there is nothing to expire: a release that
+      # is missing later must show in the log. Runs at load too: a preview may
+      # have expired while the machine was off.
       launchd.daemons.reading-room-preview-sweep = {
         script = ''
           cd ${root} || exit 1
-          [ -e app/live/preview.ts ] && [ -d site/live ] || exit 0
+          [ -d site/live ] || exit 0
+          [ -e app/live/preview.ts ] || { echo "No release in app/live: previews do not expire." >&2; exit 1; }
           exec ${pkgs.bun}/bin/bun --no-install --no-env-file app/live/preview.ts sweep --root ${root}
         '';
         serviceConfig = {
