@@ -4,6 +4,10 @@
 
 - **Update**: [FreeHand](freehand.md) 0.1.6 → 0.2.0. `select-provider.patch` now uses upstream's own move between connections (310 → 211 lines) and keeps `-s`, `/provider` with its confirmation, and the check on other windows. `openrouter-context.patch` changes purpose: 0.2.0's daily catalog gives windows smaller than OpenRouter's for 181 of 493 models, so OpenRouter's own now win. `herdr-status.patch` reports `blocked` while a question waits. `openrouter-attribution.patch` only moves (#589 is still open). The wrapper turns off the new-release notice, which names a command a Nix build can't use.
 
+## 2026-12-25
+
+- **Update**: [pin-watch](pin-watch.md) waits up to 90 seconds for a Git lookup instead of 15. The [Hermes Agent](hermes-agent.md) check failed in six runs since 2026-12-15: GitHub sometimes holds the first request for that repository for about 35 seconds. Tag lookups now ask for tags only (349 refs for Hermes instead of about 173,000), and a failed Git lookup shows the reason instead of the command.
+
 ## 2026-12-24
 
 - **Update**: every pin [pin-watch](pin-watch.md) reported outdated is bumped, and nixploit, which it does not track.

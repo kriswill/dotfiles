@@ -112,24 +112,44 @@ async function get(url: string) {
   return response;
 }
 
+// execFile's message is the whole command, with git's explanation on a later
+// line. Reports show one line, so make that line the reason.
+function gitFailure(e: any, timeout: number) {
+  if (e.killed) return new Error(`git ls-remote timed out after ${timeout / 1000} s`);
+  const lines: string[] = (e.stderr ?? "").trim().split("\n");
+  const reason = lines.find((line) => line.startsWith("fatal:")) ?? lines.at(-1);
+  return reason ? new Error(reason) : e;
+}
+
 // A full ref name matters: a branch and tag can share a name. For annotated
 // tags compare the peeled commit, not the object ID of the tag itself.
-async function refs(repo: string, selector: string) {
+// Git filters by selector only after the server has sent its refs; --tags makes
+// the server skip branches and pull requests (Hermes: 173k refs without it).
+// The timeout is long because GitHub sometimes holds the first request to that
+// repository for about 35 s before it answers.
+export async function refs(repo: string, selector: string, { git = "git", timeout = 90000 } = {}) {
+  const only = selector.startsWith("refs/tags/") ? ["--tags"] : [];
   const { stdout } = await run(
-    "git",
-    ["-c", "credential.helper=", "ls-remote", `https://github.com/${repo}.git`, selector, `${selector}^{}`],
+    git,
+    ["-c", "credential.helper=", "ls-remote", ...only, `https://github.com/${repo}.git`, selector, `${selector}^{}`],
     {
-      timeout: 15000,
+      timeout,
       maxBuffer: 8 * 1024 * 1024,
       env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
     },
-  );
+  ).catch((e) => {
+    throw gitFailure(e, timeout);
+  });
   const remote = new Map<string, string>();
   for (const [, sha, ref] of stdout.matchAll(/^([0-9a-f]{40})\t(.+)$/gm)) remote.set(ref, sha);
   return remote;
 }
 
-export async function lookup(pin: Pin, remoteRefs = refs, request = get) {
+export async function lookup(
+  pin: Pin,
+  remoteRefs: (repo: string, selector: string) => Promise<Map<string, string>> = refs,
+  request = get,
+) {
   if (pin.kind === "sha256sums") {
     const sums = new URL("SHA256SUMS", pin.url).href;
     const text = await (await request(sums)).text();

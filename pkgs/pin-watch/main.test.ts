@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, checkAll, formatList, lookup, newest, parsePins, save } from "./main";
+import { check, checkAll, formatList, lookup, newest, parsePins, refs, save } from "./main";
 
 const sha = "a".repeat(40);
 const rule = (strategy: string, pin: string) => parsePins("test.nix", `# pin-watch: example ${strategy}\n${pin}`)[0];
@@ -41,6 +41,46 @@ test("refs compare commits, peeling annotated tags and rejecting missing refs", 
   await expect(lookup(branch, async () => refs)).rejects.toThrow("missing refs/heads/current");
   refs.set("refs/heads/current", "b".repeat(40));
   expect((await check(branch, (p) => lookup(p, async () => refs))).status).toBe("update");
+});
+
+// A stand-in executable, so the errors are the ones execFile really throws.
+async function withGit(script: string, use: (git: string) => Promise<void>) {
+  const dir = mkdtempSync(join(tmpdir(), "pin-watch-git-"));
+  try {
+    const git = join(dir, "git");
+    writeFileSync(git, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    await use(git);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("only tag lookups ask the server for tags alone", async () => {
+  await withGit(`for arg; do printf '${sha}\\t%s\\n' "$arg"; done`, async (git) => {
+    const args = async (selector: string) => [...(await refs("owner/repo", selector, { git })).keys()];
+    const url = "https://github.com/owner/repo.git";
+    const head = ["-c", "credential.helper=", "ls-remote"];
+    expect(await args("refs/tags/v*")).toEqual([...head, "--tags", url, "refs/tags/v*", "refs/tags/v*^{}"]);
+    expect(await args("refs/heads/main")).toEqual([...head, url, "refs/heads/main", "refs/heads/main^{}"]);
+    expect(await args("HEAD")).toEqual([...head, url, "HEAD", "HEAD^{}"]);
+  });
+});
+
+test("a failed git lookup reports its reason, not the command", async () => {
+  const failure = async (script: string, timeout?: number) => {
+    let error = "";
+    await withGit(script, async (git) => {
+      const result = await check(pkg, (p) => lookup(p, (repo, selector) => refs(repo, selector, { git, timeout })));
+      if (result.status === "error") error = result.error;
+    });
+    return error;
+  };
+  expect(await failure("exec sleep 5", 200)).toBe("Error: git ls-remote timed out after 0.2 s");
+  expect(await failure("echo 'remote: Not here.' >&2; echo 'fatal: no such host' >&2; echo hint >&2; exit 128")).toBe(
+    "Error: fatal: no such host",
+  );
+  expect(await failure("echo 'some other problem' >&2; exit 1")).toBe("Error: some other problem");
+  expect(await failure("exit 1")).toContain("Command failed");
 });
 
 test("a republished flat file is compared by its exact filename and SRI", async () => {

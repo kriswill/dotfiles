@@ -44,6 +44,15 @@ at once. An upstream failure marks **that check** as an error, not current;
 the process exits 1 for errors, 0 for a successful check even with updates.
 Only `--notify` writes the report.
 
+A failed Git lookup shows Git's `fatal:` line, or `git ls-remote timed out
+after 90 s`. The limit is that long because GitHub sometimes holds the first
+request for the [Hermes](hermes-agent.md) repository (`GET …/info/refs`) for
+about 35 seconds before it answers; measured 2026-12-25, and not seen on two
+other repositories. Tag lookups pass `--tags`, which doesn't prevent that
+wait but shrinks the listing after it: 349 refs for Hermes instead of about
+173,000, because Git applies a ref pattern only after the server has sent
+its refs.
+
 ## Inspect a report on macOS
 
 Open **Pin Watch** from Spotlight, run `pin-watch --window`, or preview with
