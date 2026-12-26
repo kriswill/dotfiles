@@ -1,0 +1,34 @@
+.page { line-height: 1.62; min-width: 0; overflow-wrap: anywhere; }
+.page h1 { font-size: clamp(1.8rem,4vw,2.25rem); font-weight: 600; line-height: 1.16; letter-spacing: -.035em; text-wrap: balance; }
+.page h2, .comparison figcaption, .comparison small, .strength {
+  font: 500 .875rem/1.45 'IBM Plex Mono',ui-monospace,monospace;
+  text-transform: uppercase; letter-spacing: .12em;
+}
+.page h2 { margin: 2.7rem 0 .8rem; padding-bottom: .5rem; border-bottom: 1px solid var(--rule); scroll-margin-top: 4rem; }
+.page p { max-width: 74ch; }
+.page nav, .comparison figcaption { color: var(--muted); }
+.page nav { margin: .75rem 2.25rem 1.4rem 0; font-size: .9rem; }
+.page a { color: var(--accent); text-underline-offset: .18em; }
+.page code { white-space: nowrap; background: var(--code-bg); padding: .1em .3em; border-radius: .25rem; font-size: .87em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.page code[data-wrap], .page pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.page pre { white-space: pre-wrap; }
+.page .strength { display: inline-block; margin: 0; font-size: .75rem; letter-spacing: .06em; padding: .2rem .6rem; border: 1px solid currentColor; border-radius: 1rem; color: var(--muted); }
+.page [data-grade="Strong"] { color: var(--aqua); }
+.page [data-grade="Worth exploring"] { color: var(--orange); }
+.comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin: 1.4rem 0; }
+.comparison figure { margin: 0; border-radius: .6rem; border: 1px solid var(--rule); background: var(--panel); padding: 1rem; }
+.comparison ol { list-style: none; padding: 0; margin: .8rem 0 0; }
+.comparison li { position: relative; text-align: center; line-height: 1.35; font-size: .95rem; border: 1px solid var(--grey); padding: .65rem; background: var(--bg); border-radius: .32rem; }
+.comparison li + li { margin-top: 1.6rem; }
+.comparison li + li::before { content: '↓'; position: absolute; top: -1.58rem; left: 50%; transform: translateX(-50%); color: var(--accent); font-size: 1.15rem; }
+.comparison small { display: block; font-size: .72rem; margin-bottom: .2rem; color: var(--muted); }
+.comparison [data-role="Seam"] { border: 1px dashed var(--muted); background: transparent; }
+.comparison [data-role="Leak"] { border-left: .27rem solid var(--orange); }
+.comparison [data-role="Leak"] small { color: var(--orange); }
+.comparison [data-role="Deep module"] { border-left: .38rem solid var(--aqua); }
+.comparison [data-role="Deep module"] small { color: var(--aqua); }
+@media (max-width: 680px) {
+  .comparison { grid-template-columns: minmax(0,1fr); }
+  .page nav { margin: 2rem 0 1.5rem; }
+}
+@media print { .comparison { break-inside: avoid; } }

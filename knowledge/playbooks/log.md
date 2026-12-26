@@ -1,5 +1,12 @@
 # Log
 
+## 2026-12-26
+
+- **Creation**: [Architecture reviews](../../home/agents/.agents/skills/improve-codebase-architecture/SKILL.md)
+  adapt Matt Pocock’s review method to [html-doc](../../home/agents/.agents/skills/html-doc/SKILL.md)
+  with offline before/after diagrams. [Preview publishing](../../home/agents/.agents/skills/preview-publish/SKILL.md)
+  is a separate, explicit MCP workflow. Both follow the [shared Stow tree](../patterns/stow-tree.md).
+
 ## 2026-12-15
 
 - **Update**: [Add a custom package](add-package.md) includes the upstream monitoring step.

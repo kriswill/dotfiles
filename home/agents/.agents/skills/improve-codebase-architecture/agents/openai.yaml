@@ -1,0 +1,5 @@
+interface:
+  display_name: "Improve Codebase Architecture"
+  short_description: "Compare evidence-backed architecture changes in a visual report"
+policy:
+  allow_implicit_invocation: false
