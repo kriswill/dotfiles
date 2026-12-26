@@ -116,8 +116,8 @@
       };
 
       # Takes expired previews away, and every preview if it cannot tell which
-      # have expired. Quiet only while there is nothing to expire: a release that
-      # is missing later must show in the log. Runs at load too: a preview may
+      # have expired. Quiet only until site/live exists: a release that is missing
+      # after that must show in the log. Runs at load too: a preview may
       # have expired while the machine was off.
       launchd.daemons.reading-room-preview-sweep = {
         script = ''

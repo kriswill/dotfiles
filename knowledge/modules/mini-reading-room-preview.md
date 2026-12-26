@@ -36,8 +36,9 @@ read a preview. There is no list of previews, but a name can be guessed.
   these files itself.
 - **The network is the only gate.** Loopback and `192.168.0.0/24`, by the
   client's address. Everyone else, the work VLAN too, is cut off before any page.
-  (To anyone at all, Caddy itself still gives an empty answer to a host name it
-  does not know, to `OPTIONS *` and to malformed requests, as it did before.) A
+  (To anyone at all, Caddy itself still answers before it looks for a site, as
+  it did before: empty to a host name it does not know and to `OPTIONS *`, with
+  an error to a malformed or oversized request.) A
   guest network, VPN or proxy that comes in with an address in `192.168.0.0/24`
   counts as home.
 - **Pages are treated as strangers.** The `sandbox` policy lets a page's scripts
@@ -53,7 +54,8 @@ read a preview. There is no list of previews, but a name can be guessed.
   pages, so previews never move to `docs.mini.home.lan`.
 - **Expiry.** `reading-room-preview-sweep` runs at load and every five minutes
   as `k`. If it cannot tell which have expired it takes every preview away. If
-  the release is missing nothing expires, and it says so each time. After a boot
+  the release is missing or broken nothing expires, and the log says so each
+  time; without `site/live` it is quiet. After a boot
   an expired preview can show until the first run ends. Its errors are in
   `/Users/k/Library/Logs/reading-room-preview-sweep.log`: launchd opens the file
   as `k`, who cannot create one in `/var/log`.
