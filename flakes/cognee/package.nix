@@ -70,4 +70,6 @@ let
 in
 pythonSet.mkVirtualEnv "cognee" {
   cognee = [ "postgres-binary" ];
+  # `import orjson` for dlt, from the fork without its open CVEs (pyproject.toml).
+  meteorjson = [ "orjson" ];
 }

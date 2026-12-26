@@ -2,10 +2,20 @@
 name = "cognee-runtime"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["cognee[postgres-binary]==1.6.18"]
+dependencies = [
+  "cognee[postgres-binary]==1.6.18",
+  # In place of orjson, below. The extra makes `import orjson` load it.
+  "meteorjson[orjson]>=3.13,<4",
+]
 
 [tool.uv]
 environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
+# orjson has unfixed memory-safety bugs, CVE-2026-120506 (critical) among them,
+# and no release without them. dlt needs the module, so the environment has
+# meteorjson, Trail of Bits' fork with the fixes, maintained until 2027-05-31.
+# dlt 1.34 depends on it itself: drop both entries once Cognee admits that
+# release (1.6.18 wants dlt <1.31).
+exclude-dependencies = ["orjson"]
 
 [tool.uv.sources]
 # A release of the fork's custom branch: upstream 1.6.18 plus the fixes and

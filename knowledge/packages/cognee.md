@@ -60,7 +60,13 @@ The Ladybug release supplies a macOS 15 wheel. The derivation sets its
 wheel selection target accordingly and includes FastEmbed and PostgreSQL
 dependencies in the immutable runtime. The packaged graph extractor uses a
 configured LLM; the optional offline GLiNER stack is excluded to avoid its
-vulnerable Transformers dependency. Embedding model weights are cached
+vulnerable Transformers dependency. orjson is excluded too: its bugs
+CVE-2026-120506 (critical), CVE-2026-111182, CVE-2026-111186 and CVE-2026-111189
+have no fixed release. dlt cannot be imported without the module, so
+`pyproject.toml` adds `meteorjson[orjson]`, Trail of Bits' drop-in fork with
+the fixes, whose extra makes every `import orjson` load it. Trail of Bits
+maintains it until 2027-05-31. dlt 1.34 depends on it itself; drop our two
+entries when Cognee admits that release (1.6.18 wants dlt below 1.31). Embedding model weights are cached
 separately at runtime.[^dependencies] The
 [native hosting decision](../decisions/native-cognee-on-darwin.md)
 explains where mutable state lives.

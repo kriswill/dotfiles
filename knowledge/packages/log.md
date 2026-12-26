@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- **Update**: [Cognee](cognee.md)'s environment has meteorjson 3.13.0 in place of orjson 3.13.0, which clears four Dependabot alerts, one critical. The fork stays at `v1.6.18+custom.1`: its tests that touch dlt, rdflib and ontologies give the same results with either. pillow 13.0.0 (CVE-2026-137940, medium) stays until 13.1.0, planned for 2027-01-02: only `ImageMath` is affected, and nothing in the environment uses it.
+
 - **Update**: [FreeHand](freehand.md) 0.1.6 → 0.2.0. `select-provider.patch` now uses upstream's own move between connections (310 → 211 lines) and keeps `-s`, `/provider` with its confirmation, and the check on other windows. `openrouter-context.patch` changes purpose: 0.2.0's daily catalog gives windows smaller than OpenRouter's for 181 of 493 models, so OpenRouter's own now win. `herdr-status.patch` reports `blocked` while a question waits. `openrouter-attribution.patch` only moves (#589 is still open). The wrapper turns off the new-release notice, which names a command a Nix build can't use.
 
 ## 2026-12-25
