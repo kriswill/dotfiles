@@ -92,7 +92,9 @@ starting a conversation. See the [offline check](../../flakes/freehand/openroute
   `programs.freehand.herdrStatus.enable` (or the `freehand-herdr` package)
   turns it on; in this repo it defaults to `programs.herdr-core.enable`, so
   every host that runs Herdr gets it. A turn that ends without a reply
-  reports `error`.
+  reports `error`. In this build **F4** opens or backs out of a question;
+  Herdr keeps F2 for tab rename. Enter submits and F3 skips. The plain
+  package still uses F2. See the [keyboard test](../../flakes/freehand/herdr-status-test.py).
 - **TEMPORARY:** `openrouter-attribution.patch`, in every build, is upstream's
   open PR [#589](https://github.com/microsoft/FreeHand/pull/589). Requests to
   `openrouter.ai` carry `HTTP-Referer`, `X-OpenRouter-Title: Freehand` and

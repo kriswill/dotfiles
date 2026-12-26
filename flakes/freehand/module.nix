@@ -27,7 +27,8 @@ in
     herdrStatus.enable = lib.mkEnableOption ''
       reporting interactive turns to the Herdr app (OSC 7501: idle, working,
       done), so a FreeHand terminal is listed among its agents. This builds
-      FreeHand with a patch. The patched program reports only inside a Herdr
+      FreeHand with F4 instead of F2 for questions (Herdr uses F2 to rename
+      tabs). The patched program reports only inside a Herdr
       terminal (`HC_TERMINAL_ID` set, output a terminal), and never when a
       coordinator launched it as a worker'';
 

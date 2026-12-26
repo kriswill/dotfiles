@@ -1,6 +1,6 @@
 FreeHand 0.2.0: report interactive turns to the Herdr app with OSC 7501: idle,
 working, blocked while the model waits for an answer, then done or error.
-Apply after select-provider.patch. Drop when upstream reports to the terminal.
+Use F4 for questions: Herdr reserves F2 for tab rename. Apply after select-provider.patch.
 
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
 index aca0bed..13783a9 100644
@@ -115,3 +115,20 @@ index aca0bed..13783a9 100644
                              return
                          self.queued.clear()
                      message = "\n\n".join(leftovers)
+diff --git a/src/freehand/tui.py b/src/freehand/tui.py
+--- a/src/freehand/tui.py
++++ b/src/freehand/tui.py
+@@ -1066,3 +1066,3 @@
+         if not self.question:
+-            return out + [("class:dim", "   F2 to answer")]
++            return out + [("class:dim", "   F4 to answer")]
+         for text in q.get("options", []):
+@@ -1084,2 +1084,2 @@
+-        @kb.add("f2", filter=typing)
++        @kb.add("f4", filter=typing)
+         def _(event: Any) -> None:
+@@ -1093,3 +1093,3 @@
+         @kb.add("escape", filter=answering, eager=True)
+-        @kb.add("f2", filter=answering)
++        @kb.add("f4", filter=answering)
+         def _(event: Any) -> None:

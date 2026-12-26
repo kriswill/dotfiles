@@ -105,3 +105,46 @@ with patch.object(ui, "_herdr_status", return_value=False):
     ui.Interactive.start_turn(app, "test")
     app.worker.join(5)
 assert app.refresh.call_count == 1
+
+
+# Exercise the real question controls without a terminal or model. Herdr owns F2.
+import asyncio
+from prompt_toolkit.application.current import set_app
+from prompt_toolkit.history import InMemoryHistory
+from prompt_toolkit.input import DummyInput
+from prompt_toolkit.input.vt100_parser import Vt100Parser
+from prompt_toolkit.output import DummyOutput
+from freehand.tui import InputArea
+
+
+async def check_question_keys():
+    host = Mock(busy=False, queued=[])
+    host.questions.snapshot.return_value = [{"id": "q", "wait": True, "questions": [
+        {"title": "Which one?", "options": ["first", "second"]}]}]
+    with patch.object(InputArea, "_animate", return_value=None):
+        area = InputArea(host, commands={}, files=None, history=InMemoryHistory(), style=None,
+                         input=DummyInput(), output=DummyOutput())
+    with set_app(area.app):
+        assert "F4 to answer" in "".join(text for _, text in area._question_text())
+        processor = area.app.key_processor
+        parser = Vt100Parser(processor.feed)
+
+        def press(sequence):
+            parser.feed(sequence)
+            parser.flush()
+            processor.process_keys()
+
+        press("\x1bOQ")  # F2
+        assert area.question is None
+        press("\x1bOS")  # F4
+        assert area.question and area.app.layout.has_focus(area.answer)
+        press("\x1bOS")
+        assert area.question is None and area.app.layout.has_focus(area.buffer)
+        host.questions.answer.assert_not_called()
+        press("\x1bOS\x1b[B\r")  # F4, Down, Enter
+        host.questions.answer.assert_called_once_with("q", ["first"])
+        press("\x1bOS\x1bOR")  # F4, F3 skips
+        host.questions.answer.assert_called_with("q", None)
+
+
+asyncio.run(check_question_keys())

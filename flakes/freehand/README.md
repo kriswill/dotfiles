@@ -149,6 +149,13 @@ Both builds run `openrouter-context-test.py` in a temporary FreeHand home
 with fake lists. Drop the patch when upstream keeps a service's own limits
 over the catalog's.
 
+## Answer a question in Herdr
+
+In `freehand-herdr`, press **F4** to answer. Pick with ↑/↓ or type your own
+answer, then press Enter. F4 again or Esc backs out without answering; F3
+skips the request. Herdr keeps F2 for tab rename. The plain `freehand` build
+still uses F2. This is a build-time choice, not a runtime setting.
+
 ## The Herdr status patch
 
 Herdr lists a terminal as an agent only when its program reports a status
@@ -199,7 +206,8 @@ stay silent, a waiting question, and that the 120 ms redraw runs during a turn a
    unless `--api-key-env` names one). Slash commands need `hc keys`: `hc send`
    wraps its text in a tag, so they arrive as messages. Checked on mini with
    0.2.0 on 2026-12-26.
-4. Remove the patch when upstream reports to the terminal itself.
+4. Retire the status changes when upstream reports to the terminal itself.
+   Keep the F4 binding and hint until the question key can be configured.
 
 ## Using it from another flake
 
