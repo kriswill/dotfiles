@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- **Update**: [coord](coord.md) includes a self-check with a temporary host file and no live home.
+
 - **Creation**: [coord](coord.md) pins the six coordinator tools at `f830e22` without adding a private input to host builds.
 
 - **Update**: [FreeHand](freehand.md) now defaults the interactive Herdr agent’s Bash tool to the installed Askpass helper. Plain and worker builds are unchanged.

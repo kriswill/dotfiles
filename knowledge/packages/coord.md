@@ -4,7 +4,7 @@ title: coord
 description: 'Six coordinator command-line tools, selected explicitly from a pinned private flake on Apple silicon and x86-64 Linux.'
 resource: modules/packages.nix
 tags: [package, nix, coord]
-generated: { by: freehand/0.2.0, at: 2026-12-26T22:46:19-08:00 }
+generated: { by: freehand/0.2.0, at: 2026-12-26T22:50:09-08:00 }
 sources:
   - id: get-flake
     resource: https://nix.dev/manual/nix/stable/language/builtins.html
@@ -15,7 +15,6 @@ From a trusted checkout with Git HTTPS access to the private repository:
 
 ```sh
 nix build --no-link --print-out-paths .#coord
-nix run .#coord -- self-check
 ```
 
 The [packages module](../modules/packages.md) selects the full revision
@@ -35,8 +34,26 @@ output against the qualified build before adding it to a user profile:
 ```sh
 nix profile list
 nix profile add "$(nix build --no-link --print-out-paths .#coord)"
-coord self-check
 ```
+
+`coord` needs a host root and host file even for `self-check`. Test the
+installed program without using any real coordinator settings:
+
+```sh
+(
+  set -eu
+  d=$(mktemp -d)
+  trap 'rm -f "$d/host.conf"; rmdir "$d/root" "$d"' EXIT
+  mkdir "$d/root"
+  : > "$d/host.conf"
+  env -i HOME="$d" PATH=/usr/bin:/bin COORD_ROOT="$d/root" \
+    COORD_HOST_FILE="$d/host.conf" "$HOME/.nix-profile/bin/coord" self-check
+)
+```
+
+Use explicit profile paths for other tools too when older local copies
+precede the profile in `PATH`. Keep existing per-project release paths
+until a separate rollout.
 
 A profile install neither creates a coordinator home nor switches a running
 release. It supplies no worker permissions. A successful self-check compares
