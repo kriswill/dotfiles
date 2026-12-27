@@ -64,8 +64,9 @@ keystrokes take from any Herdr window to any machine.
   also set. That held on sudo 1.9.17p2 here, where a probe askpass ran with
   both set and not with `SUDO_ASKPASS` alone; the manual describes only
   `SUDO_ASKPASS`.[^sudo-man] Both variables go only in the agent's
-  environment (Claude Code's `settings.json` `env`), and the module only
-  installs the program. The first version exported `SUDO_ASKPASS`
+  environment (Claude Code's `settings.json` `env`, or the Bash tool of
+  [FreeHand's Herdr build](../packages/freehand.md#sudo-in-herdr)). The
+  module only installs the program. The first version exported `SUDO_ASKPASS`
   system-wide as "harmless on its own". It isn't: Homebrew adds `-A` to
   every sudo whenever the variable is set, so cask installs in ordinary
   shells went to the askpass and failed. Plain `sudo` and `nrs`'s `sudo -v`

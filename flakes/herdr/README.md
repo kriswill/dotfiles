@@ -214,8 +214,10 @@ sudo ask in a dialog of the Herdr window you're looking from:
    sudo's manual documents `SUDO_ASKPASS` for "if no terminal is available",
    but not the `DISPLAY` condition: that comes from sudo 1.9.17p2 on mini,
    where a probe askpass ran with both set and not with `SUDO_ASKPASS`
-   alone. Both go in the agent's own environment (`env` in
-   `~/.claude/settings.json`), and **neither is exported system-wide**:
+   alone. Both go in the agent's own environment: `env` in
+   `~/.claude/settings.json`, or just the interactive agent's Bash tool in
+   [FreeHand's Herdr build](../freehand/README.md#approve-sudo-in-the-connected-herdr-window).
+   **Neither is exported system-wide**:
    Homebrew adds `-A` to every sudo whenever `SUDO_ASKPASS` is set
    (`system_command.rb`, and `bin/brew` passes the variable through), so a
    global export would send every cask's sudo to the askpass.

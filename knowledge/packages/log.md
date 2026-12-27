@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- **Update**: [FreeHand](freehand.md) now defaults the interactive Herdr agent’s Bash tool to the installed Askpass helper. Plain and worker builds are unchanged.
+
 - **Creation**: [mcp-client](mcp-client.md) is available explicitly via `nix run .#mcp-client` at `0c9626f`.
 
 - **Update**: The Herdr build of [FreeHand](freehand.md) uses F4 for questions and shows it in the hint. F2 stays with Herdr for renaming tabs. The plain build is unchanged.

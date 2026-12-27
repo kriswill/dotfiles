@@ -47,7 +47,10 @@ python3Packages.buildPythonApplication rec {
     ./openrouter-context.patch
     ./select-provider.patch
   ]
-  ++ lib.optional herdrStatus ./herdr-status.patch;
+  ++ lib.optionals herdrStatus [
+    ./herdr-status.patch
+    ./herdr-askpass.patch
+  ];
 
   build-system = [ python3Packages.setuptools ];
 
@@ -80,6 +83,7 @@ python3Packages.buildPythonApplication rec {
   ''
   + lib.optionalString herdrStatus ''
     ${python3Packages.python.interpreter} ${./herdr-status-test.py}
+    ${python3Packages.python.interpreter} ${./herdr-askpass-test.py}
   '';
 
   # The wrapper runs the real script as `.freehand-wrapped`, and that is the

@@ -1,0 +1,80 @@
+FreeHand 0.2.0, after herdr-status.patch: let sudo in a foreground agent bash
+call ask in the connected Herdr window. No process-wide or worker defaults.
+
+diff --git a/src/freehand/runtime/agent.py b/src/freehand/runtime/agent.py
+index 06c05cc..874ac01 100644
+--- a/src/freehand/runtime/agent.py
++++ b/src/freehand/runtime/agent.py
+@@ -793,6 +793,7 @@ class Agent:
+         self._last_cache_tokens = 0
+         self._keepalive_off = False
+         self.observer: Callable[[str, dict[str, Any]], Any] | None = None   # a display: model calls, tools, edits, logs
++        self.herdr_askpass = False  # Only the foreground Herdr UI opts in.
+         self.pre_bash_hook: Callable[[str], str | None] | None = None
+         self.post_bash_hook: Callable[[str, int, float], Any] | None = None
+         self.log_to_stderr = True
+@@ -1647,6 +1648,21 @@ class Agent:
+     def out_path(self, k: int) -> Path:
+         return self.out_dir / f"t{self.meta['turn']:03d}_c{k}.txt"
+
++    def _bash_env(self) -> dict[str, str]:
++        env = dict(os.environ)
++        policy = self.cfg.get("shell_environment_policy")
++        helper = "/run/current-system/sw/bin/herdr-askpass"
++        terminal = env.get("HC_TERMINAL_ID")
++        if (self.herdr_askpass and self._interactive and terminal and "SUDO_ASKPASS" not in env
++                and os.path.isfile(helper) and os.access(helper, os.X_OK)):
++            # sudo needs DISPLAY even without a graphical display. Preserve a real one.
++            # Apply the normal policy to the pair; don't leave half an integration behind.
++            candidate = _shellenv.filter_env({"DISPLAY": "x", "SUDO_ASKPASS": helper, **env}, policy)
++            if (candidate.get("SUDO_ASKPASS") == helper and candidate.get("DISPLAY")
++                    and candidate.get("HC_TERMINAL_ID") == terminal):
++                return candidate
++        return _shellenv.filter_env(env, policy)
++
+     def tool_bash(self, args: dict[str, Any], k: int) -> str:
+         gate = self.tools_gate
+         while gate is not None and not gate.wait(0.2):   # no command before the snapshot it could be undone to
+@@ -1663,7 +1679,7 @@ class Agent:
+         cwd = self.cfg.get("workdir") or "/app"
+         Path(cwd).mkdir(parents=True, exist_ok=True)
+         outfile = self.out_path(k)
+-        env = _shellenv.filter_env(dict(os.environ), self.cfg.get("shell_environment_policy"))
++        env = self._bash_env()
+         env["FREEHAND_SESSION"] = str(self.h)
+         if self.pre_bash_hook:
+             blocked = self.pre_bash_hook(cmd)
+diff --git a/src/freehand/ui.py b/src/freehand/ui.py
+index 13783a9..634c0be 100644
+--- a/src/freehand/ui.py
++++ b/src/freehand/ui.py
+@@ -1319,14 +1319,16 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
+ _HERDR_WORKER_MARKS = ("COORD_LAUNCHED_BY", "SUITE_LAUNCHED_BY")
+
+
++def _herdr_terminal() -> bool:
++    # A coordinator's supervisor owns its workers, including on hosts using the older name.
++    return (bool(os.environ.get("HC_TERMINAL_ID")) and os.isatty(1)
++            and not any(v in os.environ for v in _HERDR_WORKER_MARKS))
++
++
+ def _herdr_status(state: str) -> bool:
+-    """Only the interactive foreground UI reports. A coord supervisor reports for its own workers, and marks
+-    them with COORD_LAUNCHED_BY (SUITE_LAUNCHED_BY on hosts that keep the older name)."""
+-    if not os.environ.get("HC_TERMINAL_ID") or any(v in os.environ for v in _HERDR_WORKER_MARKS):
+-        return False
+     try:
+         # One short write, outside prompt_toolkit's stdout proxy and the conversation log.
+-        if os.isatty(1):
++        if _herdr_terminal():
+             os.write(1, f"\x1b]7501;state={state}:app=freehand\x07".encode("ascii"))
+             return True
+     except OSError:
+@@ -1412,6 +1414,7 @@ class Interactive:
+             self.cwd = cwd
+         self.dir = session_dir
+         self.agent = Agent(session_dir)
++        self.agent.herdr_askpass = _herdr_terminal()
+         if session_dir not in self.question_boxes:
+             self.question_boxes[session_dir] = questions.Questions(self.queue_lock, self.questions_changed,
+                                                                    self.send_answer)

@@ -11,7 +11,7 @@ desktop app, and one module for NixOS and nix-darwin.
 | Output | What |
 |---|---|
 | `packages.<system>.freehand` (`default`) | upstream with the provider picker and both OpenRouter patches |
-| `packages.<system>.freehand-herdr` | the same with `herdr-status.patch`; its check runs in the build |
+| `packages.<system>.freehand-herdr` | the same with `herdr-status.patch` and `herdr-askpass.patch`; both checks run in the build |
 | `checks.<system>.*` | both packages |
 | `nixosModules.freehand`, `darwinModules.freehand` (`default`) | `programs.freehand`, the same file for both |
 
@@ -156,6 +156,29 @@ answer, then press Enter. F4 again or Esc backs out without answering; F3
 skips the request. Herdr keeps F2 for tab rename. The plain `freehand` build
 still uses F2. This is a build-time choice, not a runtime setting.
 
+## Approve sudo in the connected Herdr window
+
+Run `freehand-herdr` in a Herdr terminal on the machine where the command
+will run. With [`herdr-askpass`](../herdr/README.md#sudo-asks-where-you-are-herdr-askpass)
+installed there, the agent's Bash tool can run an authorized `sudo` or `nrs`
+directly. If sudo needs a password, check the machine and command in the
+Herdr dialog, then answer there or cancel. Never send a password in chat.
+Allow time for the person to respond when choosing a command timeout.
+
+`herdr-askpass.patch` supplies `/run/current-system/sw/bin/herdr-askpass`
+as `SUDO_ASKPASS` and defaults a missing `DISPLAY` to `x` only for that
+child environment. A real display and an existing Askpass setting win;
+`shell_environment_policy` still applies. No defaults for headless runs,
+coordinator workers or a missing helper. The plain package, ordinary shells,
+hooks and MCP server launches get no new settings. Restart and resume old
+sessions after upgrading.
+
+A separate `hc run` with a TTY gets a terminal prompt instead. SSH and
+`hc exec` don't automatically carry the target's `HC_TERMINAL_ID`. Run the
+agent on the target for its local dialog; never copy a terminal ID between
+machines. `herdr-askpass-test.py` checks the agent's actual Bash subprocess
+without invoking sudo, opening a dialog or using a password.
+
 ## The Herdr status patch
 
 Herdr lists a terminal as an agent only when its program reports a status
@@ -169,7 +192,7 @@ screen (`src/freehand/ui.py`):
   failed, the context is full, another FreeHand holds the session). The
   reason is on the screen. A later turn replaces the state.
 - `blocked` while the model waits for an answer (0.2.0's questions, answered
-  with F2), then `working` again. A question it works on past doesn't count.
+  with F4 in this build), then `working` again. A question it works on past doesn't count.
   `hc send` refuses to type into a blocked terminal.
 - It reports only when `HC_TERMINAL_ID` is set and standard output is a
   terminal, and never when `COORD_LAUNCHED_BY` or `SUITE_LAUNCHED_BY` is set:

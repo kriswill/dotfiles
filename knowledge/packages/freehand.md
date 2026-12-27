@@ -46,6 +46,20 @@ running session when the background request completes. Configured limits win.
 Before a first headless run, `freehand models` populates the cache without
 starting a conversation. See the [offline check](../../flakes/freehand/openrouter-context-test.py).
 
+## Sudo in Herdr
+
+The [Askpass patch](../../flakes/freehand/herdr-askpass.patch) lets sudo in
+the interactive agent's Bash tool ask for approval through the connected
+[Herdr dialog](../decisions/herdr-askpass-sudo-where-you-are.md). Run the
+agent on the target host. A separate terminal has its own TTY, and an SSH
+command or a bare `hc exec` may lack the target's Herdr terminal identity.
+
+The helper must be executable in the system profile. FreeHand only supplies
+missing defaults in the Bash child, under the configured shell environment
+policy. No global export, no change to the plain build, no opt-in for
+headless or coordinator-launched agents. The [package test](../../flakes/freehand/herdr-askpass-test.py)
+uses a harmless child command, not a password prompt.
+
 ## Build notes
 
 - Microsoft's FreeHand (`freehand-ai` on PyPI, MIT), built from the upstream
@@ -53,8 +67,8 @@ starting a conversation. See the [offline check](../../flakes/freehand/openroute
   (`flakes/freehand`). Hosts install it with [`programs.freehand.enable`](../modules/freehand.md)
   (one module for NixOS and nix-darwin, re-exported by
   `modules/{nixos,darwin}/freehand.nix`); [nebula](../hosts/nebula.md),
-  [k](../hosts/k.md) and [SOC-Kris-Williams](../hosts/SOC-Kris-Williams.md)
-  do (the Macs since 2026-12-14); mini does not.
+  [mini](../hosts/mini.md), [k](../hosts/k.md) and
+  [SOC-Kris-Williams](../hosts/SOC-Kris-Williams.md) do.
   There is no `pkgs.freehand` overlay: the module builds it from the host's
   pkgs.
 - FreeHand requires `anthropic>=1.13,<2` and nixpkgs ships 2.x, so the
