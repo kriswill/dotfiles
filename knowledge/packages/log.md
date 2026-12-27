@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- **Creation**: [mcp-client](mcp-client.md) is available explicitly via `nix run .#mcp-client` at `0c9626f`.
+
 - **Update**: The Herdr build of [FreeHand](freehand.md) uses F4 for questions and shows it in the hint. F2 stays with Herdr for renaming tabs. The plain build is unchanged.
 
 - **Update**: [Cognee](cognee.md)'s environment has meteorjson 3.13.0 in place of orjson 3.13.0, which clears four Dependabot alerts, one critical. The fork stays at `v1.6.18+custom.1`: its tests that touch dlt, rdflib and ontologies give the same results with either. pillow 13.0.0 (CVE-2026-137940, medium) stays until 13.1.0, planned for 2027-01-02: only `ImageMath` is affected, and nothing in the environment uses it.

@@ -105,7 +105,7 @@ interesting ones by hand — scaffolding never overwrites an existing doc.
 * [OLED Resume Bump](oled-resume-bump.md) - DPMS off/on bounce of the DP-3 OLED after every resume from S3, via powerManagement.resumeCommands — works around the PG34WCDM panel staying black while Hyprland reports the output live.
 * [OpenRouter API Key](openrouter-api.md) - The OpenRouter API key (P4 Cloud), delivered by sops-nix to /run/secrets/openrouter-api-key on k and SOC-Kris-Williams and exported as OPENROUTER_API_KEY by the stowed .zshrc.
 * [Overlays](overlays.md) - Nixpkgs overlays, exposed as flake outputs and consumed by the host modules via `nixpkgs.overlays = builtins.attrValues config.flake.overlays`.
-* [Packages](packages.md) - Custom package outputs (also surfaced into nix-darwin via ./overlays.nix).
+* [Packages](packages.md) - Expose per-system packages for direct builds and runs, separately from the overlays used by hosts.
 * [Pam Tid Gate](pam-tid-gate.md) - pam-tid-gate ships its nix-darwin module with its sub-flake (./flakes/pam-tid-gate/darwin-module.nix); re-export it into the Dendritic module set so hosts pick it up like any in-tree modules/darwin/* module.
 * [Pass](pass.md) - Installs pass-xdg — a wrapper itself named `pass` that defaults PASSWORD_STORE_DIR to $XDG_DATA_HOME/password-store; never also install pkgs.pass or the two binaries collide.
 * [pi](pi.md) - Host-selective darwin module (programs.pi.enable, on k and mini) that installs the pi coding agent wrapped with the Vertex AI project and location defaults nebula uses and the sops-held key of a Vertex-only service account, so pi runs Gemini 4 Neon with no login; enabling it also lifts the home/pi stow skip so the shared settings link in.

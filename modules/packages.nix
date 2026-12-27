@@ -1,6 +1,12 @@
 # Custom package outputs (also surfaced onto `pkgs` for hosts via ./overlays.nix).
 # Derivations live in pkgs/ (one file per package, callPackage'd here).
 { inputs, ... }:
+let
+  # Keep this private pin out of the public lock updater: even a rev-pinned
+  # root input is fetched by `nix flake update`. Only selecting the client
+  # should need Git access. Use the client’s own tested nixpkgs lock.
+  mcpClient = builtins.getFlake "git+https://github.com/kriswill/mcp-client.git?rev=5a97bb5cd55dccc9c5e245eb60ac6174d8bc1194";
+in
 {
   perSystem =
     {
@@ -17,6 +23,7 @@
         ai-usage = pkgs.callPackage ../pkgs/ai-usage/package.nix { };
         iv = pkgs.callPackage ../pkgs/iv.nix { };
         pin-watch = pkgs.callPackage ../pkgs/pin-watch/package.nix { };
+        mcp-client = mcpClient.packages.${system}.mcp-client;
         # freehand (./flakes/freehand) — Microsoft's FreeHand agent harness from
         # the upstream tag; freehand-herdr adds the patch that reports turns
         # to the Herdr app. Hosts install it through programs.freehand
@@ -120,6 +127,7 @@
   # aarch64-darwin + x86_64-linux, so perSystem doesn't produce these.
   flake.packages.aarch64-linux = {
     ccglass = inputs.ccglass.packages.aarch64-linux.ccglass;
+    mcp-client = mcpClient.packages.aarch64-linux.mcp-client;
     freehand = inputs.freehand.packages.aarch64-linux.freehand;
     freehand-herdr = inputs.freehand.packages.aarch64-linux.freehand-herdr;
     codebase-memory-mcp = inputs.codebase-memory-mcp.packages.aarch64-linux.codebase-memory-mcp;

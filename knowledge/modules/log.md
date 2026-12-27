@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-26
+
+- **Update**: [Packages](packages.md) exposes the private MCP client without adding it to any host.
+
 ## 2026-12-25
 
 - **Creation**: [Reading Room previews on mini](mini-reading-room-preview.md) shows finished HTML pages at `preview.mini.home.lan` to the home LAN without a sign-in, sandboxed, and served by an account of their own so that a link in the served folder cannot reach what `_caddy` reads.

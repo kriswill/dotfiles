@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- **Creation**: [Keep the private MCP client out of public lock updates](private-mcp-client.md) preserves credential-free host builds.
+
 - **Update**: [Report FreeHand activity](freehand-herdr-status.md): a question the model waits on is reported as blocked, new in FreeHand 0.2.0.
 
 ## 2026-12-18
