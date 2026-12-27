@@ -4,6 +4,8 @@
 
 - **Update**: [Install P4V from nixpkgs](p4v-nix-apps-dont-strip.md) is at 2026.4. pin-watch only sees a reissued build of the pinned line, so a new line has to be looked for by hand.
 
+- **Update**: [nebula Runs nixpkgs' Nix](nebula-nixpkgs-nix.md): why direnv stopped with a narHash mismatch after a new commit, and the line in `.envrc` that avoids it.
+
 ## 2026-12-26
 
 - **Update**: [Herdr Askpass](herdr-askpass-sudo-where-you-are.md) applies to the FreeHand Bash child, without changing the process-wide or system environment.

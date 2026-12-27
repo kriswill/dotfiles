@@ -68,5 +68,15 @@ for them.
 - **The switch itself** went through `nrs` without a step by hand:
   activation replaced determinate-nixd's `/etc/nix/nix.conf` with the
   generated symlink and the daemon came up as 2.35.6.
+- **narHash mismatch in direnv** (found 2026-12-27). The first load after a
+  new commit stopped with `mismatch in field 'narHash'`. For a clean checkout
+  this Nix hashes the files on disk, and Herdr's `settings.json` differs there
+  from the commit: the `normalize-herdr-settings` git filter
+  ([Herdr](../modules/herdr.md)) hides that from `git status`. The dev shell
+  itself builds; the `nix flake archive` that nix-direnv runs next fails. So
+  `.envrc` hashes the commit first, unless the Nix is Determinate: on k,
+  Determinate 3.24.0 doesn't fail, with lazy trees on or off. Which Nix change
+  makes the difference wasn't looked into. A `nix flake archive` by hand right
+  after a commit can still fail; the second try works.
 - **Going back:** restore `modules/nixos/determinate.nix` from the commit
   before this one. Both implementations use the same store and lock file.
