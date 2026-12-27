@@ -2,9 +2,10 @@
 # Derivations live in pkgs/ (one file per package, callPackage'd here).
 { inputs, ... }:
 let
-  # Keep this private pin out of the public lock updater: even a rev-pinned
-  # root input is fetched by `nix flake update`. Only selecting the client
-  # should need Git access. Use the client’s own tested nixpkgs lock.
+  # Only selecting a private package should need Git access. Keep these
+  # pins out of public lock updates and use each project's own toolchain.
+  # Even a revision-pinned root input is fetched by `nix flake update`.
+  coordinator = builtins.getFlake "git+https://github.com/kriswill/coordinator.git?rev=f830e22e9c4681b9a63bc486cc0fbd75993a3772";
   mcpClient = builtins.getFlake "git+https://github.com/kriswill/mcp-client.git?rev=5a97bb5cd55dccc9c5e245eb60ac6174d8bc1194";
 in
 {
@@ -23,6 +24,7 @@ in
         ai-usage = pkgs.callPackage ../pkgs/ai-usage/package.nix { };
         iv = pkgs.callPackage ../pkgs/iv.nix { };
         pin-watch = pkgs.callPackage ../pkgs/pin-watch/package.nix { };
+        coord = coordinator.packages.${system}.default;
         mcp-client = mcpClient.packages.${system}.mcp-client;
         # freehand (./flakes/freehand) — Microsoft's FreeHand agent harness from
         # the upstream tag; freehand-herdr adds the patch that reports turns

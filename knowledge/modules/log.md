@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- **Update**: [Packages](packages.md) now exports the opt-in `coord` toolchain for both native systems.
+
 - **Update**: [Packages](packages.md) exposes the private MCP client without adding it to any host.
 
 ## 2026-12-25
