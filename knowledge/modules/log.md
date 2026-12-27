@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-27
+
+- **Update**: [Python Fixes](python-fixes.md): urllib3 2.8.0 → 2.8.1, which fixes four more advisories (CVE-2026-141412 to -141415), httpx2 and httpcore2 2.18.1 → 2.18.3, filelock 4.3.3 → 4.7.0 and markdown 3.11.4 → 3.11.5. Hermes is offered urllib3 2.8.1 too, in place of the 2.8.0 in its lock. multidict stays on 6.x on purpose.
+
 ## 2026-12-26
 
 - **Update**: [Packages](packages.md) now exports the opt-in `coord` toolchain for both native systems.

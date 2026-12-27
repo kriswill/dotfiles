@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-27
+
+- **Update**: [k](k.md) moves to P4V 2026.4, a new release line with its own download URL. The checksum matches Perforce's `SHA256SUMS`, and P4V, P4Admin and P4Merge pass `codesign` and `spctl`.
+
 ## 2026-12-18
 
 - **Update**: [nebula](nebula.md) no longer installs GIMP (Kris edits images on a Mac). It was the only holder of graphviz 15.1.1 (16 high findings in the scan), gegl, babl, spidermonkey, openblas and icu4c 77.1, which leave with it: 22 store paths.

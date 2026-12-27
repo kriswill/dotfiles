@@ -86,9 +86,9 @@ let
   fixes = [
     {
       name = "urllib3";
-      pinned = "2.8.0";
-      why = "CVE-2026-97689 (unbounded chunk-size line), CVE-2026-97687 (HTTPS proxy TLS settings ignored), CVE-2026-97688";
-      fixedIn.urllib3 = "2.8.0";
+      pinned = "2.8.1";
+      why = "CVE-2026-97689 (unbounded chunk-size line), CVE-2026-97687 (HTTPS proxy TLS settings ignored), CVE-2026-97688, and in 2.8.1 CVE-2026-141412 to -141415 (proxy headers sent through tunnels, unbounded or endless response decoding)";
+      fixedIn.urllib3 = "2.8.1";
       # sphinx, requests and pip sit on urllib3. With it in the build set,
       # FreeHand rebuilt 38 derivations where 10 do, and the system held a
       # second anyio.
@@ -96,12 +96,12 @@ let
       overrides.urllib3 =
         prev:
         prev.urllib3.overridePythonAttrs {
-          version = "2.8.0";
+          version = "2.8.1";
           src = fetchFromGitHub {
             owner = "urllib3";
             repo = "urllib3";
-            tag = "2.8.0";
-            hash = "sha256-/EABIEAZDr5936K5Utjlx0nsGHWsHoimqC6dGDuOJAo=";
+            tag = "2.8.1";
+            hash = "sha256-wpo70XQk5iNxPxj2T/xAyMBDYRg0nuMDs+MmuohaSIM=";
           };
         };
     }
@@ -111,12 +111,12 @@ let
         bump =
           name: prev:
           prev.${name}.overridePythonAttrs (old: {
-            version = "2.18.1";
+            version = "2.18.3";
             src = fetchFromGitHub {
               owner = "pydantic";
               repo = "httpx2";
-              tag = "v2.18.1";
-              hash = "sha256-ydotOA0Sh+Me/9RHhA3xgFWVvwG1+P+h7T8lLf2ggYs=";
+              tag = "v2.18.3";
+              hash = "sha256-GaZJjlQ3fRzO8gx0dDeT9yiYQI1OrSyV4kT7YfQyy0k=";
             };
             # This release reads SSL_CERT_FILE, which a Nix build points at
             # a file that does not exist: 104 tests failed on it.
@@ -127,7 +127,7 @@ let
       in
       {
         name = "httpx2";
-        pinned = "2.18.1";
+        pinned = "2.18.3";
         why = "CVE-2026-142230 and -142020 (unbounded iter_lines buffering), CVE-2026-140868 (Proxy-Authorization kept across origins), CVE-2026-132651";
         fixedIn = {
           httpx2 = "2.18.1";
@@ -217,27 +217,29 @@ let
       # Hermes's lock has 4.2.6. Nothing in nebula's system holds nixpkgs'
       # filelock on 2026-12-18, so the graft changes nothing there today.
       name = "filelock";
-      pinned = "4.3.3";
+      pinned = "4.7.0";
       why = "31 advisories of 2026-12 (CVE-2026-144334 to -144395: lock files followed, removed or left behind on shared paths)";
       fixedIn.filelock = "4.3.0";
       # virtualenv and tox sit on filelock.
       graftOnly = true;
-      # As nixpkgs has this release (staging-next, 2026-12-18).
+      # From nixpkgs' 4.3.3 (staging-next, 2026-12-18). Builds on Linux only:
+      # on macOS its stale-lock recovery tests fail (4.3.3's too).
       overrides.filelock =
         prev:
         prev.filelock.overridePythonAttrs (old: {
-          version = "4.3.3";
+          version = "4.7.0";
           src = fetchFromGitHub {
             owner = "tox-dev";
             repo = "filelock";
-            tag = "4.3.3";
-            hash = "sha256-AI4N1G4CMdUnpzlvcCUCzqQmzK/TsdBl9c/Y3GHKHm4=";
+            tag = "4.7.0";
+            hash = "sha256-cA1++e9E/qOjG3TJDrOnOEJc/Bv2rQqx5vcvQ7X2ZAI=";
           };
           # python-sbom in the build system would be an infinite recursion.
+          # Since 4.6 it wraps the backend; hatchling is the one it calls.
           postPatch = old.postPatch or "" + ''
             substituteInPlace pyproject.toml \
-              --replace-fail '"python-sbom[hatch]>=0.1.2",' "" \
-              --replace-fail 'build.hooks.python-sbom = {}' ""
+              --replace-fail '"python_sbom_backend:hatchling"' '"hatchling.build"' \
+              --replace-fail '"python-sbom-backend>=0.1",' ""
           '';
           build-system = old.build-system ++ [ prev.hatch-fancy-pypi-readme ];
           # Circular dependency with virtualenv
@@ -326,7 +328,7 @@ let
       # unmatched "[" took 5.9 s on it and 5.4 s on 3.11.2 (2026-12-18).
       # The fix is #798, released in 3.11.4.
       name = "markdown";
-      pinned = "3.11.4";
+      pinned = "3.11.5";
       why = "CVE-2019-25781 (quadratic time on many unclosed square brackets)";
       fixedIn.markdown = "3.11.4";
       # Documentation builds across the set sit on markdown.
@@ -334,12 +336,12 @@ let
       overrides.markdown =
         prev:
         prev.markdown.overridePythonAttrs {
-          version = "3.11.4";
+          version = "3.11.5";
           src = fetchFromGitHub {
             owner = "Python-Markdown";
             repo = "markdown";
-            tag = "3.11.4";
-            hash = "sha256-c0k64/gaYo+gqN3KuI8RH6/eS4domUcz35GaCo5YjJA=";
+            tag = "3.11.5";
+            hash = "sha256-GD7EY7c9jx2hy6Wnr5fU8V9GzcGcN4X9TxLlSdar4b4=";
           };
         };
     }

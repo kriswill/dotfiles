@@ -17,19 +17,19 @@
 buildGo127Module rec {
   pname = "iv";
   # pin-watch: iv tags xo/iv v*
-  version = "0.24.5";
+  version = "0.24.8";
 
   src = fetchFromGitHub {
     owner = "xo";
     repo = "iv";
     rev = "v${version}";
-    hash = "sha256-INsMXYz4CMqLm4szManjMLffeL8N4Td1OYWPEmSQOJg=";
+    hash = "sha256-GIMiBGY00CZUjFV/zIxsMUGV+bNI8keL99z2O4peUos=";
   };
 
   # xo/magic and xo/blitz carry prebuilt static archives (libmagic/, libblitz/)
   # inside their modules; `go mod vendor` drops non-Go dirs, so keep the module cache.
   proxyVendor = true;
-  vendorHash = "sha256-TuZydCP3Ij9awXETsjG4UrjAUSTWqwAkb7vs33TO0+g=";
+  vendorHash = "sha256-FSvD9njxPYFwlS7Lsb5zL4l8aDAFLBJF0p3tJZlnbhE=";
 
   # xo/blitz links bundled Rust staticlibs through `#cgo LDFLAGS:
   # -L<dir> -l<name>`, and those archives can carry LLVM bitcode (ELF

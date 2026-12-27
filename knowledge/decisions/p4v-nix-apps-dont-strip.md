@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Install P4V From nixpkgs With Stripping Disabled
-description: 'Host k gets P4V/P4Admin/P4Merge from the nixpkgs p4v package, bumped to 2026.3 and built with dontStrip so Perforce''s notarized signature survives, through systemPackages so the bundles land in /Applications/Nix Apps where Spotlight indexes them.'
+description: 'Host k gets P4V/P4Admin/P4Merge from the nixpkgs p4v package, bumped to 2026.4 and built with dontStrip so Perforce''s notarized signature survives, through systemPackages so the bundles land in /Applications/Nix Apps where Spotlight indexes them.'
 tags: [darwin, perforce, apps, codesign]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-10-14T19:22:08+00:00 }
@@ -34,8 +34,8 @@ verify inside the DMG.
 
 ## Decision
 
-- `modules/hosts/k/default.nix` overrides `pkgs.p4v` with `version = "2026.3"`,
-  `dontStrip = true`, and a `fetchurl` of Perforce's r26.3 DMG. With stripping
+- `modules/hosts/k/default.nix` overrides `pkgs.p4v` with `version = "2026.4"`,
+  `dontStrip = true`, and a `fetchurl` of Perforce's r26.4 DMG. With stripping
   off, the store bundles are byte-identical to the DMG's, and `spctl` accepts
   them as Notarized Developer ID (Perforce Software, Inc., `PYYFSY54S7`).
 - The package goes in `environment.systemPackages`, not
@@ -51,8 +51,10 @@ verify inside the DMG.
 - P4V, P4Admin and P4Merge show up in Spotlight and update with rebuilds,
   replacing the drag-installed copies.
 - `src` points at Perforce's live URL, not an archive snapshot. When Perforce
-  reissues 26.3, the fixed-output hash mismatches and the rebuild fails. That
-  failure is the signal to update the hash or bump the release.
+  reissues 26.4, the fixed-output hash mismatches and the rebuild fails. That
+  failure is the signal to update the hash. A new release line gets its own
+  URL, which neither the mismatch nor [pin-watch](../packages/pin-watch.md)
+  notices: look for the next `rYY.N` folder by hand.
 - Plain `pkgs.p4v` has the same strip problem. Drop `dontStrip` only once
   nixpkgs sets it upstream.
 

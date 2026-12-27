@@ -87,9 +87,9 @@
       final: _prev:
       let
         stable = {
-          version = "2.0.101989";
-          url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101989/full.distro";
-          hash = "sha256:8db3777b002af772e2d6240ce61cb8360a52ab2f3bd8ba2e8caeed51e3862a6e";
+          version = "2.0.102204";
+          url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.102204/full.distro";
+          hash = "sha256:5c07dec9a82f8b5510b1d90e95fb71ce053b2c0067a0a7b23f3b4768f601a46b";
         };
         fromPr =
           final.callPackage "${inputs.nixpkgs-discord-phoenix}/pkgs/by-name/di/discord-phoenix/package.nix"

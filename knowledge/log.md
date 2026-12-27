@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-27
+
+- **Update**: discord-phoenix 2.0.101989 → 2.0.102204 on nebula, Discord's current stable build, through the overlay in `modules/overlays.nix`. The hash is the one in Discord's manifest. The nixpkgs PR it comes from (NixOS/nixpkgs#600743) is merged, so the input and the overlay can go once nixos-unstable carries it.
+
 ## 2026-12-18
 
 - **Update**: discord-phoenix 2.0.101652 → 2.0.101989 on nebula. The nixpkgs PR (NixOS/nixpkgs#600743) is repinned to its head `dd662757`, but its `sources.json` still has stable 2.0.101652 and the client nagged to update, so the overlay in `modules/overlays.nix` now carries Discord's current stable build (version, URL and hash from Discord's update manifest) and applies it only while it is newer than the PR's own.

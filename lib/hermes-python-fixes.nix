@@ -7,7 +7,8 @@
 # (services.hermes-agent.newerPythonPackages), and takes one only where it is
 # a newer release of the same major version than the lock has. Hermes 1.1.1's
 # lock (2026-12-24) has the fixed httpx2, httpcore2, pydantic, pydantic-core,
-# filelock and markdown, so only pyyaml is still offered (6.0.4 there).
+# filelock and markdown. Still offered: pyyaml (6.0.4 there) and urllib3
+# (2.8.0 there, without 2.8.1's fixes for CVE-2026-141412 to -141415).
 #
 # The offer is `pkgs.pythonFixes.modules`, nixpkgs' set with every fix
 # applied (graft-only ones too), so it outlives the table:
@@ -16,8 +17,8 @@
 # module is then left as locked, and a warning says to take its name out of
 # `offered`.
 #
-# Not offered: urllib3, truststore and multidict, where Hermes's lock is
-# already at a fixed release, and opentelemetry-api. Its lock has 1.46.1, past
+# Not offered: truststore and multidict, where Hermes's lock is already at a
+# fixed release, and opentelemetry-api. Its lock has 1.46.1, past
 # the release with the fix (1.45.2), and the rest of the OpenTelemetry family
 # there (sdk, semantic-conventions) requires exactly that version: the table's
 # newer 1.46.2 would break the set for no gain.
@@ -37,7 +38,7 @@
 let
   cfg = config.services.hermes-agent;
   offered = {
-    inherit (pkgs.pythonFixes.modules) pyyaml;
+    inherit (pkgs.pythonFixes.modules) pyyaml urllib3;
   };
   replaced = (cfg.package.override { newerPythonPackages = offered; }).replacedPythonModules;
   unused = lib.subtractLists replaced (builtins.attrNames offered);

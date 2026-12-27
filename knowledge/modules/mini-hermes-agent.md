@@ -252,12 +252,12 @@ boot are not part of these checks.
 ## Bounded desktop driver package
 
 The local signed-driver package at
-[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.86.0**.
+[`cua-driver.nix`](../../flakes/hermes-agent/nix/cua-driver.nix) pins **0.87.0**.
 Version 0.21.0 allowed `launch_app` by tool name without checking the
 per-application launch grant; upstream PR #5690 adds that admission check.[^cua-launch-grants]
 Releases 0.82.0 to 0.86.0 dropped many tools (`hotkey`, `move_cursor`, the
 browser page tools, Computer History); the seven the Calculator manifest
-allows are still there. Hermes 1.1.1 is written for 0.82.1 and uses the
+allows are still there in 0.87.0. Hermes 1.1.1 is written for 0.82.1 and uses the
 driver's event waits only with exactly that version, so with ours it polls,
 as it did before.
 The official ARM64 bundle is redistributed without binary modifications,

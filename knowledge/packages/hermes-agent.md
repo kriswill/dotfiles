@@ -52,7 +52,7 @@ Each changed file explains itself in a comment marked
   `newerPythonPackages` (package argument and module option, ours) maps a
   module's name in `uv.lock` to a nixpkgs build, used only where it is a
   newer release of the same major version than the lock has. The dotfiles
-  hand Hermes one fixed module this way, pyyaml; the lock of 1.1.1 caught up
+  hand Hermes two fixed modules this way, pyyaml and urllib3; the lock of 1.1.1 caught up
   on the other six ([Python Fixes](../modules/python-fixes.md)). Patching `uv.lock` was
   the alternative: the lock is read during evaluation, so that needs a
   build at evaluation time.

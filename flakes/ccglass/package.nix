@@ -25,7 +25,7 @@ in
 buildNpmPackage (finalAttrs: {
   pname = "ccglass";
   # pin-watch: ccglass tags jianshuo/ccglass v*
-  version = "1.1.2-unstable-2026-10-11";
+  version = "1.1.2-unstable-2026-12-25";
 
   src = fetchFromGitHub {
     owner = "jianshuo";
@@ -33,8 +33,8 @@ buildNpmPackage (finalAttrs: {
     # No tag past v1.1.2 yet: pinned to upstream main. Go back to
     # `tag = "v${finalAttrs.version}"` at the next release.
     # pin-watch: ccglass-main ref jianshuo/ccglass heads/main
-    rev = "aebfed32d1e9e36425f3c99fcfd6218aebe3eed7";
-    hash = "sha256-SgRUJDN7Mz2wpMp/PpqFf1h3sXbtUigt1Con9z5oaNI=";
+    rev = "0c4dbcc91876e9e58634462ee54e94fa79f322d8";
+    hash = "sha256-GW5rzZIHL5/+KQ1qosQgzyj9OnvUZxfrk6gwhlKaKG4=";
   };
 
   npmDepsHash = "sha256-wAs46NnewSWJn40WdXuNOd3xeEs96oPF1S325qhPwxQ=";

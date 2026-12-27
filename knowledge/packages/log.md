@@ -1,5 +1,16 @@
 # Log
 
+## 2026-12-27
+
+- **Update**: every pin [pin-watch](pin-watch.md) reported outdated is bumped, and the ones it does not track: [P4V](../hosts/k.md), discord-phoenix and four [Python fixes](../modules/python-fixes.md). Bun, Herdr, FFmpeg and nixploit are current.
+  - [pi](pi.md) 1.11.0 → 1.12.0: upstream's `nix/package.nix` and release script are unchanged, and `footer-colors.patch` still applies.
+  - [iv](iv.md) 0.24.5 → 0.24.8: updated Go dependencies, so a new `vendorHash`.
+  - [ccglass](ccglass.md) to main at `0c4dbcc`, which adds a Rapid-MLX provider. The three patches still apply and the npm lock is unchanged.
+  - CuaDriver 0.86.0 → 0.87.0 for [mini](../modules/mini-hermes-agent.md): signature check and the 14 control tests pass, and the seven allowed tools are still there; no live GUI run.
+  - [Hermes Agent](hermes-agent.md) and [Cognee](cognee.md)'s server run urllib3 2.8.1 in place of 2.8.0 (CVE-2026-141412 to -141415). Hermes gets nixpkgs' fixed build; Cognee's `uv.lock` is re-locked for that one package.
+  - Cognee's Hermes plugin to cognee-integrations `5d31ba2`: only the Claude Code README changed upstream.
+  - The systems of k, mini and SOC-Kris-Williams build on k. pi, iv and ccglass also build on aarch64 Linux. nebula evaluates.
+
 ## 2026-12-26
 
 - **Update**: [coord](coord.md) includes a self-check with a temporary host file and no live home.
