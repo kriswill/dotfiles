@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+- **Creation**: [Gitlint](gitlint.md): TEMPORARY overlay for the weekly lock update (PR 65); nixpkgs' new metadata check rejected the package's name.
+
 - **Update**: [hermes-agent](hermes-agent.md): the patchelf patch stops at 0.19.3, the first release with the fix. nixpkgs of 2026-12-26 ships it, and the weekly lock update (PR 65) failed on the patch.
 
 ## 2026-12-27

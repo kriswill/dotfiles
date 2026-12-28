@@ -66,7 +66,18 @@
       services = {
         displayManager.defaultSession = "hyprland-uwsm";
         polkit-gnome.enable = false;
-        opensnitch.enable = true; # application firewall daemon
+        opensnitch = {
+          enable = true; # application firewall daemon
+          # TEMPORARY: build the eBPF process monitor with LLVM 21. The
+          # Makefile feeds host bitcode to `llc -march=bpf`, which LLVM 23
+          # (nixpkgs' default since 2026-12-26) refuses with a fatal error.
+          # 21 is what nixpkgs used until then. Drop once nixpkgs'
+          # opensnitch-ebpf builds again: NixOS/nixpkgs#608005,
+          # evilsocket/opensnitch#1686 and #1748.
+          settings.Ebpf.ModulesPath = "${
+            config.boot.kernelPackages.opensnitch-ebpf.override { llvmPackages = pkgs.llvmPackages_21; }
+          }/etc/opensnitchd";
+        };
       };
       # Don't trust cache server
       substituters."nix-store.earthgman.dev".enable = false;

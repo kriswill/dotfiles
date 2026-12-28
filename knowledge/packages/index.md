@@ -25,6 +25,7 @@ flake consumes via relative-path inputs.
 * [FreeHand](freehand.md) - Microsoft’s agent harness, packaged for macOS and NixOS with a terminal connection picker, OpenRouter fixes and optional Herdr status reporting.
 * [Gh Config](gh-config.md) - Snapshot/restore gh's config.yml between ~/.config/gh (app-owned) and config/gh/ — gh's atomic-rename saves break stow symlinks, so it left the stow tree for the snapshot pattern.
 * [gh-op](gh-op.md) - Linux-only gh wrapper sourcing GH_TOKEN from 1Password at runtime — via a vault-scoped service-account token when deployed, desktop-app auth otherwise — so ~/.config/gh/hosts.yml holds no plain-text token on nebula's unencrypted disk.
+* [Gitlint](gitlint.md) - TEMPORARY overlay giving gitlint the pname nixpkgs' new Python metadata check expects, until the pin contains the upstream fix.
 * [Hadolint](hadolint.md) - TEMPORARY overlay rebuilding hadolint with jailbroken language-docker and spdx after nixpkgs moved haskellPackages to GHC 9.12, whose boot libraries break both packages' upper bounds.
 * [Helium Config](helium-config.md) - Custom Nix package 'helium-config'.
 * [Herdr Nav](herdr-nav.md) _(deprecated)_ - herdr-nav — a keybinding shim that gives herdr the vim-aware pane switching tmux gets from is_vim + if-shell — forwarding ctrl+h/j/k/l to a pane running vim instead of moving pane focus.
