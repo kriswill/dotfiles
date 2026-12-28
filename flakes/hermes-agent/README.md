@@ -334,8 +334,8 @@ reporting.
 Up to v0.22.5 the follow was impossible: patchelf 0.19.2 corrupted the
 prebuilt node from `pm/lock.json` (NixOS/patchelf#674). Since v0.23.0
 `nix/pm-packages.nix` patches patchelf itself. Ours applies that patch only
-to patchelf 0.19.x: nixpkgs has since gone back to 0.15.2, which lacks the
-bug, and the patch does not apply to it.
+to patchelf 0.19.x before 0.19.3. It does not apply to the others nixpkgs has
+shipped since: 0.15.2 lacks the bug, and 0.19.3 contains the fix.
 
 Checked on nebula (x86_64-linux, nixpkgs 2026-12-16): the package builds;
 `hermes --version`, the prebuilt node, npm, pnpm, ripgrep and ffmpeg run;

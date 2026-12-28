@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-28
+
+- **Update**: [hermes-agent](hermes-agent.md): the patchelf patch stops at 0.19.3, the first release with the fix. nixpkgs of 2026-12-26 ships it, and the weekly lock update (PR 65) failed on the patch.
+
 ## 2026-12-27
 
 - **Update**: every pin [pin-watch](pin-watch.md) reported outdated is bumped, and the ones it does not track: [P4V](../hosts/k.md), discord-phoenix and four [Python fixes](../modules/python-fixes.md). Bun, Herdr, FFmpeg and nixploit are current.
