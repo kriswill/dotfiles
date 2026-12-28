@@ -34,7 +34,6 @@ flake consumes via relative-path inputs.
 * [hermes-agent](hermes-agent.md) - Sub-flake that builds Nous Research's Hermes Agent (the hermes CLI and its messaging/cron gateway) from a trimmed, path-rewritten copy of upstream's nix/ against the v1.1.1 source for Linux and aarch64-darwin, plus single-owner services.hermes-agent modules for NixOS (wrapped CLI, 2750 state, Herdr integration option) and nix-darwin (launchd agent inside a Seatbelt sandbox); enabled on nebula and mini.
 * [Iv](iv.md) - Terminal image viewer built for both platforms with Go 1.27 and the bundled Blitz renderer.
 * [Kitten](kitten.md) - Standalone kitty helper used for fastfetch graphics on macOS and NixOS.
-* [Ld64 Lld](ld64-lld.md) - TEMPORARY overlay linking kitty/vfkit/starship with LLVM lld on darwin — works around the pinned nixpkgs' cctools ld64 1010.6 SIGTRAP until the staging fix reaches nixos-unstable.
 * [mcp-client](mcp-client.md) - A Rust client for local MCP servers over stdio, available as an explicit package from dotfiles without adding it to host closures.
 * [nixploit](nixploit.md) - Sub-flake wrapping the manic-systems/nixploit vulnerability scanner for NixOS: re-exports its package and module and adds services.nixploit.report (an HTML viewer rendered after every scan, which explains why each vulnerable package is installed and what to do about it, plus the users who can read it) and services.nixploit.rescanOnSwitch; enabled on nebula.
 * [Noctalia Config](noctalia-config.md) - Custom Nix package 'noctalia-config'.

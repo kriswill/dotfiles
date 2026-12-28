@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+- **Deprecation**: removed `overlays/ld64-lld.nix` and its doc. The real ld64 fix (NixOS/nixpkgs#536365) merged on 2026-07-15, and nixpkgs' own kitty, vfkit and starship are in the public cache for the Macs. The overlay only made us compile all three; starship then failed on `k` because a test's `git` call timed out under load.
+
 - **Creation**: [Gfxstream](gfxstream.md): TEMPORARY macOS-only overlay for the weekly lock update (PR 65); clang 23 rejects a wrong pointer type in it, which stopped Podman Desktop on the Macs.
 
 - **Update**: three more repairs for the weekly lock update (PR 65). [Dux Shell](dux-shell.md) 2.2.0 has its own fix for tray menu coordinates, so our patch is gone and the dock patch is re-cut. [FreeHand](freehand.md)'s package is named `freehand-ai`, its PyPI name, which nixpkgs' new metadata check compares.

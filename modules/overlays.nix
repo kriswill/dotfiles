@@ -10,7 +10,6 @@
   flake.overlays = {
     ai-usage = import ../overlays/ai-usage.nix;
     kitten = import ../overlays/kitten.nix;
-    ld64-lld = import ../overlays/ld64-lld.nix; # TEMPORARY, see file header
 
     btop = import ../overlays/btop.nix;
     bun = import ../overlays/bun.nix; # TEMPORARY, see file header
