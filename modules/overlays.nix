@@ -21,6 +21,7 @@
     cbissue = import ../overlays/cbissue.nix;
     cbissues = import ../overlays/cbissues.nix;
     flatpak-user = import ../overlays/flatpak-user.nix;
+    gfxstream = import ../overlays/gfxstream.nix; # TEMPORARY, see file header
     gh-config = import ../overlays/gh-config.nix;
     gh-op = import ../overlays/gh-op.nix;
     gitlint = import ../overlays/gitlint.nix; # TEMPORARY, see file header

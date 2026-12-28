@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+- **Creation**: [Gfxstream](gfxstream.md): TEMPORARY macOS-only overlay for the weekly lock update (PR 65); clang 23 rejects a wrong pointer type in it, which stopped Podman Desktop on the Macs.
+
 - **Update**: three more repairs for the weekly lock update (PR 65). [Dux Shell](dux-shell.md) 2.2.0 has its own fix for tray menu coordinates, so our patch is gone and the dock patch is re-cut. [FreeHand](freehand.md)'s package is named `freehand-ai`, its PyPI name, which nixpkgs' new metadata check compares.
 
 - **Creation**: [Gitlint](gitlint.md): TEMPORARY overlay for the weekly lock update (PR 65); nixpkgs' new metadata check rejected the package's name.
