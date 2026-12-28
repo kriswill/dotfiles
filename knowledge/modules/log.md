@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+- **Update**: [Devenv](devenv.md): on macOS its zig is built with one more flag for the weekly lock update (PR 65), until the nixpkgs pin has NixOS/nixpkgs#608337.
+
 - **Update**: [Python Fixes](python-fixes.md): the httpx2 entry is retired (nixpkgs ships 2.18.1). Its `SSL_CERT_FILE` workaround moved to the truststore entry, which is what makes it necessary.
 
 ## 2026-12-27

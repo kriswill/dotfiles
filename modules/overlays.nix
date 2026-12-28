@@ -51,9 +51,45 @@
     # our patch commits, see flake.nix); close over `inputs` like ccglass
     # above. Replaces pkgs.devenv wholesale so modules/{darwin,nixos}/devenv.nix
     # keep installing `pkgs.devenv` unchanged.
-    devenv = _final: prev: {
-      devenv = inputs.devenv.packages.${prev.stdenv.hostPlatform.system}.devenv;
-    };
+    #
+    # On macOS its outputs are evaluated with one overlay more (TEMPORARY):
+    # devenv links libghostty-vt, and nixpkgs' zig 0.16 for that does not
+    # compile with clang 23, nixpkgs' default since 2026-12-26. The flag is the
+    # one from NixOS/nixpkgs#608337 (merged 2026-12-28) and is skipped once the
+    # pin has it; then go back to the plain line. devenv imports nixpkgs
+    # itself, so our own overlays never reach its zig; it does take overlays
+    # from its rust-overlay input, which is where this one is added.
+    devenv =
+      _final: prev:
+      let
+        inherit (prev) lib;
+        inherit (prev.stdenv.hostPlatform) system isDarwin;
+        flag = "-Wno-error=incompatible-pointer-types";
+        fixZig = _: pkgs: {
+          zig_0_16 =
+            if lib.any (lib.hasInfix flag) pkgs.zig_0_16.cmakeFlags then
+              pkgs.zig_0_16
+            else
+              pkgs.zig_0_16.overrideAttrs (old: {
+                cmakeFlags = old.cmakeFlags ++ [ (lib.cmakeFeature "CMAKE_C_FLAGS" flag) ];
+              });
+        };
+        inherit (inputs.devenv.inputs) rust-overlay;
+        fixed = (import "${inputs.devenv}/flake.nix").outputs (
+          inputs.devenv.inputs
+          // {
+            self = inputs.devenv;
+            rust-overlay = rust-overlay // {
+              overlays = rust-overlay.overlays // {
+                default = lib.composeExtensions rust-overlay.overlays.default fixZig;
+              };
+            };
+          }
+        );
+      in
+      {
+        devenv = (if isDarwin then fixed else inputs.devenv).packages.${system}.devenv;
+      };
     # dotbar comes from its flake input (pinned to the nix-flake PR head, see
     # flake.nix); modules/{darwin,nixos}/dotbar.nix install it. Close over
     # `inputs` like ccglass above.
