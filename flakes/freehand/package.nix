@@ -28,7 +28,9 @@ let
   });
 in
 python3Packages.buildPythonApplication rec {
-  pname = "freehand";
+  # The project's name on PyPI, which nixpkgs' metadata check compares since
+  # 2026-12-26. Command and module are `freehand`.
+  pname = "freehand-ai";
   # pin-watch: freehand tags microsoft/FreeHand v*
   version = "0.2.0";
   pyproject = true;

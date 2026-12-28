@@ -19,7 +19,7 @@ flake consumes via relative-path inputs.
 * [Direnv](direnv.md) - Nixpkgs overlay 'direnv'.
 * [dotbar](dotbar.md) - Braille-dot progress bar CLI for statuslines and terminals, consumed straight from the tlehman/dotbar flake.
 * [Dots Adopt](dots-adopt.md) - Custom Nix package 'dots-adopt'.
-* [Dux Shell](dux-shell.md) - Patch Dux Shell (./dux-shell-tray-menu-coords.patch) so a tray icon's own context menu opens at the cursor when the bar sits on the bottom or right edge.
+* [Dux Shell](dux-shell.md) - Patch Dux Shell so the dock shows a different icon for each edition of a Wine game (World of Warcraft's _retail_ and _forever_ share one exe name).
 * [fastfetch](fastfetch.md) - fastfetch — nixpkgs' fastfetch wrapped with a build-time logo and a kitten shim that makes the kitty-icat logo draw in Herdr panes, plus one module for NixOS and nix-darwin; the root's fastfetch twins re-export the module and install its finalPackage.
 * [Flatpak User](flatpak-user.md) - A drop-in `flatpak` that defaults the CLI to the per-user installation.
 * [FreeHand](freehand.md) - Microsoft’s agent harness, packaged for macOS and NixOS with a terminal connection picker, OpenRouter fixes and optional Herdr status reporting.

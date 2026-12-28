@@ -107,40 +107,6 @@ let
     }
     (
       let
-        # httpcore2 is built from the same repository and moves with httpx2.
-        bump =
-          name: prev:
-          prev.${name}.overridePythonAttrs (old: {
-            version = "2.18.3";
-            src = fetchFromGitHub {
-              owner = "pydantic";
-              repo = "httpx2";
-              tag = "v2.18.3";
-              hash = "sha256-GaZJjlQ3fRzO8gx0dDeT9yiYQI1OrSyV4kT7YfQyy0k=";
-            };
-            # This release reads SSL_CERT_FILE, which a Nix build points at
-            # a file that does not exist: 104 tests failed on it.
-            preCheck = old.preCheck or "" + ''
-              unset SSL_CERT_FILE
-            '';
-          });
-      in
-      {
-        name = "httpx2";
-        pinned = "2.18.3";
-        why = "CVE-2026-142230 and -142020 (unbounded iter_lines buffering), CVE-2026-140868 (Proxy-Authorization kept across origins), CVE-2026-132651";
-        fixedIn = {
-          httpx2 = "2.18.1";
-          httpcore2 = "2.18.1";
-        };
-        overrides = {
-          httpx2 = bump "httpx2";
-          httpcore2 = bump "httpcore2";
-        };
-      }
-    )
-    (
-      let
         # pydantic needs exactly the pydantic-core of its release, built
         # from the same commit under a second tag.
         hash = "sha256-RZ70cbRbA+fNAgzZdEQbklTICmvvtz0oD53ZqUCQPzg=";
@@ -374,11 +340,29 @@ let
       pinned = null;
       why = "five test tools listed as runtime dependencies";
       needed = builtins.any isTestTool stock.truststore.dependencies or [ ];
-      overrides.truststore =
-        prev:
-        prev.truststore.overridePythonAttrs (old: {
-          dependencies = builtins.filter (dependency: !isTestTool dependency) old.dependencies or [ ];
-        });
+      overrides =
+        let
+          # Those tools also brought cacert into the builds of httpx2 and
+          # httpcore2, whose setup hook points SSL_CERT_FILE at a CA bundle.
+          # Without it the variable names a file that does not exist, which
+          # they read since 2.18.1: 104 of httpcore2's tests failed.
+          withoutCertFile =
+            name: prev:
+            prev.${name}.overridePythonAttrs (old: {
+              preCheck = old.preCheck or "" + ''
+                unset SSL_CERT_FILE
+              '';
+            });
+        in
+        {
+          truststore =
+            prev:
+            prev.truststore.overridePythonAttrs (old: {
+              dependencies = builtins.filter (dependency: !isTestTool dependency) old.dependencies or [ ];
+            });
+          httpcore2 = withoutCertFile "httpcore2";
+          httpx2 = withoutCertFile "httpx2";
+        };
     }
   ];
 

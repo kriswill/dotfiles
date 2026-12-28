@@ -24,7 +24,6 @@ used two ways. The grafting method and its limits are in
 | Fix | From → to | For |
 |---|---|---|
 | urllib3 (graft only) | 2.7.0 → 2.8.1 | CVE-2026-97689, -97687, -97688, -141412 to -141415 |
-| httpx2, httpcore2 | 2.13.1 → 2.18.3 | CVE-2026-142230, -142020, -140868, -132651 |
 | pydantic, pydantic-core | 2.13.4 → 2.14.4, 2.46.4 → 2.50.5 | CVE-2026-133424, -133426, -133428, -133429 |
 | opentelemetry-api | 1.43.0 → 1.46.2 | CVE-2026-114603, -126360 |
 | filelock (graft only) | 4.2.4 → 4.7.0 | 31 advisories, CVE-2026-144334 to -144395 |
@@ -32,7 +31,7 @@ used two ways. The grafting method and its limits are in
 | pyyaml (graft only) | 6.0.4 → 6.0.5 | CVE-2026-142207 |
 | markdown (graft only) | 3.11.3 → 3.11.5 | CVE-2019-25781 |
 | grpcio (graft only) | 1.85.1 → 1.85.5 | CVE-2026-149818 (critical) |
-| truststore | same version | nixpkgs lists five test tools as its runtime dependencies |
+| truststore, and httpx2 and httpcore2 with it | same versions | nixpkgs lists five test tools as truststore's runtime dependencies |
 
 - **Why not replace the default set.** `pythonPackagesExtensions` would fix
   every consumer, but rebuilds each package that depends on a fixed module:
@@ -97,6 +96,9 @@ used two ways. The grafting method and its limits are in
 - **truststore.** Emptying its dependency list takes 24 paths out of
   FreeHand's closure (77 to 53). Grafted programs keep those paths, since
   their own files name them. Still unfixed on nixpkgs' `staging-next`.
+  Those tools also brought cacert into the builds of httpx2 and httpcore2,
+  and with it a readable `SSL_CERT_FILE`. The entry therefore overrides these
+  two as well, only to unset the variable for their tests.
 - **Retirement.** A fix applies while any of its modules is older than the
   release that fixed it (`fixedIn`, which can be below the pin:
   opentelemetry-api is fixed in 1.45.2 and pinned at 1.46.2). A
@@ -106,9 +108,12 @@ used two ways. The grafting method and its limits are in
   Remove its row above too. With no fix left the modules are inert; keep
   them for the next one.
 - **Tests.** The fixed modules run their suites in the build (httpcore2
-  310, httpx2 1,892, pydantic 16,718). httpx2 since 2.18.1 reads
+  307, httpx2 1,865, pydantic 16,718). httpx2 since 2.18.1 reads
   `SSL_CERT_FILE`, which a Nix build points at a missing file, so its tests
-  run with the variable unset.
+  run with the variable unset. That stood in the httpx2 entry until nixpkgs
+  shipped 2.18.1 and the entry retired (2026-12-28); then 104 of httpcore2's
+  tests failed and took FreeHand with them. nixpkgs' own build passes, on the
+  cacert that truststore's extra dependencies bring.
 - **urllib3's suite does not run in the build**: nixpkgs turns it off. With
   `doCheck = true` on k, 2.8.1 passes 2,680 tests and fails 48, all TLS tests
   against the local test server; 46 of them fail on 2.8.0 too. The other two

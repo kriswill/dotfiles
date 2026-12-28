@@ -8,8 +8,8 @@
 +import Quickshell.Io
  import qs.Common
  import qs.Services
- import qs.DCommon.Widgets
-@@ -25,7 +28,43 @@
+ import qs.DCommon.Common as DCommon
+@@ -37,7 +40,43 @@
      property string windowTitle: ""
      property bool isHovered: mouseArea.containsMouse && !dragging
      property bool showTooltip: mouseArea.containsMouse && !dragging
@@ -52,5 +52,5 @@
 +        printErrors: false
 +    }
      property real actualIconSize: 40
-     readonly property real iconLoadScale: {
-         const config = dockApps?.surfaceContext?.config;
+     readonly property real iconLoadScale: DockConfig.iconLoadScale(dockApps?.surfaceContext?.config, options)
+     readonly property bool indicatorAtFarEdge: root.options.position === SettingsData.Position.Bottom || root.options.position === SettingsData.Position.Right
