@@ -44,7 +44,8 @@ hypr* stack. Investigating "can we add a trusted cache?" surfaced three facts
   from nixos-unstable HEAD**, NOT from hyprland's own lock — so cache hits
   are *probabilistic* (drv-equivalence between nearby unstable revs, i.e.
   most weeks), not structural. On a miss week (staging mass-rebuild in the
-  gap) CI source-builds once and FlakeHub serves it on, same as before.
+  gap) nebula compiles the stack itself (CI did, for FlakeHub, until
+  2026-12-28).
 - **Direct packages, no overlays:** `programs.hyprland.{package,portalPackage}`
   = `inputs.hyprland.packages.*.{hyprland,xdg-desktop-portal-hyprland}`; the
   `hyprland-packages`/`hyprland-extras` overlay registrations are deleted.

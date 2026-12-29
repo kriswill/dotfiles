@@ -2,8 +2,8 @@
   description = "Kris' Nix configurations — macOS (nix-darwin) + NixOS";
 
   # hyprland.cachix.org is configured where it's actually trusted — nebula's
-  # daemon (modules/hosts/nebula/hyprland.nix) and CI (extra-nix-config in
-  # ci.yml) — not via flake nixConfig, which untrusted clients just warn about.
+  # daemon (modules/hosts/nebula/hyprland.nix) — not via flake nixConfig,
+  # which untrusted clients just warn about.
 
   # Dendritic layout: flake-parts wraps `import-tree ./modules`, so every `.nix`
   # file under `modules/` is a flake-parts module (auto-discovered). Host config

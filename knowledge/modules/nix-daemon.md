@@ -19,7 +19,7 @@ stay on Determinate Nix ([determinate](determinate.md)).
   ([Replace Lix With Determinate Nix](../decisions/lix-to-determinate.md)).
 - **No FlakeHub Cache on nebula.** Fetching from it needs determinate-nixd's
   login. Substituters are cache.nixos.org and hyprland.cachix.org; the rest
-  is built here. CI still builds nebula's system, as a check.
+  is built here.
 - **Mixed with the Macs.** Both implementations read the same `flake.lock`
   and evaluate this flake to the same derivations (checked 2026-12-18).
 - **Settings are plain NixOS again.** `/etc/nix/nix.conf` is the generated

@@ -3,6 +3,9 @@
 # runs workflows on events created with GITHUB_TOKEN. PAT scope: this repo
 # only, Contents R/W + Pull requests R/W.
 #
+# ci.yml only evaluates the hosts, so its green check does not mean the bump
+# builds. Build it on k before merging.
+#
 # `nix flake update` re-fetches every input; all of them are public fetches
 # (okf went public 2026-07), so no ssh key or other credential is needed.
 name: update-flake-lock

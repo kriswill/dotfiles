@@ -25,7 +25,7 @@ see `flake.nix`), consumed directly as `inputs.hyprland.packages.*` in
 Since 2026-07-12 the input does NOT follow our nixpkgs and the old
 `hyprland-packages` / `hyprland-extras` overlays are gone: the direct packages
 match what upstream CI pushes to hyprland.cachix.org (substituter wired on
-nebula's daemon, on the CI nebula job, and in the flake's nixConfig), so the
+nebula's daemon), so the
 hypr* stack is downloaded rather than source-built whenever our nixpkgs is
 drv-equivalent to upstream's lock (most weeks).
 
@@ -928,10 +928,8 @@ Real findings on nebula — append as you discover more; correct/remove stale on
   cachix — instead of the `hyprland-packages`/`hyprland-extras` overlays,
   which rebuilt everything against our nixpkgs and could never hit any cache
   (the weekly bump cost CI a 1-2 h source build). Substituter + key are wired
-  three ways: nebula's daemon (`nix.settings`, modules/hosts/nebula/hyprland.nix),
-  the CI nebula job (`determinate-nix-action` `extra-conf` — runners ignore
-  flake nixConfig as untrusted), and the flake's `nixConfig` (for trusted
-  interactive use). Two gotchas learned doing it: (a) `nix flake lock` resolves
+  in nebula's daemon (`nix.settings`, modules/hosts/nebula/hyprland.nix); the
+  CI nebula job had them too until CI stopped building (2026-12-28). Two gotchas learned doing it: (a) `nix flake lock` resolves
   the un-followed nixpkgs **fresh from nixos-unstable HEAD**, NOT from
   hyprland's own lock — so cache hits rely on drv-equivalence between nearby
   unstable revs (verified across a 1,570-commit gap; breaks the week a staging

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-28
+
+- **Update**: [CI](ci-github-actions.md) evaluates all four hosts on Linux and builds none. GitHub hands out Mac runners unreliably, and the hosts are built on k. A green check no longer means a host builds.
+
 ## 2026-12-27
 
 - **Update**: [Install P4V from nixpkgs](p4v-nix-apps-dont-strip.md) is at 2026.4. pin-watch only sees a reissued build of the pinned line, so a new line has to be looked for by hand.

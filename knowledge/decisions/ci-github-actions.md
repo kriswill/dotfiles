@@ -1,7 +1,7 @@
 ---
 type: Decision
-title: 'CI Builds Both Host Closures — No Signing Key, No Age Key, Ever'
-description: 'GitHub Actions builds darwinConfigurations.k.system (free arm64 macOS runner, public repo) and nebula''s NixOS toplevel on build-relevant PRs, pushing both closures to the private FlakeHub Cache via OIDC, plus a weekly update-flake-lock PR via a fine-grained PAT. Doubly gated since 2026-07-11: a paths filter skips changes that cannot alter the closures, and a tree-equality gate skips main-push builds whose tree the merged PR already built and cached. The load-bearing security property: builds never decrypt sops secrets and every flake input is a public fetch (okf went public 2026-07), so CI holds zero build credentials — the Developer ID signing key never touches GitHub, and the cache needs no key at all.'
+title: 'CI Evaluates Every Host and Builds None — No Signing Key, No Age Key, Ever'
+description: 'Since 2026-12-28 GitHub Actions only evaluates: one Linux job per host (k, mini, SOC-Kris-Williams, nebula) with import-from-derivation forbidden, on changes that can affect a host. Builds happen on k. Until then CI built k and nebula and pushed them to the private FlakeHub cache. The security property stays: every flake input a host needs is a public fetch, sops secrets are decrypted only at activation, and CI holds no signing key and no age key.'
 tags: [ci, security, codesigning, cache]
 generated: { by: okflight/0.4.0, at: 2026-07-10T21:30:00Z }
 sources:
@@ -28,6 +28,39 @@ sources:
 **Status:** active. **Where:** `.github/workflows/ci.yml`,
 `.github/workflows/update-flake-lock.yml`; signing context: the
 nas-mount codesigning record (PR #32; re-link once it merges).
+
+## Since 2026-12-28: evaluate, don't build
+
+Kris: GitHub "has issues with properly issuing macs to build with", and what
+builds on k "works fine on mini", so "just use CI to do the evaluations, but
+not build the machines".
+
+- **What runs:** `ci.yml` evaluates `checks.<system>."configurations:<class>:<host>"`
+  for all four hosts, one Linux job each. The Macs evaluate on Linux because
+  nothing has to be built for it, which `allow-import-from-derivation false`
+  enforces. mini and SOC-Kris-Williams were in no CI job before.
+- **What it catches:** a removed or renamed package or option, a failed
+  assertion, a bad merge, a missing input. **What it can't:** anything that
+  fails while building. The breaks in gitlint, gfxstream, devenv's zig,
+  httpcore2 and OpenSnitch that the lock update of 2026-12-28 brought (PR 65)
+  were all build failures. Build a lock bump on k before merging it:
+
+  ```sh
+  nix build --no-link --keep-going .#darwinConfigurations.{k,mini,SOC-Kris-Williams}.system
+  ```
+
+  nebula has to build its own (`nrb` there).
+- **What it costs:** nothing fills the FlakeHub cache from this repo any
+  more, so the Macs compile what cache.nixos.org lacks. nebula could not
+  fetch from it since 2026-12-18. The reusable `nix-build-cache.yml` still
+  builds and pushes for the other repositories.
+- **Gone from ci.yml:** the two build jobs, the disk reclaim step, the
+  Hyprland substituter, the FlakeHub push with its `id-token` permission, and
+  the tree-equality gate, which saved an hour of rebuilding and would now
+  save minutes. The paths filter stays.
+
+The sections below describe CI as it was until then. The security property,
+the paths filter and the weekly lock PR still hold.
 
 ## Context
 

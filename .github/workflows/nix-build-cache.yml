@@ -12,7 +12,7 @@
 # The caller MUST grant `id-token: write` — that OIDC JWT is the FlakeHub
 # credential (account-scoped cache; no secrets exist). Fork PRs get no
 # id-token and build without cache push. dotfiles' own ci.yml does not use
-# this (its jobs carry host-specific extras); it exists for the other repos.
+# this (it only evaluates, and builds nothing); it exists for the other repos.
 name: nix-build-cache
 
 on:

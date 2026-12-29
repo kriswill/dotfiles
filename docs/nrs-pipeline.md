@@ -481,7 +481,7 @@ records still cite its numbers.
 | P9 | Take F2 upstream | Not pursued |
 | P10 | Preview the plan | Done: `nrs --plan`, with the user step dry-activate skips |
 | P11 | Forget cache misses sooner | Done and measured: 300 s |
-| P12 | Let CI warm the cache for heavy updates | A habit |
+| P12 | Let CI warm the cache for heavy updates | Dropped 2026-12-28: CI only evaluates |
 | P13 | Optimise the store periodically | Done and measured: weekly |
 | P14 | Static Windows entry | Done |
 | P15 | Keep N generations; refresh GRUB after GC | Done differently: boot-history retention, menu roots |

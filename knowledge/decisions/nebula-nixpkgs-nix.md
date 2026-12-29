@@ -51,10 +51,9 @@ for them.
   Determinate system, 2,421 had come from it; 244 of those (4.1 GiB) are not
   on cache.nixos.org and are now built here when they change: the NVIDIA
   driver, Node, the Hyprland stack where hyprland.cachix.org misses, Herdr,
-  Hermes and the other custom builds. CI still builds nebula's system and
-  pushes it, which nebula can no longer fetch; it is a build check only.
-  Not looked into: a FlakeHub token in a netrc for plain Nix, or another
-  cache for CI to push to.
+  Hermes and the other custom builds. CI went on building
+  nebula's system as a check until 2026-12-28, and only evaluates it now
+  ([CI](ci-github-actions.md)).
 - **Slower evaluation.** No lazy trees or parallel evaluation: nebula's
   system evaluated in 12 s against 6.6 s.
 - **Gone with it:** the sqlite and krb5 graft

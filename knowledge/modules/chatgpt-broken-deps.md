@@ -34,7 +34,8 @@ panics. Both were fixed upstream within days.[^nixpkgs-tectonic-fix][^nixpkgs-co
   on the codex OpenAI bundles (a static binary, 0.166.0-alpha.6 on
   2026-11-10) instead of nixpkgs'. Adding codex's inputs the same way builds
   on nebula (19 min on 24 cores), but nothing caches the result, and
-  compiling it took down the 4-core, 15 GiB CI runner after two hours.
+  compiling it took down the 4-core, 15 GiB CI runner after two hours (CI
+  built nebula until 2026-12-28).
 
 Each half checks whether nixpkgs' package already lists `aws-lc` and leaves
 it alone if so. Once both do, a NixOS warning names the file to delete, on

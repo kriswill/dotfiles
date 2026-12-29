@@ -19,8 +19,8 @@
 # Herdr. To see whether Herdr is fixed: `NVIM_TUI_NO_RESIZE_EVENTS= nvim`
 # in a terminal that a second Herdr window also shows.
 #
-# Cost: neovim-unwrapped is compiled, not substituted from cache.nixos.org.
-# CI builds it for nebula and k and pushes it to the FlakeHub cache.
+# Cost: neovim-unwrapped is compiled, not substituted from cache.nixos.org,
+# on each host.
 #
 # Drop this file, the patch and the two uses once Herdr answers mode 2048
 # once, with the pty's size.

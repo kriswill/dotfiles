@@ -12,9 +12,8 @@
 # too. It reads the same flake.lock as the Macs' Determinate Nix and
 # evaluates this flake to the same derivations.
 #
-# What nebula gave up with Determinate: FlakeHub Cache (CI still builds
-# nebula, as a check, but nebula can't fetch from there without
-# determinate-nixd's login, so what cache.nixos.org and hyprland.cachix.org
+# What nebula gave up with Determinate: FlakeHub Cache (nebula can't fetch
+# from there without determinate-nixd's login, so what cache.nixos.org and hyprland.cachix.org
 # lack is built here), lazy trees and parallel evaluation.
 { inputs, ... }:
 {

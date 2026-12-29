@@ -82,8 +82,8 @@ Each changed file explains itself in a comment marked
   exercised on nebula; on macOS only evaluated.
 - **TEMPORARY: microsoft-gsl on macOS (2026-12-28).** clang 23, nixpkgs'
   default since 2026-12-26, has new warnings that GSL's test suite treats as
-  errors. That stopped onnxruntime, and with it mini's whole system. CI builds
-  only k and nebula, so it passed. `nix/microsoft-gsl.nix` adds
+  errors. That stopped onnxruntime, and with it mini's whole system. CI built
+  only k and nebula then, so it passed. `nix/microsoft-gsl.nix` adds
   `-Wno-error`, as the open NixOS/nixpkgs#607742 does. It changes the
   sub-flake's own `pkgs`, because Hermes is built from those and an overlay
   in `overlays/` never reaches it. Delete it once nixpkgs has the fix.

@@ -67,7 +67,7 @@ in
 
   # The check is the system before its grafts (system.replaceDependencies):
   # the same configuration with the rewrite made a no-op, so it is the very
-  # input of the rewrite that nrs and CI build. A grafted system evaluates
+  # input of the rewrite that nrs builds. A grafted system evaluates
   # by building, so only its own platform can evaluate it; this one
   # evaluates on a Mac too. The graft list is left alone, because modules
   # read it (Hermes picks its git and ffmpeg from it).

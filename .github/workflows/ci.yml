@@ -1,45 +1,27 @@
-# Build gate: the two host closures this repo actually deploys — k
-# (aarch64-darwin, on the arm64 macOS runner; free on public repos) and
-# nebula's NixOS toplevel (x86_64-linux). Deliberately NOT `nix flake check`:
-# the darwin checks would build all three darwin hosts; the gate is k only.
+# Evaluation check: does every host in this flake still evaluate? Nothing is
+# built. GitHub is unreliable at handing out Mac runners, and the hosts are
+# built on k anyway (since 2026-12-28; both systems were built here before).
 #
-# Both jobs push what they build to FlakeHub Cache (private; paid
-# Determinate account) via flakehub-cache-action — FlakeHub forbids ad-hoc
-# push, CI OIDC is the only way in, so this workflow is what populates the
-# cache the Macs pull from (`determinate-nixd login` per machine; nebula
-# runs nixpkgs' Nix since 2026-12-18 and can't fetch from it, so its job is
-# a build check). Auth is
-# the job's OIDC JWT (`id-token: write`) — no FlakeHub secret exists. Fork
-# PRs get no id-token, so they build without cache push (warns, still green).
-#
-# CI holds ZERO build credentials: every flake input is a public fetch (okf
-# went public 2026-07, dropping the old git+ssh deploy key), and builds
-# never decrypt sops secrets (decryption happens at activation on the
-# host). NO signing key and NO age key in CI, ever. See
+# So a green check does NOT mean the hosts build. A lock update can evaluate
+# and still fail to compile: build it on k before merging. See
 # knowledge/decisions/ci-github-actions.md.
 #
-# hyprland.cachix.org substitutes the hypr* stack on the nebula job (the
-# darwin closures never contain it): the hyprland input does NOT follow our
-# nixpkgs and is consumed as inputs.hyprland.packages, so our drvs match what
-# upstream CI pushed whenever our nixpkgs is drv-equivalent to their lock's
-# (most weeks; a staging mass-rebuild in the gap means one source build,
-# which FlakeHub then serves). Wired via extra-conf; the flake carries no
-# nixConfig (untrusted clients would only warn about it). Noctalia still
-# follows our nixpkgs: it has no upstream cache at all, so following keeps
-# its deps on cache.nixos.org.
+# One Linux runner per host evaluates all of them, the Macs too: evaluation
+# doesn't depend on the runner's platform as long as nothing has to be built
+# for it, which `allow-import-from-derivation false` enforces. That is also
+# why nebula's job takes the flake check and not `system.build.toplevel`: the
+# check is the system before its grafts (modules/nixos.nix), and a grafted
+# system evaluates by building.
 #
-# Two layers of gating keep the (long) builds from running needlessly:
-#  * `paths:` filters both triggers to the files that can actually change the
-#    closures. Everything else — docs/, knowledge/, home/, config/, scripts/,
-#    README — is invisible to the build: home/ is stowed from the live
-#    checkout at activation, config/ snapshots are restored at runtime by the
-#    *-config CLIs, and nothing embeds those trees at eval time. A NEW
-#    build-relevant top-level dir must be added to BOTH lists.
-#  * The `gate` job skips the main-push builds when they'd be pure reruns:
-#    drv hashes depend only on tree contents, so a merge commit whose tree
-#    equals the merged PR head's tree (main didn't move since branch-off) was
-#    already built AND pushed to the cache by that PR's CI. Direct pushes,
-#    divergent merges, and squashes (no second parent to compare) still build.
+# CI holds no credentials: every flake input a host needs is a public fetch,
+# and sops secrets are only decrypted at activation on the host. NO signing
+# key and NO age key in CI, ever.
+#
+# `paths:` limits both triggers to the files that can change a host.
+# Everything else (docs/, knowledge/, home/, config/, scripts/, README) is
+# invisible to evaluation: home/ is stowed from the live checkout at
+# activation and config/ snapshots are restored at runtime. A NEW top-level
+# dir that Nix code reads must be added to BOTH lists.
 name: ci
 
 on:
@@ -69,77 +51,31 @@ on:
 
 permissions:
   contents: read
-  id-token: write # OIDC JWT = the FlakeHub Cache credential (absent on fork PRs)
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Decides whether the builds run (see the gating comment up top). Runs on
-  # every trigger; only a main-push merge commit with an unchanged tree says no.
-  gate:
+  eval:
+    name: eval ${{ matrix.host }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      build: ${{ steps.decide.outputs.build }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2 # depth 2 reaches both parents of a merge commit
-
-      - id: decide
-        run: |
-          if [ "${{ github.event_name }}" = "push" ] &&
-             git rev-parse -q --verify 'HEAD^2' >/dev/null &&
-             [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'HEAD^2^{tree}')" ]; then
-            echo "tree identical to the merged PR head — its CI run already built and cached these closures"
-            echo "build=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  darwin-k:
-    needs: gate
-    if: needs.gate.outputs.build == 'true'
-    runs-on: macos-latest # arm64 == aarch64-darwin, matches host k
-    timeout-minutes: 120
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # one broken host should not hide the others
+      matrix:
+        include:
+          - { host: k, class: darwin, system: aarch64-darwin }
+          - { host: mini, class: darwin, system: aarch64-darwin }
+          - { host: SOC-Kris-Williams, class: darwin, system: aarch64-darwin }
+          - { host: nebula, class: nixos, system: x86_64-linux }
     steps:
       - uses: actions/checkout@v7
 
       - uses: DeterminateSystems/determinate-nix-action@v3
 
-      # Pushes builds to (and pulls prior builds from) the private FlakeHub
-      # cache — replaces magic-nix-cache's ~10 GiB GHA-cache backend.
-      - uses: DeterminateSystems/flakehub-cache-action@main
-
-      - name: Build darwin system closure (k)
-        run: nix build .#darwinConfigurations.k.system -L
-
-  nixos-nebula:
-    needs: gate
-    if: needs.gate.outputs.build == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    steps:
-      # nebula's closure (gaming profile, nvidia, source-built hyprland) can
-      # exceed the stock runner's free disk — reclaim preinstalled bloat
-      # first. Tune or drop once the first runs report disk high-water.
-      - uses: jlumbroso/free-disk-space@v1.3.1
-        with:
-          tool-cache: true
-
-      - uses: actions/checkout@v7
-
-      - uses: DeterminateSystems/determinate-nix-action@v3
-        with:
-          # Upstream cache for the hypr* stack (see header). extra-conf lands
-          # in the daemon's nix.conf.
-          extra-conf: |
-            extra-substituters = https://hyprland.cachix.org
-            extra-trusted-public-keys = hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
-
-      - uses: DeterminateSystems/flakehub-cache-action@main
-
-      - name: Build NixOS toplevel (nebula)
-        run: nix build .#nixosConfigurations.nebula.config.system.build.toplevel -L
+      - name: Evaluate ${{ matrix.host }}
+        run: >-
+          nix eval --raw
+          --option allow-import-from-derivation false
+          '.#checks.${{ matrix.system }}."configurations:${{ matrix.class }}:${{ matrix.host }}".drvPath'

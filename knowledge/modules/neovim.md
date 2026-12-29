@@ -47,8 +47,8 @@ Both twins install neovim through
   right in every terminal, so the wrapper sets it everywhere.
   `NVIM_TUI_NO_RESIZE_EVENTS= nvim` runs with the mode on again.
 - **Cost.** neovim-unwrapped is compiled instead of substituted from
-  cache.nixos.org. CI builds nebula's and k's and pushes them to the
-  FlakeHub cache; mini and the work laptop share k's.
+  cache.nixos.org. CI filled the FlakeHub cache with it for the Macs until
+  it stopped building (2026-12-28).
 - **Checked on nebula 2026-12-18:** direct and from yazi nvim opens at the
   pty's 56x145 and draws cleanly after scrolling; it follows the tty to
   40x120 and back; with the variable emptied the same build opens at 53x90.

@@ -38,8 +38,7 @@
       };
 
       # Substitute the hypr* stack from upstream's cache instead of building it.
-      # CI gets the same pair via extra-nix-config in ci.yml; both lists merge
-      # with the defaults.
+      # Both lists merge with the defaults.
       nix.settings = {
         substituters = [ "https://hyprland.cachix.org" ];
         trusted-public-keys = [ "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=" ];
