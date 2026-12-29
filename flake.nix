@@ -190,8 +190,8 @@
     };
 
     # nixpkgs' replaceDirectDependencies, patched (./flakes/replace-dependencies):
-    # used by nebula's ffmpeg and git grafts
-    # (modules/hosts/nebula/*-graft.nix);
+    # used by nebula's git graft (modules/hosts/nebula/git-graft.nix) and
+    # the Python ones (modules/nixos/python-fixes.nix);
     # kept between grafts for the next one.
     replace-dependencies = {
       url = "./flakes/replace-dependencies";

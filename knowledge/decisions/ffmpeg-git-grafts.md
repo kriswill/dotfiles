@@ -26,13 +26,17 @@ sources:
     title: 'Hermes Agent v1.0.6 pm/lock.json (ffmpeg 9.0.1, a BtbN autobuild)'
 ---
 
-**Where:** [ffmpeg-graft](../modules/ffmpeg-graft.md),
-[git-graft](../modules/git-graft.md) and
+**Where:** [git-graft](../modules/git-graft.md) and
 [Hermes Agent (nebula)](../modules/nebula-hermes-agent.md) on
 [nebula](../hosts/nebula.md); found by
 [nebula-nixploit](../modules/nebula-nixploit.md). The second graft after
 [brotli](brotli-graft.md), on the same
 [replace-dependencies](../packages/replace-dependencies.md) rewriter.
+
+**FFmpeg's half is retired** (2026-12-28): nixpkgs ships 9.1, so nebula's
+graft (`ffmpeg-graft`), the Macs' override (`ffmpeg-fix`) and
+`lib/ffmpeg-fix.nix` are deleted. The git graft stays. Nothing else below is
+rewritten; the files are in Git history before that date.
 
 ## Context
 
@@ -153,7 +157,7 @@ worth it:
   two of them compiled programs (git-crypt, tig). No desktop stack sits on
   FFmpeg there.
 
-So the Macs get FFmpeg 9.0.3 directly: [ffmpeg-fix](../modules/ffmpeg-fix.md)
+So the Macs get FFmpeg 9.0.3 directly: `ffmpeg-fix`
 hands it to the three wrappers that run it (yazi, herdr-md, Hermes's
 ffprobe on mini). git stays as nixpkgs ships it: without a graft the
 Perl-free build is an overlay that rebuilds 33 derivations, for findings in
@@ -173,7 +177,7 @@ nearly all of it PipeWire's dependents. Evaluation builds the base system
 first (import-from-derivation), as with brotli.
 
 mini's Hermes keeps the release's git, and since 2026-12-17 takes its
-ffprobe from the fixed FFmpeg ([ffmpeg-fix](../modules/ffmpeg-fix.md)). It still runs the
+ffprobe from the fixed FFmpeg (`ffmpeg-fix`). It still runs the
 prebuilt macOS ffmpeg 9.0.1.
 
 nixploit matches FFmpeg by version range, and both advisories say "before
@@ -185,7 +189,7 @@ findings to 6, and to none once these rules and the cyrus-sasl one apply.
 On 2026-12-18 Kris asked whether FFmpeg 9.1 could be forced, FFmpeg 9.0.3
 being the scan's largest source of high findings (42). nixpkgs was still
 on 9.0.2, with 9.1 only in staging-next. The graft now swaps in 9.1
-([ffmpeg-graft](../modules/ffmpeg-graft.md) has the compatibility checks);
+(upstream kept every soname, and 9.1 exports every symbol 9.0.3 does);
 the Macs stay on 9.0.3. Of the 76 distinct FFmpeg CVEs the scan reported,
 44 are recorded as fixed before 9.1 and 32 as "through 9.1", with no fixed
 release. The two 9.0.3 ignore rules went with the move. 9.1 is a minor

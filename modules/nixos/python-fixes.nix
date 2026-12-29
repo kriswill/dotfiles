@@ -16,7 +16,7 @@
       imports = [ ../../lib/hermes-python-fixes.nix ];
 
       # The patched rewriter while a graft is on. The check reads `prev`,
-      # as in ../hosts/nebula/ffmpeg-graft.nix, so it cannot recurse.
+      # as in ../hosts/nebula/git-graft.nix, so it cannot recurse.
       nixpkgs.overlays = [
         (final: prev: {
           replaceDirectDependencies =

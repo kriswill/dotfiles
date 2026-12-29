@@ -39,11 +39,12 @@ this file only sets options.
 - **Two tools come from the system, not the release.** `package` overrides
   the package's `git` (nixpkgs' git with its Perl extras) and PM's prebuilt
   ffmpeg 9.0.1 with
-  nebula's own git and `ffmpeg-headless`, looked up through `system.replaceDependencies.replacements`
-  so that [ffmpeg-graft](ffmpeg-graft.md) and [git-graft](git-graft.md)
-  apply to Hermes directly. A rewrite after the build would break the tool
-  digest PM records, which is why it is the headless ffmpeg: the full one
-  reaches PipeWire through SDL and gets rewritten
+  nebula's own git and `ffmpeg-headless`. The git is looked up through
+  `system.replaceDependencies.replacements`, so that
+  [git-graft](git-graft.md) applies to Hermes directly. A rewrite after the
+  build would break the tool digest PM records, which is why it is the
+  headless ffmpeg: the full one reaches PipeWire through SDL and was
+  rewritten while FFmpeg was grafted
   ([decision](../decisions/ffmpeg-git-grafts.md)). mini keeps the release's
   tools.
 - **State is shared.** k's CLI/TUI and the gateway see one set of sessions,

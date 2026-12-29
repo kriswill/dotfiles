@@ -43,8 +43,11 @@
       fixed = pkgs.git.override { perlSupport = false; };
     in
     {
-      # The patched rewriter while the graft is on; see ./ffmpeg-graft.nix
-      # for why the check has this shape.
+      # The patched rewriter (flakes/replace-dependencies) while the graft is
+      # on: it also rewrites compiler-garbled store paths, can't unsort a NAR,
+      # and keeps package identity for nixploit. The check picks the value,
+      # never the attribute name: nixpkgs.overlays can't depend on pkgs, and
+      # an overlay's names can't depend on prev, or evaluation recurses.
       nixpkgs.overlays = [
         (final: prev: {
           replaceDirectDependencies =

@@ -24,10 +24,10 @@
 #
 # The package runs with the system's git and ffmpeg in place of the two it
 # would bring. Its own git is nixpkgs' git with the Perl extras that
-# ./git-graft.nix swaps out. Its ffmpeg is PM's prebuilt 9.0.1 binary, open
-# to CVE-2026-135736 and CVE-2026-135743, and upstream's main pins the same
-# build. Both go through `graft`, so while ./ffmpeg-graft.nix and
-# ./git-graft.nix are on, Hermes gets the fixed builds directly.
+# ./git-graft.nix swaps out; it goes through `graft`, so while that graft is
+# on, Hermes gets the Perl-free build directly. Its ffmpeg is PM's prebuilt
+# 9.0.1 binary, open to CVE-2026-135736 and CVE-2026-135743, where nixpkgs
+# has 9.1.
 #
 # The rest of the package is built from our nixpkgs: the root flake makes the
 # sub-flake follow it (2026-12-17). The sub-flake's own pin (2026-10-20 for
@@ -36,12 +36,11 @@
 #
 # The package must come out of the system's rewrite untouched: PM records a
 # digest of each tool's tree at build time, and a rewritten copy would no
-# longer match it. That is why the ffmpeg is `ffmpeg-headless`. The fixed
-# `ffmpeg` reaches PipeWire through SDL, PipeWire links the swapped
-# ffmpeg-headless, so the fixed `ffmpeg` is itself rewritten, and Hermes with
-# it (seen 2026-12-17: tools/ffmpeg pointed at a copy PM's digest didn't
-# match). The headless build references nothing a graft replaces, and a
-# gateway has no use for ffplay. To check after changing a graft, compare
+# longer match it. That is why the ffmpeg is `ffmpeg-headless`. While FFmpeg
+# itself was grafted, `ffmpeg` was rewritten, because it reaches PipeWire
+# through SDL, and Hermes with it (seen 2026-12-17: tools/ffmpeg pointed at a
+# copy PM's digest didn't match). The headless build references nothing a
+# graft replaces, and a gateway has no use for ffplay. To check after changing a graft, compare
 # `config.services.hermes-agent.package` with the hermes-agent path in the
 # built system's closure: they must be the same.
 #
@@ -72,7 +71,7 @@
             (prev: {
               git = graft pkgs.git;
               pmPackages = prev.pmPackages // {
-                ffmpeg = graft pkgs.ffmpeg-headless;
+                ffmpeg = pkgs.ffmpeg-headless;
               };
             });
         user = "k";

@@ -38,9 +38,9 @@ Why a graft, and what was rejected:
   delete the file. IO-Socket-SSL had no fixed release when this was
   written, so 2.099 is the end of the affected range, not a known fix: the
   warning asks for that check first, and another one appears as soon as
-  nixpkgs moves the module off 2.083. Its twin is [ffmpeg-graft](ffmpeg-graft.md); both use the
-  patched [replace-dependencies](../packages/replace-dependencies.md)
-  rewriter.
+  nixpkgs moves the module off 2.083. It uses the patched
+  [replace-dependencies](../packages/replace-dependencies.md) rewriter, as
+  its twin for FFmpeg did until that retired on 2026-12-28.
 
 ## Source
 

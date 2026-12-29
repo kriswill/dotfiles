@@ -13,9 +13,8 @@ auto-discovered via the [Dendritic module layout](../patterns/dendritic-modules.
 
 - **What it silences:** nixpkgs' `replaceDependencies` warns once for every
   listed path the system does not hold. The grafts list more than the system
-  holds on purpose: [ffmpeg-graft](ffmpeg-graft.md) and
-  [git-graft](git-graft.md) list every output of a package (FFmpeg's
-  `-dev`, `-doc` and `-man` are never installed), and
+  holds on purpose: [git-graft](git-graft.md) lists every output of git
+  (`-doc` and `-debug` are never installed), and
   [python-fixes](python-fixes.md) lists the whole shared table, some of
   which is only in Hermes's or FreeHand's environment. On 2026-12-18 that
   was 17 lines on every `nrb` and `nrs`.

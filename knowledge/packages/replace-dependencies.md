@@ -58,8 +58,9 @@ Consumption doesn't follow the usual `modules/packages.nix` re-export. The
 only consumer, brotli-graft, applied `overlays.default` inside its own
 version-guarded overlay, so the patched rewriter was active only while the
 graft was. That graft retired on 2026-11-10. Since 2026-12-17
-[ffmpeg-graft](../modules/ffmpeg-graft.md) and
-[git-graft](../modules/git-graft.md) consume it the same way
+[git-graft](../modules/git-graft.md) and
+[python-fixes](../modules/python-fixes.md) consume it the same way, and so
+did an FFmpeg graft until 2026-12-28
 ([decision](../decisions/ffmpeg-git-grafts.md)). The move itself left nebula's system output path unchanged
 (`zcfvp3kc…`, generation 193). The review fixes changed the rewrite steps, and
 the rebuilt system still matched the no-swap baseline in `nixploit inventory`

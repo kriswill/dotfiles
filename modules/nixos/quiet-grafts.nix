@@ -1,8 +1,8 @@
 # Grafts without the per-path chatter. nixpkgs' replaceDependencies prints
 # one evaluation warning for every listed path the system does not hold
 # ("… does not depend on …, so it will not be replaced"), on every nrb and
-# nrs. The grafts here list every output of a package (FFmpeg's -dev, -doc
-# and -man are never in the system) and every entry of the shared Python
+# nrs. The grafts here list every output of a package (git's -doc and
+# -debug are never in the system) and every entry of the shared Python
 # fixes table (some are only in Hermes's or FreeHand's environment), so the
 # lines are expected and say nothing: 17 of them on 2026-12-18.
 #

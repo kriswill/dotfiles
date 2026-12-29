@@ -56,7 +56,7 @@
 # get the extended lib (modules/AGENTS.md).
 { lib, pkgs }:
 let
-  inherit (pkgs) fetchFromGitHub fetchPypi rustPlatform;
+  inherit (pkgs) fetchFromGitHub fetchPypi;
   stock = pkgs.python3Packages;
   # Nix orders "2.8.0rc1" after "2.8.0"; Python (PEP 440) puts it before.
   # A pre-release of the fixed version counts as older.
@@ -105,62 +105,6 @@ let
           };
         };
     }
-    (
-      let
-        # pydantic needs exactly the pydantic-core of its release, built
-        # from the same commit under a second tag.
-        hash = "sha256-RZ70cbRbA+fNAgzZdEQbklTICmvvtz0oD53ZqUCQPzg=";
-      in
-      {
-        name = "pydantic";
-        pinned = "2.14.4";
-        why = "CVE-2026-133424, -133426, -133428, -133429 (validation bypasses and unbounded work)";
-        fixedIn = {
-          pydantic = "2.14.4";
-          pydantic-core = "2.50.5";
-        };
-        overrides = {
-          pydantic =
-            prev:
-            prev.pydantic.overridePythonAttrs (old: {
-              version = "2.14.4";
-              src = fetchFromGitHub {
-                owner = "pydantic";
-                repo = "pydantic";
-                tag = "v2.14.4";
-                inherit hash;
-              };
-              # This release contains that patch.
-              patches = builtins.filter (
-                patch: patch.name or (baseNameOf (toString patch)) != "pytest-9.1-compat.patch"
-              ) old.patches or [ ];
-              # As nixpkgs has them for this release (staging-next,
-              # 2026-12-17): a test file that needs pytest-examples, and
-              # one test that now passes where a failure is expected.
-              disabledTestPaths = old.disabledTestPaths or [ ] ++ [ "tests/pydantic_core/test_docstrings.py" ];
-              disabledTests = old.disabledTests or [ ] ++ [
-                "test_exceptions_and_markers_report_python_references"
-              ];
-            });
-          pydantic-core =
-            prev:
-            prev.pydantic-core.overridePythonAttrs (old: rec {
-              version = "2.50.5";
-              src = fetchFromGitHub {
-                owner = "pydantic";
-                repo = "pydantic";
-                tag = "core-v${version}";
-                inherit hash;
-              };
-              cargoDeps = rustPlatform.fetchCargoVendor {
-                inherit (old) pname sourceRoot;
-                inherit version src;
-                hash = "sha256-D1oZbsjTEh6f4Quo9bBEz5WtB4L+zeQPxxqDkC8w5Vc=";
-              };
-            });
-        };
-      }
-    )
     {
       name = "opentelemetry-api";
       pinned = "1.46.2";
@@ -179,76 +123,11 @@ let
           };
         };
     }
-    {
-      # Hermes's lock has 4.2.6. Nothing in nebula's system holds nixpkgs'
-      # filelock on 2026-12-18, so the graft changes nothing there today.
-      name = "filelock";
-      pinned = "4.7.0";
-      why = "31 advisories of 2026-12 (CVE-2026-144334 to -144395: lock files followed, removed or left behind on shared paths)";
-      fixedIn.filelock = "4.3.0";
-      # virtualenv and tox sit on filelock.
-      graftOnly = true;
-      # From nixpkgs' 4.3.3 (staging-next, 2026-12-18). Builds on Linux only:
-      # on macOS its stale-lock recovery tests fail (4.3.3's too).
-      overrides.filelock =
-        prev:
-        prev.filelock.overridePythonAttrs (old: {
-          version = "4.7.0";
-          src = fetchFromGitHub {
-            owner = "tox-dev";
-            repo = "filelock";
-            tag = "4.7.0";
-            hash = "sha256-cA1++e9E/qOjG3TJDrOnOEJc/Bv2rQqx5vcvQ7X2ZAI=";
-          };
-          # python-sbom in the build system would be an infinite recursion.
-          # Since 4.6 it wraps the backend; hatchling is the one it calls.
-          postPatch = old.postPatch or "" + ''
-            substituteInPlace pyproject.toml \
-              --replace-fail '"python_sbom_backend:hatchling"' '"hatchling.build"' \
-              --replace-fail '"python-sbom-backend>=0.1",' ""
-          '';
-          build-system = old.build-system ++ [ prev.hatch-fancy-pypi-readme ];
-          # Circular dependency with virtualenv
-          disabledTestPaths = [ "tests/test_installed_package.py" ];
-          disabledTests = old.disabledTests or [ ] ++ [
-            # Hard link from /build to /tmp: invalid cross-device link.
-            "test_read_write_lock_checks_owner_of_reused_probe"
-          ];
-        });
-    }
-    {
-      # 6.9.1 is the last 6.x; nixpkgs goes to 7.x (staging-next). Hermes's
-      # lock runs 6.9.1 under the same aiohttp 3.14.5 and yarl 1.25.1.
-      name = "multidict";
-      pinned = "6.9.1";
-      why = "CVE-2026-104874 (reference leak in items-view union and subtraction)";
-      fixedIn.multidict = "6.9.1";
-      # aiohttp and yarl sit on multidict.
-      graftOnly = true;
-      overrides.multidict =
-        prev:
-        prev.multidict.overridePythonAttrs (old: {
-          version = "6.9.1";
-          src = fetchFromGitHub {
-            owner = "aio-libs";
-            repo = "multidict";
-            tag = "v6.9.1";
-            hash = "sha256-Xe8n3Y8x5fOS+xme5pKJuiiU6y+oXosZLoEA1Rkp+Qw=";
-          };
-          # The leak tests run their scripts under coverage, which the
-          # build does not have.
-          postPatch = old.postPatch or "" + ''
-            substituteInPlace tests/test_leaks.py \
-              --replace-fail '"-m", "coverage", "run", ' ""
-          '';
-        });
-    }
     (
       let
         # Each release line got its own fix: 1.85.5 and 1.86.1. 1.86.0 is
-        # affected, and it is what nixpkgs moves to next (staging-next,
-        # 2026-12-18), so the entry stays on for it and follows the line.
-        # The 1.86 half has not been built.
+        # affected, and nixpkgs has it since 2026-12-28, so the entry stays
+        # on for it and follows the line.
         fixedFor =
           version:
           if version == "1.86.0" then
@@ -289,28 +168,6 @@ let
           };
       }
     )
-    {
-      # The advisory says "through 3.11.2", but 3.11.3 is as slow: 8,000
-      # unmatched "[" took 5.9 s on it and 5.4 s on 3.11.2 (2026-12-18).
-      # The fix is #798, released in 3.11.4.
-      name = "markdown";
-      pinned = "3.11.5";
-      why = "CVE-2019-25781 (quadratic time on many unclosed square brackets)";
-      fixedIn.markdown = "3.11.4";
-      # Documentation builds across the set sit on markdown.
-      graftOnly = true;
-      overrides.markdown =
-        prev:
-        prev.markdown.overridePythonAttrs {
-          version = "3.11.5";
-          src = fetchFromGitHub {
-            owner = "Python-Markdown";
-            repo = "markdown";
-            tag = "3.11.5";
-            hash = "sha256-GD7EY7c9jx2hy6Wnr5fU8V9GzcGcN4X9TxLlSdar4b4=";
-          };
-        };
-    }
     {
       name = "pyyaml";
       pinned = "6.0.5";

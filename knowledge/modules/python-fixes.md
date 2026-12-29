@@ -19,18 +19,14 @@ used two ways. The grafting method and its limits are in
 | `pkgs.pythonFixes.modules` | nixpkgs' set with every fixed module as the grafted system holds it, graft-only fixes included; for picking single modules, not for building on | every host: Hermes's environment |
 | `pkgs.pythonFixes.warnings` | one line per fix nixpkgs has caught up with, naming the entry to delete | both classes, on every evaluation |
 
-## Fixes in force (2026-12-27)
+## Fixes in force (2026-12-28)
 
 | Fix | From → to | For |
 |---|---|---|
-| urllib3 (graft only) | 2.7.0 → 2.8.1 | CVE-2026-97689, -97687, -97688, -141412 to -141415 |
-| pydantic, pydantic-core | 2.13.4 → 2.14.4, 2.46.4 → 2.50.5 | CVE-2026-133424, -133426, -133428, -133429 |
+| urllib3 (graft only) | 2.8.0 → 2.8.1 | CVE-2026-97689, -97687, -97688, -141412 to -141415 |
 | opentelemetry-api | 1.43.0 → 1.46.2 | CVE-2026-114603, -126360 |
-| filelock (graft only) | 4.2.4 → 4.7.0 | 31 advisories, CVE-2026-144334 to -144395 |
-| multidict (graft only) | 6.7.1 → 6.9.1 | CVE-2026-104874 |
 | pyyaml (graft only) | 6.0.4 → 6.0.5 | CVE-2026-142207 |
-| markdown (graft only) | 3.11.3 → 3.11.5 | CVE-2019-25781 |
-| grpcio (graft only) | 1.85.1 → 1.85.5 | CVE-2026-149818 (critical) |
+| grpcio (graft only) | 1.86.0 → 1.86.1 | CVE-2026-149818 (critical) |
 | truststore, and httpx2 and httpcore2 with it | same versions | nixpkgs lists five test tools as truststore's runtime dependencies |
 
 - **Why not replace the default set.** `pythonPackagesExtensions` would fix
@@ -54,26 +50,22 @@ used two ways. The grafting method and its limits are in
   2026-12-27 urllib3 (Hermes 1.1.1 locks 2.8.0, which lacks the four fixes of
   2.8.1, and accepts any 2.x from 2.8.0). Until Hermes 1.1.1
   (2026-12-24) also httpx2, httpcore2, pydantic, pydantic-core, filelock and
-  markdown, which its lock now has fixed. Not multidict (its lock has
-  6.9.1). Not opentelemetry-api: Hermes's lock has 1.46.1, which has the fix, and
+  markdown, which its lock now has fixed. Not opentelemetry-api: Hermes's lock has 1.46.1, which has the fix, and
   its OpenTelemetry SDK requires exactly that version. A text patch to
   `uv.lock` was the other way; the lock is read during evaluation, so a
   patched copy would mean a build at evaluation time. When a Hermes release
   catches up, a warning names the module to take out of the offer.
-- **markdown's advisory names the wrong release.** CVE-2019-25781 says
-  "3.0 through 3.11.2", and nixpkgs' 3.11.3 reads as fixed. It is not:
-  8,000 unmatched `[` take 5.9 s on 3.11.3 (5.4 s on 3.11.2) and 0.01 s on
-  3.11.4, which has the fix (#798). Measured 2026-12-18.
+- **Retired 2026-12-28.** The lock update brought nixpkgs to fixed releases
+  of httpx2, httpcore2, pydantic, pydantic-core, filelock (4.3.3), multidict
+  (7.2.1) and markdown (3.11.4), and their entries are gone.
 - **Graft-only is the default for anything build tools use.** filelock
-  (virtualenv, tox), multidict (aiohttp, yarl), pyyaml and markdown are all
-  left out of `packages`, so FreeHand's derivation is unchanged by them.
-  nebula's system holds no nixpkgs filelock today: that graft is idle and
-  the entry is there for Hermes.
+  (virtualenv, tox), multidict (aiohttp, yarl), pyyaml and markdown were all
+  left out of `packages`, so FreeHand's derivation was unchanged by them.
 - **grpcio follows its release line.** The advisory fixes each line
-  separately (1.84.5, 1.85.5, 1.86.1), and 1.86.0, where nixpkgs goes next,
+  separately (1.84.5, 1.85.5, 1.86.1), and 1.86.0, which nixpkgs has now,
   is affected. The entry's `needed` stays true for 1.86.0 and its override
   then takes 1.86.1; a plain "older than 1.85.5" would have called 1.86.0
-  fixed. The 1.86 half is unbuilt. On nebula only opensnitch-ui holds
+  fixed. On nebula only opensnitch-ui holds
   grpcio, and it starts the threaded `grpc.server`, not the `grpc.aio`
   server the flaw is in.
 - **`alsoOutputs`.** A pair replaces the default output. grpcio's `dev`
@@ -119,12 +111,6 @@ used two ways. The grafting method and its limits are in
   against the local test server; 46 of them fail on 2.8.0 too. The other two
   are new in 2.8.1 and stop at the same handshake. Upstream tests against its
   own hypercorn fork, nixpkgs has the stock one, which is the likely cause.
-- **filelock can't be built on a Mac.** 33 of 4.7.0's tests of stale-lock
-  recovery fail on macOS, and 22 of the same tests in 4.3.3. No Mac uses the
-  module. On aarch64 Linux all 3,737 tests pass.
-- **Checked 2026-12-27** in an aarch64 Linux container on k: urllib3 2.8.1,
-  httpx2 and httpcore2 2.18.3, filelock 4.7.0 and markdown 3.11.5 build.
-  nebula evaluates with every graft in force; it has not been built.
 - **Checked on nebula 2026-12-18** (dry build, grpcio): no path named
   grpcio-1.85.1 left; in opensnitch-ui's environment its generated stubs
   load (they ask for 1.85.1 or newer) and a `Ping` round trip over a unix

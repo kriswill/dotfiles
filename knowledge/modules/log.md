@@ -2,6 +2,9 @@
 
 ## 2026-12-28
 
+- **Deprecation**: the FFmpeg workarounds are gone: nebula's graft (`ffmpeg-graft`), the Macs' override (`ffmpeg-fix`) and `lib/ffmpeg-fix.nix`. The lock update brought nixpkgs' own 9.1 to every host ([decision](../decisions/ffmpeg-git-grafts.md)).
+- **Update**: [Python Fixes](python-fixes.md) loses its pydantic, filelock, multidict and markdown entries, which nixpkgs now ships fixed. Left: urllib3, opentelemetry-api, grpcio, pyyaml and truststore.
+
 - **Update**: [Devenv](devenv.md): on macOS its zig is built with one more flag for the weekly lock update (PR 65), until the nixpkgs pin has NixOS/nixpkgs#608337.
 
 - **Update**: [Python Fixes](python-fixes.md): the httpx2 entry is retired (nixpkgs ships 2.18.1). Its `SSL_CERT_FILE` workaround moved to the truststore entry, which is what makes it necessary.
@@ -35,7 +38,7 @@
 
 - **Creation**: [quiet-grafts](quiet-grafts.md) passes `verbose = false` to `replaceDependencies`, ending the 17 "does not depend on" evaluation warnings per rebuild. `lib/ffmpeg-fix.nix` marks its rename to 9.1.0 with `__intentionallyOverridingVersion`, which ends nixpkgs' version-without-src warning.
 
-- **Update**: [ffmpeg-graft](ffmpeg-graft.md) swaps in FFmpeg 9.1 (packaged as 9.1.0) in place of 9.0.3: 44 of the 76 FFmpeg CVEs in the scan are fixed before 9.1. The build is `next` in `lib/ffmpeg-fix.nix`; the Macs' [ffmpeg-fix](ffmpeg-fix.md) stays on 9.0.3. [nebula-nixploit](nebula-nixploit.md) loses the two 9.0.3 ignore rules.
+- **Update**: `ffmpeg-graft` swaps in FFmpeg 9.1 (packaged as 9.1.0) in place of 9.0.3: 44 of the 76 FFmpeg CVEs in the scan are fixed before 9.1. The build is `next` in `lib/ffmpeg-fix.nix`; the Macs' `ffmpeg-fix` stays on 9.0.3. [nebula-nixploit](nebula-nixploit.md) loses the two 9.0.3 ignore rules.
 
 - **Update**: [nebula-nixploit](nebula-nixploit.md) ignores five cJSON findings: four in the utilities library nixpkgs does not build (guarded by an assertion), one in `cJSON_Compare`, which librist, cJSON's only user here, never calls.
 
@@ -57,15 +60,15 @@
 
 ## 2026-12-17
 
-- **Creation**: [ffmpeg-fix](ffmpeg-fix.md) gives yazi, herdr-md and Hermes's ffprobe FFmpeg 9.0.3 on the Macs by overriding their `ffmpeg-headless`; the fixed build moved to `lib/ffmpeg-fix.nix`, shared with nebula's graft.
+- **Creation**: `ffmpeg-fix` gives yazi, herdr-md and Hermes's ffprobe FFmpeg 9.0.3 on the Macs by overriding their `ffmpeg-headless`; the fixed build moved to `lib/ffmpeg-fix.nix`, shared with nebula's graft.
 
-- **Update**: after an outside review, [git-graft](git-graft.md) hands the replacement git to `programs.git` (five links in the system profile dangled) and no longer takes IO-Socket-SSL past 2.099 for a fix; [ffmpeg-graft](ffmpeg-graft.md) judges each build by its own version; [python-fixes](python-fixes.md) grafts an entry whole or not at all and states its reach (Hermes's own modules are outside it). nebula's flake check is the system before its grafts.
+- **Update**: after an outside review, [git-graft](git-graft.md) hands the replacement git to `programs.git` (five links in the system profile dangled) and no longer takes IO-Socket-SSL past 2.099 for a fix; `ffmpeg-graft` judges each build by its own version; [python-fixes](python-fixes.md) grafts an entry whole or not at all and states its reach (Hermes's own modules are outside it). nebula's flake check is the system before its grafts.
 
 - **Creation**: [python-fixes](python-fixes.md): one table of fixed Python module releases (`lib/python-fixes.nix`: urllib3 2.8.0, httpx2/httpcore2 2.18.1, pydantic 2.14.4 with pydantic-core 2.50.5, opentelemetry-api 1.46.2, truststore without its bogus dependencies), grafted into prebuilt programs on NixOS and offered as `pkgs.pythonFixes.packages` for packages we build. Each fix switches off and names itself for deletion when nixpkgs catches up.
 
 - **Creation**: determinate-nix-graft swaps sqlite 3.54.1 and krb5 1.22.3, built with Determinate's toolchain, into Determinate Nix; `scripts/check-grafted-nix.sh` tests the rewritten nix before a switch.
 
-- **Creation**: [ffmpeg-graft](ffmpeg-graft.md) swaps FFmpeg 9.0.3 into nebula for CVE-2026-135736 and CVE-2026-135743; [git-graft](git-graft.md) swaps in a git without Perl, which drops CGI, IO-Socket-SSL and Mozilla-CA.
+- **Creation**: `ffmpeg-graft` swaps FFmpeg 9.0.3 into nebula for CVE-2026-135736 and CVE-2026-135743; [git-graft](git-graft.md) swaps in a git without Perl, which drops CGI, IO-Socket-SSL and Mozilla-CA.
 
 - **Update**: [nixploit (nebula)](nebula-nixploit.md) ignores seven busybox 1.37.0 findings as not compiled in: Nix's sandbox shell is busybox built with ash only. It also ignores cyrus-sasl's SRP bypass (plugin not built) and the two FFmpeg criticals for 9.0.3, where they are fixed.
 
