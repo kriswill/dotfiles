@@ -31,7 +31,9 @@ pin-watch --json                 # full hashes, comparison URLs, unchanged pins 
 
 `--list` shows all pins, including unchanged ones. Cmd-click the repository
 or hostname in an OSC 8 terminal to open the upstream release, tag, commit,
-comparison or checksum file. Piped output is plain text. Matching successful
+comparison or checksum file. In a terminal, updates are yellow → green, a
+failed lookup is red, and what is up to date is dimmed; `NO_COLOR` turns that
+off. Piped output is plain text. Matching successful
 checks from the last 24 hours come from the scheduled report. Missing,
 changed, failed or older pins are checked live without writing the cache.
 `unavailable` means the live lookup failed; run `pin-watch NAME` for details.

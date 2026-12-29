@@ -352,7 +352,15 @@ export async function checkAll(pins: Pin[], report?: Report, query = lookup) {
   return results;
 }
 
-export function formatList(results: Result[], links: boolean) {
+// The terminal's own 16 colours, so its theme applies. What needs a look
+// stands out, and everything up to date steps back.
+const styles = {
+  update: { name: "1", current: "33", latest: "1;32", label: "" },
+  current: { name: "", current: "2", latest: "2", label: "2" },
+  error: { name: "1", current: "", latest: "31", label: "" },
+};
+
+export function formatList(results: Result[], { links = false, color = false } = {}) {
   const rows = results.map((r) => {
     const compact = (v: string) => {
       if (r.kind === "sha256sums") return v.slice(7, 16) + "…";
@@ -367,13 +375,22 @@ export function formatList(results: Result[], links: boolean) {
       // OSC 8: link only the label, never padding or the rest of the line.
       if (/^https:\/\/[^\s\x00-\x1f\x7f-\x9f]+$/.test(url)) label = `\x1b]8;;${url}\x1b\\${label}\x1b]8;;\x1b\\`;
     }
-    return { name: r.name, current: compact(r.current), latest, label };
+    return { name: r.name, current: compact(r.current), latest, label, style: styles[r.status] };
   });
   const width = (key: "name" | "current" | "latest") => Math.max(...rows.map((r) => r[key].length));
   const nameWidth = width("name"), currentWidth = width("current"), latestWidth = width("latest");
+  const paint = (text: string, code: string) => (color && code ? `\x1b[${code}m${text}\x1b[0m` : text);
   return rows
-    .map(({ name, current, latest, label }) =>
-      `${name.padEnd(nameWidth)}  ${current.padStart(currentWidth)} → ${latest.padEnd(latestWidth)}  ${label}`
+    .map(({ name, current, latest, label, style }) =>
+      [
+        paint(name.padEnd(nameWidth), style.name),
+        "  ",
+        paint(current.padStart(currentWidth), style.current),
+        paint(" → ", style === styles.current ? "2" : ""),
+        paint(latest.padEnd(latestWidth), style.latest),
+        "  ",
+        paint(label, style.label),
+      ].join(""),
     )
     .join("\n");
 }
@@ -426,7 +443,10 @@ async function main() {
   const { checkedAt, results } = report;
   const updates = results.filter((r) => r.status === "update").length;
   const errors = results.filter((r) => r.status === "error").length;
-  if (flags.list) console.log(formatList(results, !!process.stdout.isTTY && process.env.TERM !== "dumb"));
+  if (flags.list) {
+    const links = !!process.stdout.isTTY && process.env.TERM !== "dumb";
+    console.log(formatList(results, { links, color: links && !process.env.NO_COLOR }));
+  }
   else if (flags.json) console.log(JSON.stringify({ checkedAt, results }, null, 2));
   else {
     console.log(`${checkedAt}  ${results.length} checked, ${updates} updates, ${errors} errors`);

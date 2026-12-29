@@ -113,7 +113,7 @@ test("a manifest field is a version string or a list of numbers", async () => {
   expect(await answer({ full: { version: "nightly" } })).toMatchObject({ status: "error" });
   expect(() => rule("json http://example.com/latest version", 'version = "2.0.9";')).toThrow("https manifest");
   const failed = await checkAll([pin], undefined, async () => { throw new Error("offline"); });
-  expect(formatList(failed, true)).toBe("example  2.0.9 → unavailable  example.com");
+  expect(formatList(failed, { links: true })).toBe("example  2.0.9 → unavailable  example.com");
 });
 
 test("a pin can live in a JSON file beside the rule, and stay quiet", async () => {
@@ -192,10 +192,10 @@ test("list aligns pins and wraps only the upstream label in a terminal link", as
   const update = await check(pkg, async () => ({ latest: "1.10.0", url }));
   const ref = rule("ref owner/repo HEAD", `rev = "${sha}";`);
   const current = await check({ ...ref, name: "head" }, async () => ({ latest: sha, url: "unused" }));
-  const rows = formatList([update, current], false).split("\n");
+  const rows = formatList([update, current]).split("\n");
   expect(rows).toEqual(["example      1.9.0 → 1.10.0     owner/repo", "head     aaaaaaaaa → aaaaaaaaa  owner/repo"]);
-  expect(formatList([update], true)).toBe(`example  1.9.0 → 1.10.0  \x1b]8;;${url}\x1b\\owner/repo\x1b]8;;\x1b\\`);
-  expect(formatList([current], true)).toContain(`https://github.com/owner/repo/commit/${sha}`);
+  expect(formatList([update], { links: true })).toBe(`example  1.9.0 → 1.10.0  \x1b]8;;${url}\x1b\\owner/repo\x1b]8;;\x1b\\`);
+  expect(formatList([current], { links: true })).toContain(`https://github.com/owner/repo/commit/${sha}`);
 });
 
 test("list reuses only recent, successful results for the same local pin and selector", async () => {
@@ -208,7 +208,20 @@ test("list reuses only recent, successful results for the same local pin and sel
     expect((await checkAll([pin], report, offline))[0].status).toBe("error");
   }
   const failed = await checkAll([pkg], { ...report, checkedAt: "2000-01-01T00:00:00Z" }, offline);
-  expect(formatList(failed, true)).toBe("example  1.9.0 → unavailable  owner/repo");
+  expect(formatList(failed, { links: true })).toBe("example  1.9.0 → unavailable  owner/repo");
   const retry = await checkAll([pkg], { ...report, results: failed }, async () => ({ latest: "1.9.0", url: "ok" }));
   expect(retry[0].status).toBe("current");
+});
+
+test("color marks updates and failures, dims the rest, and keeps the columns", async () => {
+  const update = await check(pkg, async () => ({ latest: "1.10.0", url: "https://github.com/owner/repo" }));
+  const same = await check({ ...pkg, name: "same" }, async () => ({ latest: "1.9.0", url: "https://github.com/owner/repo" }));
+  const failed = await check({ ...pkg, name: "failed" }, async () => { throw new Error("offline"); });
+  const rows = [update, same, failed];
+  const colored = formatList(rows, { color: true });
+  expect(colored.replace(/\x1b\[[\d;]*m/g, "")).toBe(formatList(rows));
+  const [first, second, third] = colored.split("\n");
+  expect(first).toContain("\x1b[33m1.9.0\x1b[0m → \x1b[1;32m1.10.0");
+  expect(second).toContain("\x1b[2m1.9.0\x1b[0m\x1b[2m → \x1b[0m\x1b[2m1.9.0");
+  expect(third).toContain("\x1b[31munavailable");
 });
