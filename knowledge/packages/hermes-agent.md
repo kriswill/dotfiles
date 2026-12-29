@@ -80,6 +80,13 @@ Each changed file explains itself in a comment marked
   0.15.2 and then on to 0.19.3 (2026-12-28), and the patch neither applies to
   those nor is needed. Built and
   exercised on nebula; on macOS only evaluated.
+- **TEMPORARY: microsoft-gsl on macOS (2026-12-28).** clang 23, nixpkgs'
+  default since 2026-12-26, has new warnings that GSL's test suite treats as
+  errors. That stopped onnxruntime, and with it mini's whole system. CI builds
+  only k and nebula, so it passed. `nix/microsoft-gsl.nix` adds
+  `-Wno-error`, as the open NixOS/nixpkgs#607742 does. It changes the
+  sub-flake's own `pkgs`, because Hermes is built from those and an overlay
+  in `overlays/` never reaches it. Delete it once nixpkgs has the fix.
 - **PM dependency receipts.** The package ships PM-pinned ffmpeg/ripgrep/pnpm
   and registers them with node/npm in an immutable tool store, bound through
   the install stamp's `runtimeDir`. Receipts contain pinned archive identities and

@@ -337,6 +337,11 @@ prebuilt node from `pm/lock.json` (NixOS/patchelf#674). Since v0.23.0
 to patchelf 0.19.x before 0.19.3. It does not apply to the others nixpkgs has
 shipped since: 0.15.2 lacks the bug, and 0.19.3 contains the fix.
 
+`nix/microsoft-gsl.nix` (ours, temporary) lets `microsoft-gsl` build on macOS
+with clang 23 or newer, nixpkgs' default since 2026-12-26: onnxruntime needs
+it for local transcription. Linux and the standalone build are unaffected.
+Delete it once nixpkgs has NixOS/nixpkgs#607742 or the same flag.
+
 Checked on nebula (x86_64-linux, nixpkgs 2026-12-16): the package builds;
 `hermes --version`, the prebuilt node, npm, pnpm, ripgrep and ffmpeg run;
 all 166 native extension modules resolve their libraries; every top-level

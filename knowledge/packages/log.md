@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+- **Update**: [hermes-agent](hermes-agent.md): TEMPORARY `nix/microsoft-gsl.nix` lets microsoft-gsl build on macOS with clang 23. Without it mini's system did not build after the weekly lock update (PR 65); CI does not build mini.
+
 - **Deprecation**: removed `overlays/ld64-lld.nix` and its doc. The real ld64 fix (NixOS/nixpkgs#536365) merged on 2026-07-15, and nixpkgs' own kitty, vfkit and starship are in the public cache for the Macs. The overlay only made us compile all three; starship then failed on `k` because a test's `git` call timed out under load.
 
 - **Creation**: [Gfxstream](gfxstream.md): TEMPORARY macOS-only overlay for the weekly lock update (PR 65); clang 23 rejects a wrong pointer type in it, which stopped Podman Desktop on the Macs.

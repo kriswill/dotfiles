@@ -52,6 +52,7 @@
       ];
 
       imports = [
+        ./nix/microsoft-gsl.nix
         ./nix/packages.nix
         ./nix/nixosModules.nix
         ./nix/darwinModules.nix
