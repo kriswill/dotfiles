@@ -1,5 +1,5 @@
-# The OpenRouter API key (1Password: "OpenRouter (P4 Cloud)" in Private),
-# for tools that read OPENROUTER_API_KEY. The stowed .zshrc exports it from
+# The OpenRouter API key (1Password: "OpenRouter API Key - Work 1 - 250" in
+# Private; expires 2027-06-27), for tools that read OPENROUTER_API_KEY. The stowed .zshrc exports it from
 # the file decrypted here whenever that file is readable, so on a host
 # without this module the export is a no-op. Scripts can read it directly:
 #   curl -s -H "Authorization: Bearer $(cat /run/secrets/openrouter-api-key)" \

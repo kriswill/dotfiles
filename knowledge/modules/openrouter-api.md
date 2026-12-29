@@ -17,14 +17,16 @@ SOC-Kris-Williams) to `/run/secrets/openrouter-api-key`, owned by `k`, mode
 k and SOC-Kris-Williams set; it stays off until the ciphertext is tracked.
 The same shape as [UniFi API Key](unifi-api.md), without a NixOS twin.
 
-- **The key's source.** 1Password item "OpenRouter (P4 Cloud)" (Private
-  vault, id `pg576xuj7z5sqtdzsw6q2inwse`), field `credential`. It was
-  encrypted on k on 2026-12-14 with the command below, run from the repo
-  root, so only ciphertext was written. Rotate it the same way (`op` needs
+- **The key's source.** 1Password item "OpenRouter API Key - Work 1 - 250"
+  (Private vault, id `6omuyoflkxjy5wufimevachrmy`), field `credential`: $250
+  a month, **expires 2027-06-27**. It was encrypted on k on 2026-12-29 with the
+  command below, run from the repo root, so only ciphertext was written. It
+  replaces the key of 2026-12-14, which OpenRouter no longer knows
+  ("User not found"). Rotate it the same way (`op` needs
   the desktop app, so run it on k or work), then `nrs` on each host:
 
   ```bash
-  op read "op://Private/pg576xuj7z5sqtdzsw6q2inwse/credential" \
+  op read "op://Private/6omuyoflkxjy5wufimevachrmy/credential" \
     | jq -Rce 'select(startswith("sk-or-")) | {"openrouter-api-key": .}' \
     | sops --encrypt --filename-override modules/hosts/openrouter.yaml \
         --input-type json --output-type yaml /dev/stdin > /tmp/openrouter.yaml \
@@ -35,6 +37,10 @@ The same shape as [UniFi API Key](unifi-api.md), without a NixOS twin.
   interactive shell on the two hosts has it, and on any other host the
   export does nothing. A shell opened before the host's `nrs` needs
   `exec zsh`. GUI apps don't read `.zshrc`.
+- **FreeHand can hold a second copy.** `freehand login` saves a key in
+  `~/.freehand/auth.json`, outside this repo, and uses it when
+  `OPENROUTER_API_KEY` is unset. After a rotation, save the new one there too,
+  on each Mac that has it.
 - **[ai-usage](../packages/ai-usage.md)** reads the file itself
   (`"apiKey": {"file": "/run/secrets/openrouter-api-key"}` in its config),
   since its launchd agent never sees `.zshrc`. Its daemon polls

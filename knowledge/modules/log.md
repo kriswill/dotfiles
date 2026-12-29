@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-29
+
+- **Update**: [OpenRouter API Key](openrouter-api.md) holds a new key, from a new 1Password item: $250 a month, expires 2027-06-27. The old one had stopped working. FreeHand's own saved copy on k is replaced too.
+
 ## 2026-12-28
 
 - **Deprecation**: the FFmpeg workarounds are gone: nebula's graft (`ffmpeg-graft`), the Macs' override (`ffmpeg-fix`) and `lib/ffmpeg-fix.nix`. The lock update brought nixpkgs' own 9.1 to every host ([decision](../decisions/ffmpeg-git-grafts.md)).
