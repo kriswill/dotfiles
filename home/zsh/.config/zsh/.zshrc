@@ -86,5 +86,24 @@ source "$ZDOTDIR/integrations.zsh"
 ## hosts that enable it; absent elsewhere.
 [ -f "$ZDOTDIR/claude-account-selector.zsh" ] && source "$ZDOTDIR/claude-account-selector.zsh"
 
+## claude-or: Claude Code through OpenRouter, with its own config dir so it
+## never touches the Anthropic OAuth logins. The key is read from the sops
+## secret at call time (modules/darwin/openrouter-api.nix; k and
+## SOC-Kris-Williams only), so a rotated key works without a new shell.
+## `command cat` skips the cat→bat alias; `command claude` skips the
+## account-selector wrapper above.
+claude-or() {
+  local key_file=/run/secrets/openrouter-api-key
+  if [[ ! -r $key_file ]]; then
+    print -u2 "claude-or: $key_file not readable (programs.openrouter-api off on this host?)"
+    return 1
+  fi
+  CLAUDE_CONFIG_DIR="$HOME/.claude-openrouter" \
+  ANTHROPIC_BASE_URL="https://openrouter.ai/api" \
+  ANTHROPIC_AUTH_TOKEN="$(command cat "$key_file")" \
+  ANTHROPIC_API_KEY="" \
+    command claude "$@"
+}
+
 # bun completions
 [ -s "/private/tmp/claude-501/-Users-k-src-perforce-cto-p4c-portal/ff50474d-9193-4285-86bd-4c5616cfdaec/scratchpad/bun141/_bun" ] && source "/private/tmp/claude-501/-Users-k-src-perforce-cto-p4c-portal/ff50474d-9193-4285-86bd-4c5616cfdaec/scratchpad/bun141/_bun"
