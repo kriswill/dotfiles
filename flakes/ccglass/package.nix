@@ -25,19 +25,16 @@ in
 buildNpmPackage (finalAttrs: {
   pname = "ccglass";
   # pin-watch: ccglass tags jianshuo/ccglass v*
-  version = "1.1.2-unstable-2026-12-25";
+  version = "1.1.3";
 
   src = fetchFromGitHub {
     owner = "jianshuo";
     repo = "ccglass";
-    # No tag past v1.1.2 yet: pinned to upstream main. Go back to
-    # `tag = "v${finalAttrs.version}"` at the next release.
-    # pin-watch: ccglass-main ref jianshuo/ccglass heads/main
-    rev = "0c4dbcc91876e9e58634462ee54e94fa79f322d8";
-    hash = "sha256-GW5rzZIHL5/+KQ1qosQgzyj9OnvUZxfrk6gwhlKaKG4=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-nP3111kOa+32t7+q30G5UOljqjBkiT+8X/BDZY2/2is=";
   };
 
-  npmDepsHash = "sha256-wAs46NnewSWJn40WdXuNOd3xeEs96oPF1S325qhPwxQ=";
+  npmDepsHash = "sha256-c1LvZrZNTDhoIPAt/Ld1aFv5sRiigp3ew6qhYZ9BpMQ=";
 
   patches = [
     ./fork.patch

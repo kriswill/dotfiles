@@ -2,10 +2,10 @@ FreeHand 0.2.0, after herdr-status.patch: let sudo in a foreground agent bash
 call ask in the connected Herdr window. No process-wide or worker defaults.
 
 diff --git a/src/freehand/runtime/agent.py b/src/freehand/runtime/agent.py
-index 06c05cc..874ac01 100644
+index 9c863d1..f116d56 100755
 --- a/src/freehand/runtime/agent.py
 +++ b/src/freehand/runtime/agent.py
-@@ -793,6 +793,7 @@ class Agent:
+@@ -798,6 +798,7 @@ class Agent:
          self._last_cache_tokens = 0
          self._keepalive_off = False
          self.observer: Callable[[str, dict[str, Any]], Any] | None = None   # a display: model calls, tools, edits, logs
@@ -13,10 +13,10 @@ index 06c05cc..874ac01 100644
          self.pre_bash_hook: Callable[[str], str | None] | None = None
          self.post_bash_hook: Callable[[str, int, float], Any] | None = None
          self.log_to_stderr = True
-@@ -1647,6 +1648,21 @@ class Agent:
+@@ -1657,6 +1658,21 @@ class Agent:
      def out_path(self, k: int) -> Path:
          return self.out_dir / f"t{self.meta['turn']:03d}_c{k}.txt"
-
+ 
 +    def _bash_env(self) -> dict[str, str]:
 +        env = dict(os.environ)
 +        policy = self.cfg.get("shell_environment_policy")
@@ -35,7 +35,7 @@ index 06c05cc..874ac01 100644
      def tool_bash(self, args: dict[str, Any], k: int) -> str:
          gate = self.tools_gate
          while gate is not None and not gate.wait(0.2):   # no command before the snapshot it could be undone to
-@@ -1663,7 +1679,7 @@ class Agent:
+@@ -1673,7 +1689,7 @@ class Agent:
          cwd = self.cfg.get("workdir") or "/app"
          Path(cwd).mkdir(parents=True, exist_ok=True)
          outfile = self.out_path(k)
@@ -45,13 +45,13 @@ index 06c05cc..874ac01 100644
          if self.pre_bash_hook:
              blocked = self.pre_bash_hook(cmd)
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 13783a9..634c0be 100644
+index d76d5cf..1186423 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
-@@ -1319,14 +1319,16 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
+@@ -1417,14 +1417,16 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
  _HERDR_WORKER_MARKS = ("COORD_LAUNCHED_BY", "SUITE_LAUNCHED_BY")
-
-
+ 
+ 
 +def _herdr_terminal() -> bool:
 +    # A coordinator's supervisor owns its workers, including on hosts using the older name.
 +    return (bool(os.environ.get("HC_TERMINAL_ID")) and os.isatty(1)
@@ -70,7 +70,7 @@ index 13783a9..634c0be 100644
              os.write(1, f"\x1b]7501;state={state}:app=freehand\x07".encode("ascii"))
              return True
      except OSError:
-@@ -1412,6 +1414,7 @@ class Interactive:
+@@ -1510,6 +1512,7 @@ class Interactive:
              self.cwd = cwd
          self.dir = session_dir
          self.agent = Agent(session_dir)

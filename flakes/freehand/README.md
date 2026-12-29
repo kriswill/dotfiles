@@ -152,8 +152,8 @@ over the catalog's.
 ## Answer a question in Herdr
 
 In `freehand-herdr`, press **F4** to answer. Pick with ↑/↓ or type your own
-answer, then press Enter. F4 again or Esc backs out without answering; F3
-skips the request. Herdr keeps F2 for tab rename. The plain `freehand` build
+answer, then press Enter. With several questions, ←/→ or Tab moves between
+them. F4 again or Esc backs out without answering; F3 skips them all. Herdr keeps F2 for tab rename. The plain `freehand` build
 still uses F2. This is a build-time choice, not a runtime setting.
 
 ## Approve sudo in the connected Herdr window

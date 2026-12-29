@@ -9,16 +9,16 @@
 buildNpmPackage (finalAttrs: {
   pname = "cognee-frontend";
   # pin-watch: cognee-frontend tags topoteretes/cognee v*
-  version = "1.6.19";
+  version = "1.6.21";
 
   src = fetchFromGitHub {
     owner = "topoteretes";
     repo = "cognee";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-2FGReQgdUi6cYOCqRfNsoSHOPRCHTDRRSbnwSAXiI7k=";
+    hash = "sha256-fQzpRhBSZYeDHuTsoyQMTBgNcn9+tioO4koGK1ro1mk=";
   };
   sourceRoot = "${finalAttrs.src.name}/cognee-frontend";
-  npmDepsHash = "sha256-UDUVo15T5lUuqJ3013On2BMKUdVOMP9t1xIUwwlVJyg=";
+  npmDepsHash = "sha256-X1yA2uBS1IcWYHfmvf5llREmjtk0HiXqDJYLIrAJXss=";
   nodejs = nodejs_22;
   # Restyling of upstream's own markup, which no overlay can carry: the
   # sign-in form without pre-filled credentials, and a top bar that fits a

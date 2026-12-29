@@ -1,8 +1,8 @@
 diff --git a/agent/agent_init.py b/agent/agent_init.py
-index be1adc62f8..ad6b0d82f0 100644
+index 6ae9ae7..2f3bd86 100644
 --- a/agent/agent_init.py
 +++ b/agent/agent_init.py
-@@ -1151,7 +1151,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
+@@ -1139,7 +1139,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
              # A fork that holds the provider only for the checkpoint gate (memory_agent_context="subagent",
              # skip_memory=False) keeps MEMORY.md/USER.md out of its prompt, as skip_memory=True did; a
              # requested memory toolset still gets the store, exactly as with the gate off.
@@ -12,10 +12,10 @@ index be1adc62f8..ad6b0d82f0 100644
              agent._memory_nudge_interval = int(mem_config.get("nudge_interval", 10))
              if agent._memory_enabled or agent._user_profile_enabled:
 diff --git a/agent/memory_manager.py b/agent/memory_manager.py
-index f0a68b4ef5..a8dbbfe054 100644
+index 92fb95a..cebecf4 100644
 --- a/agent/memory_manager.py
 +++ b/agent/memory_manager.py
-@@ -292,7 +292,7 @@ class MemoryManager:
+@@ -386,7 +386,7 @@ class MemoryManager:
          stay off on the host, independent of whether each provider honours ``agent_context``: before the
          checkpoint gate armed them, forks ran with no provider at all. ``initialize``, ``on_session_switch``
          and ``on_pre_compress`` (the checkpoint) are not gated."""
@@ -24,7 +24,7 @@ index f0a68b4ef5..a8dbbfe054 100644
  
      def _tool_call_keywords(self, provider: MemoryProvider) -> Optional[frozenset[str]]:
          """The keywords ``provider.handle_tool_call`` declares; None when it takes any (``**kwargs``, or
-@@ -378,6 +378,8 @@ class MemoryManager:
+@@ -472,6 +472,8 @@ class MemoryManager:
  
      def build_system_prompt(self) -> str:
          """Join every provider's non-empty ``system_prompt_block()`` with blank lines."""
@@ -33,7 +33,7 @@ index f0a68b4ef5..a8dbbfe054 100644
          blocks = self._each_provider("system_prompt_block() failed", lambda p: p.system_prompt_block(),
                                        level=logging.WARNING)
          return "\n\n".join(b for b in blocks if b and b.strip())
-@@ -622,6 +624,10 @@ class MemoryManager:
+@@ -780,6 +782,10 @@ class MemoryManager:
                          "Memory provider '%s' returned a tool schema with "
                          "no resolvable name; skipping (%r)", provider.name, raw_schema,
                      )
@@ -44,7 +44,7 @@ index f0a68b4ef5..a8dbbfe054 100644
                  elif schema["name"] not in _HERMES_CORE_TOOLS and schema["name"] not in seen:
                      schemas.append(schema)
                      seen.add(schema["name"])
-@@ -985,6 +991,12 @@ class MemoryManager:
+@@ -1168,6 +1174,12 @@ class MemoryManager:
          self._bound_scope = bound_scope(kwargs["hermes_home"], kwargs.get("agent_identity"))
          _context = kwargs.get("agent_context")
          self._agent_context = _context if isinstance(_context, str) and _context.strip() else "primary"
@@ -58,10 +58,10 @@ index f0a68b4ef5..a8dbbfe054 100644
          # One instance, one profile: never rebind an instance another profile's manager bound (#140058).
          for provider in [p for p in self._providers if p.name != "builtin"]:
 diff --git a/agent/memory_manager_tools.py b/agent/memory_manager_tools.py
-index 182f26278d..8b2565f95b 100644
+index 5f7b910..9c7a587 100644
 --- a/agent/memory_manager_tools.py
 +++ b/agent/memory_manager_tools.py
-@@ -57,6 +57,10 @@ def memory_provider_tools_exposed(agent: Any) -> bool:
+@@ -59,6 +59,10 @@ def memory_provider_tools_exposed(agent: Any) -> bool:
      tools = getattr(agent, "tools", None)
      present = isinstance(tools, (list, tuple)) and any(_tool_name(t) == "memory" for t in tools)
      enabled, disabled = getattr(agent, "enabled_toolsets", None), getattr(agent, "disabled_toolsets", None)
@@ -73,11 +73,11 @@ index 182f26278d..8b2565f95b 100644
  
  
 diff --git a/agent/subagents/spawn.py b/agent/subagents/spawn.py
-index 94c7ed534a..f1bbb996f8 100644
+index 83182d7..273b178 100644
 --- a/agent/subagents/spawn.py
 +++ b/agent/subagents/spawn.py
-@@ -307,6 +307,14 @@ def _build_child_agent(
-         from agent.conversation_compression_checkpoint import checkpoint_required_from_config
+@@ -339,6 +339,14 @@ def _build_child_agent(
+         from agent.compaction.conversation_compression_checkpoint import checkpoint_required_from_config
  
          child_checkpoint_required = checkpoint_required_from_config()
 +        # Explicit Cognee recall is opt-in, same-profile, and inherited only
@@ -91,7 +91,7 @@ index 94c7ed534a..f1bbb996f8 100644
          child_persistence = _open_child_persistence(child_session_db)
          with delegated_child_context():
              try:
-@@ -315,8 +323,9 @@ def _build_child_agent(
+@@ -347,8 +355,9 @@ def _build_child_agent(
                      enabled_toolsets=child_toolsets, disabled_toolsets=child_disabled_toolsets, quiet_mode=True,
                      ephemeral_system_prompt=child_prompt, log_prefix=f"[subagent-{task_index}]", platform="subagent",
                      side_agent=True,

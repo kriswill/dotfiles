@@ -54,23 +54,26 @@ for outcomes, last in (([True], "done"), ([False], "error"), ([True, True], "don
         assert app.send.call_count == len(outcomes)
         assert report.call_args_list == [call("working"), call(last)], (outcomes, report.call_args_list)
 
-# 0.2.0 lets the model stop and wait for an answer: that is blocked. A question it works on past is not.
+# The model can stop and wait for an answer: that is blocked. A question it works on past is not, until it waits for
+# that one by its id (0.2.1; asking the same again is refused). A new question can wait from the start.
 app = Mock(busy=True, stopping=False, blocked=False)
 app.questions = Questions(RLock(), lambda: ui.Interactive.questions_changed(app), app.send_answer)
 ask = {"questions": [{"title": "Which one?"}]}
 with patch.object(ui, "_herdr_status") as report:
     app.questions(ask, lambda: None)
     assert not report.called
-    asker = Thread(target=app.questions, args=({**ask, "wait": True}, lambda: None))
-    asker.start()
-    for _ in range(100):
-        if report.called:
-            break
-        sleep(0.02)
-    assert report.call_args_list == [call("blocked")]
-    app.questions.answer(app.questions.snapshot()[0]["id"], ["This one"])
-    asker.join(5)
-    assert not asker.is_alive() and report.call_args_list == [call("blocked"), call("working")]
+    for request in ({"request_id": app.questions.snapshot()[0]["id"], "wait": True}, {**ask, "wait": True}):
+        report.reset_mock()
+        asker = Thread(target=app.questions, args=(request, lambda: None))
+        asker.start()
+        for _ in range(100):
+            if report.called:
+                break
+            sleep(0.02)
+        assert report.call_args_list == [call("blocked")], (request, report.call_args_list)
+        app.questions.answer(app.questions.snapshot()[0]["id"], ["This one"])
+        asker.join(5)
+        assert not asker.is_alive() and report.call_args_list == [call("blocked"), call("working")]
     # Esc during a question: interrupt() clears it, and only the end of the turn reports.
     app.blocked, app.stopping = True, True
     app.questions.clear()

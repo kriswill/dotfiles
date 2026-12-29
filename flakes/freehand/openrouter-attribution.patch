@@ -9,7 +9,7 @@ of v0.2.0; its test needs upstream's test suite, which this build doesn't
 run. Drop the patch once a release includes it.
 
 diff --git a/src/freehand/runtime/providers.py b/src/freehand/runtime/providers.py
-index 7c2d7b2..a94a7e5 100644
+index 01080b4..b9ad990 100644
 --- a/src/freehand/runtime/providers.py
 +++ b/src/freehand/runtime/providers.py
 @@ -886,6 +886,14 @@ def _chat_mark_anthropic_cache(messages: list[dict[str, Any]]) -> list[dict[str,

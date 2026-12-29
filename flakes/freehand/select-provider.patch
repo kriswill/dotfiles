@@ -7,7 +7,7 @@ it left. Apply after openrouter-context.patch. Drop when upstream has a startup
 picker and that check.
 
 diff --git a/src/freehand/cli.py b/src/freehand/cli.py
-index c313ae8..7620075 100644
+index eba79c3..825542c 100644
 --- a/src/freehand/cli.py
 +++ b/src/freehand/cli.py
 @@ -712,6 +712,19 @@ def parse(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.Namespac
@@ -40,7 +40,7 @@ index c313ae8..7620075 100644
      if resumed:
          bound = [k for k in ("provider", "api_base", "api_key_env") if k in overrides]
          if bound:                                    # the transcript is in the session's provider format
-@@ -1348,6 +1364,8 @@ def main(argv: list[str] | None = None) -> int:
+@@ -1361,6 +1377,8 @@ def main(argv: list[str] | None = None) -> int:
                          "activity goes to stderr, the final summary to stdout. `-p -` reads TASK from standard input")
      parser.add_argument("--json", action="store_true", help="with -p: print one JSON event per line on stdout "
                          "(text, tool_start, tool_end, context_edit, ..., then result)")
@@ -49,7 +49,7 @@ index c313ae8..7620075 100644
      parser.add_argument("-c", "--continue", dest="cont", action="store_true",
                          help="continue the most recent session in this directory (with -p: TASK is its next message)")
      parser.add_argument("--resume", nargs="?", const="", metavar="SESSION",
-@@ -1497,6 +1515,20 @@ def main(argv: list[str] | None = None) -> int:
+@@ -1511,6 +1529,20 @@ def main(argv: list[str] | None = None) -> int:
          problem = windows_problem(args.command)
          if problem:
              return startup_error(problem, "environment", json_run)
@@ -94,10 +94,10 @@ index 686916e..0dec432 100644
      data = materialize(settings)
      config = {"provider": name, **{k: v for k, v in extra.items() if v is not None}}
 diff --git a/src/freehand/runtime/agent.py b/src/freehand/runtime/agent.py
-index 918b10a..06c05cc 100755
+index 2de5bbd..9c863d1 100755
 --- a/src/freehand/runtime/agent.py
 +++ b/src/freehand/runtime/agent.py
-@@ -1810,6 +1810,12 @@ class Agent:
+@@ -1820,6 +1820,12 @@ class Agent:
              except BlockingIOError:
                  raise SessionBusy(f"session {self.h.name} is already running in another Freehand process") from None
              try:
@@ -111,7 +111,7 @@ index 918b10a..06c05cc 100755
              finally:
                  _osutil.unlock(f)
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 28cb150..aca0bed 100644
+index cca5573..35d6758 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
 @@ -69,6 +69,7 @@ COMMAND_GROUPS = [
@@ -145,7 +145,7 @@ index 28cb150..aca0bed 100644
  NAME_A_KEY = "--api-key-env names one"     # ends what plan_text says of another address that is sent no key
  
  
-@@ -2513,6 +2530,41 @@ class Interactive:
+@@ -2621,6 +2638,41 @@ class Interactive:
                  found.append(f"{name} saved{used}")
          return found
  
@@ -187,7 +187,7 @@ index 28cb150..aca0bed 100644
      def status(self) -> None:
          from freehand import mcp
          m, cfg = self.agent.meta, self.agent.cfg
-@@ -2522,6 +2574,9 @@ class Interactive:
+@@ -2630,6 +2682,9 @@ class Interactive:
          window = cfg.get("context_window")
          used = m["last_context_tokens"]
          cached = f" ({100 * m['cached_tokens'] / m['input_tokens']:.0f}% cached)" if m["input_tokens"] else ""
@@ -197,7 +197,7 @@ index 28cb150..aca0bed 100644
          grid.add_row("Model", f"{cfg['model']} · {cfg.get('reasoning_effort')} · {cfg.get('provider') or 'openai-responses'}")
          grid.add_row("Account", plan_text(self.agent))
          grid.add_row("Credentials", " · ".join(self.credentials()) or Text("none: /login", style="warn"))
-@@ -2573,6 +2628,11 @@ class Interactive:
+@@ -2681,6 +2736,11 @@ class Interactive:
              self.undo()
          elif cmd == "/help":
              self.help()

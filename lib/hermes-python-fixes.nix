@@ -5,8 +5,8 @@
 # neither the build set nor a graft reaches them. Our derivation can put a
 # nixpkgs build in a locked module's place
 # (services.hermes-agent.newerPythonPackages), and takes one only where it is
-# a newer release of the same major version than the lock has. Hermes 1.1.1's
-# lock (2026-12-24) has the fixed httpx2, httpcore2, pydantic, pydantic-core,
+# a newer release of the same major version than the lock has. Hermes 1.1.2's
+# lock (the same as 1.1.1's) has the fixed httpx2, httpcore2, pydantic, pydantic-core,
 # filelock and markdown. Still offered: pyyaml (6.0.4 there) and urllib3
 # (2.8.0 there, without 2.8.1's fixes for CVE-2026-141412 to -141415).
 #

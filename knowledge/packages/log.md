@@ -2,6 +2,14 @@
 
 ## 2026-12-29
 
+- **Update**: the five pins [pin-watch](pin-watch.md) reported outdated.
+  - [ccglass](ccglass.md) 1.1.3, a security fix (session names confined to the log folder, cross-site requests refused). Back on a release tag, so its `ccglass-main` rule is gone.
+  - [FreeHand](freehand.md) 0.2.0 → 0.2.1. All five patches are moved over: `openrouter-context.patch` around upstream's new catalog cache, `herdr-status.patch` onto the redesigned question card, still on F4. The status test waits for a pending question by its id, since 0.2.1 refuses to ask the same one twice. Upstream now updates itself by default; the package's `FREEHAND_NO_UPDATE_CHECK` turns that off.
+  - [Hermes Agent](hermes-agent.md) 1.1.1 → 1.1.2. Upstream's lock files are unchanged, so our inputs, the `pnpmDeps` hash and the urllib3 replacement stay. One line ported to `nix/webapp.nix`.
+  - CuaDriver 0.87.0 → 0.88.2 for [mini](../modules/mini-hermes-agent.md): signature check and the 14 control tests pass, and the seven allowed tools and every flag in use are still there; no live GUI run.
+  - [Cognee](cognee.md)'s dashboard 1.6.19 → 1.6.21: only its npm lockfile changed.
+  - The systems of k, mini and SOC-Kris-Williams build on k. nebula evaluates.
+
 - **Update**: [pin-watch](pin-watch.md) checks ten more pins: Bun, urllib3, opentelemetry-api, grpcio, pyyaml, discord-phoenix, P4V's release lines, Herdr's core and app (`quiet`) and nixploit. New rule kinds `json` and `perforce`, a pinned value in a JSON file, and series such as `1.86.x`.
 
 ## 2026-12-28

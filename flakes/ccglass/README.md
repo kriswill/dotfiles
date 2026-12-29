@@ -166,7 +166,7 @@ The parent repo's `patch-ccglass` skill automates this end to end. Manually:
 nix build .#ccglass
 
 # Edit A — must not crash on launch:
-./result/bin/ccglass --version            # -> 1.1.2
+./result/bin/ccglass --version            # -> 1.1.3
 
 # Edit D — dashboard serves embedded assets (start live mode, then probe the port it prints):
 ./result/bin/ccglass run --no-open -- sleep 10

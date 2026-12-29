@@ -23,7 +23,7 @@ sources:
 nix run .#pin-watch -- --list    # one line per pin: local → upstream, linked project
 pin-watch --list --json          # offline inventory, including rules and source lines
 nix run .#pin-watch              # fresh check, show changes and errors
-pin-watch iv ccglass-main        # after installation: check just these pins
+pin-watch iv herdr-md            # after installation: check just these pins
 pin-watch --cached               # last scheduled report, no network
 pin-watch --window               # macOS: open the cached report without sending an alert
 pin-watch --json                 # full hashes, comparison URLs, unchanged pins too

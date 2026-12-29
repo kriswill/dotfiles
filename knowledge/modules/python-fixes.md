@@ -47,8 +47,8 @@ used two ways. The grafting method and its limits are in
   [Hermes Agent](../packages/hermes-agent.md) packaging: a nixpkgs build
   takes a locked module's place only where it is a newer release of the
   same major version. Offered from `modules`: pyyaml, and since
-  2026-12-27 urllib3 (Hermes 1.1.1 locks 2.8.0, which lacks the four fixes of
-  2.8.1, and accepts any 2.x from 2.8.0). Until Hermes 1.1.1
+  2026-12-27 urllib3 (Hermes 1.1.1 and 1.1.2 lock 2.8.0, which lacks the four fixes of
+  2.8.1, and accept any 2.x from 2.8.0). Until Hermes 1.1.1
   (2026-12-24) also httpx2, httpcore2, pydantic, pydantic-core, filelock and
   markdown, which its lock now has fixed. Not opentelemetry-api: Hermes's lock has 1.46.1, which has the fix, and
   its OpenTelemetry SDK requires exactly that version. A text patch to

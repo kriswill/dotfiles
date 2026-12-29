@@ -2,11 +2,41 @@ FreeHand 0.2.0: report interactive turns to the Herdr app with OSC 7501: idle,
 working, blocked while the model waits for an answer, then done or error.
 Use F4 for questions: Herdr reserves F2 for tab rename. Apply after select-provider.patch.
 
+diff --git a/src/freehand/tui.py b/src/freehand/tui.py
+index f70bb12..64bc083 100644
+--- a/src/freehand/tui.py
++++ b/src/freehand/tui.py
+@@ -1126,7 +1126,7 @@ class InputArea:
+                 out.append(("class:dim", f"  {self.at + 1} of {len(questions)}"))
+         if not self.question:                                      # in a narrow terminal the way in is cut short
+             used = get_cwidth("".join(text for _, text in out))
+-            out += [("class:dim", hint) for hint in (" · F2 to answer", " · F2") if used + len(hint) <= width + 3][:1]
++            out += [("class:dim", hint) for hint in (" · F4 to answer", " · F4") if used + len(hint) <= width + 3][:1]
+         lines = [line for part in str(q["title"]).splitlines() for line in wrap(part, width)] or [""]
+         if not self.question and len(lines) > 3:                   # in passing it is a notice, not the whole card
+             lines = lines[:2] + [fit(lines[2] + " …", width)]
+@@ -1165,14 +1165,14 @@ class InputArea:
+         answering = Condition(lambda: self.question is not None)
+         typing = ~finding & ~answering
+ 
+-        @kb.add("f2", filter=typing)
++        @kb.add("f4", filter=typing)
+         def _(event: Any) -> None:
+             requests = self._pending_questions()
+             if requests:
+                 self._open_question(requests[0])
+ 
+         @kb.add("escape", filter=answering, eager=True)
+-        @kb.add("f2", filter=answering)
++        @kb.add("f4", filter=answering)
+         def _(event: Any) -> None:
+             self._close_question()
+ 
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index aca0bed..13783a9 100644
+index 35d6758..d76d5cf 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
-@@ -1316,6 +1316,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
+@@ -1414,6 +1414,24 @@ def said_item(provider: str, text: str) -> dict[str, Any] | None:
      return None
  
  
@@ -31,7 +61,7 @@ index aca0bed..13783a9 100644
  class Interactive:
      """The input stays at the bottom while the model works in a background thread. Enter while it works sends a
      message for its next step; Esc or Ctrl-C stops the turn; Ctrl-D quits when idle."""
-@@ -1360,6 +1378,7 @@ class Interactive:
+@@ -1458,6 +1476,7 @@ class Interactive:
          self.queued: list[str] = []
          self.queue_lock = threading.RLock()
          self.question_boxes: dict[Path, questions.Questions] = {}
@@ -39,7 +69,7 @@ index aca0bed..13783a9 100644
          self.sent_as: dict[str, str] = {}       # a queued message as typed -> as the model gets it (@ expanded)
          self.images: dict[int, tuple[str, bytes]] = {}
          self.image_paths: dict[int, str] = {}          # an image pasted as a file: its path, for the history
-@@ -1394,7 +1413,8 @@ class Interactive:
+@@ -1492,7 +1511,8 @@ class Interactive:
          self.dir = session_dir
          self.agent = Agent(session_dir)
          if session_dir not in self.question_boxes:
@@ -49,7 +79,7 @@ index aca0bed..13783a9 100644
          self.questions = self.question_boxes[session_dir]
          self.agent.user_input = self.questions
          self.agent.log_to_stderr = False
-@@ -1571,6 +1591,15 @@ class Interactive:
+@@ -1672,6 +1692,15 @@ class Interactive:
          """The latest line the user's status-line command printed, shown above the footer."""
          return self.status_cmd.line()
  
@@ -65,7 +95,7 @@ index aca0bed..13783a9 100644
      def interrupt(self) -> None:
          if self.busy:
              self.stopping = True
-@@ -1797,6 +1826,10 @@ class Interactive:
+@@ -1898,6 +1927,10 @@ class Interactive:
                          self.terminal_theme.set_auto(True)
                          # A late OSC 11 reply must go through the parser, where it cannot cancel a picker.
                          self.terminal_theme.refresh()
@@ -76,7 +106,7 @@ index aca0bed..13783a9 100644
                      return self.loop(patch_stdout)
                  finally:
                      self.terminal_theme.close()
-@@ -2042,14 +2075,28 @@ class Interactive:
+@@ -2143,14 +2176,28 @@ class Interactive:
      def start_turn(self, text: str, images: list[tuple[str, bytes]] | None = None) -> None:
          self.agent.reset_cancel()
          self.busy, self.stopping, self.quit_requested = True, False, False
@@ -106,7 +136,7 @@ index aca0bed..13783a9 100644
              self.busy = False
  
          def work() -> None:
-@@ -2065,7 +2112,7 @@ class Interactive:
+@@ -2166,7 +2213,7 @@ class Interactive:
                          leftovers = self.agent.take_inbox()   # sent after the model's last step: the next message
                          if not leftovers:
                              finished = True
@@ -115,20 +145,3 @@ index aca0bed..13783a9 100644
                              return
                          self.queued.clear()
                      message = "\n\n".join(leftovers)
-diff --git a/src/freehand/tui.py b/src/freehand/tui.py
---- a/src/freehand/tui.py
-+++ b/src/freehand/tui.py
-@@ -1066,3 +1066,3 @@
-         if not self.question:
--            return out + [("class:dim", "   F2 to answer")]
-+            return out + [("class:dim", "   F4 to answer")]
-         for text in q.get("options", []):
-@@ -1084,2 +1084,2 @@
--        @kb.add("f2", filter=typing)
-+        @kb.add("f4", filter=typing)
-         def _(event: Any) -> None:
-@@ -1093,3 +1093,3 @@
-         @kb.add("escape", filter=answering, eager=True)
--        @kb.add("f2", filter=answering)
-+        @kb.add("f4", filter=answering)
-         def _(event: Any) -> None:

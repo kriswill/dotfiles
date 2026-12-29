@@ -7,7 +7,7 @@ and put the current model's in the running session when they arrive. A
 configured limit still wins. Drop when upstream keeps a service's own limits.
 
 diff --git a/src/freehand/cli.py b/src/freehand/cli.py
-index 64c5bd1..c313ae8 100644
+index 8d62ab4..eba79c3 100644
 --- a/src/freehand/cli.py
 +++ b/src/freehand/cli.py
 @@ -419,7 +419,7 @@ def cmd_models(args: argparse.Namespace) -> int:
@@ -20,19 +20,19 @@ index 64c5bd1..c313ae8 100644
          _, message = connections.discovery_error(exc)
          print(message, file=sys.stderr)
 diff --git a/src/freehand/session.py b/src/freehand/session.py
-index 8ea2147..7070917 100644
+index b0f51a5..5fc9ec6 100644
 --- a/src/freehand/session.py
 +++ b/src/freehand/session.py
-@@ -16,6 +16,7 @@ import time
- import uuid
+@@ -17,6 +17,7 @@ import uuid
+ from functools import lru_cache
  from pathlib import Path
- from typing import Any, BinaryIO, Iterator
+ from typing import Any, BinaryIO, Callable, Iterator
 +from urllib.parse import urlparse
  
  from freehand import modelmetadata, safepath
  from freehand.runtime import auth, imagefiles, osutil, providers
-@@ -515,6 +516,18 @@ def models_cache() -> dict[str, Any]:
-         return {}
+@@ -544,6 +545,18 @@ def models_cache() -> dict[str, Any]:
+         return _models_at(path, stamp) if stamp is not None else {}
  
  
 +def is_openrouter(api_base: Any) -> bool:
@@ -50,7 +50,7 @@ index 8ea2147..7070917 100644
  def refresh_models(token: str, api_base: str, provider: str = providers.RESPONSES,
                     timeout: float = 60) -> list[dict[str, Any]]:
      """Fetch the model list with its metadata (context windows) and cache it in $FREEHAND_HOME/models.json."""
-@@ -540,11 +553,12 @@ def refresh_models(token: str, api_base: str, provider: str = providers.RESPONSE
+@@ -569,11 +582,12 @@ def refresh_models(token: str, api_base: str, provider: str = providers.RESPONSE
              prev = known.get(m["slug"]) if isinstance(known.get(m["slug"]), dict) else {}
              merged = {**prev, **{k: m.get(k) for k in ("display_name", "context_window", "visibility",
                                                         "input_modalities") if m.get(k) is not None}}
@@ -67,7 +67,7 @@ index 8ea2147..7070917 100644
          _atomic_write_json(auth.home() / "models.json", cache)
      return models
  
-@@ -619,6 +633,8 @@ def sync_catalog(url: str | None = None, timeout: float = 15.0) -> int:
+@@ -648,6 +662,8 @@ def sync_catalog(url: str | None = None, timeout: float = 15.0) -> int:
          for slug, entry in updates.items():
              prev = known.get(slug) if isinstance(known.get(slug), dict) else {}
              known[slug] = {**prev, **entry}
@@ -77,7 +77,7 @@ index 8ea2147..7070917 100644
          kept = {"fetched": cache["fetched"]} if cache.get("fetched") else {}
          _atomic_write_json(auth.home() / "models.json", {**kept, "catalog_synced": time.time(), "models": known,
 diff --git a/src/freehand/ui.py b/src/freehand/ui.py
-index 7974769..28cb150 100644
+index 8527d9a..cca5573 100644
 --- a/src/freehand/ui.py
 +++ b/src/freehand/ui.py
 @@ -21,7 +21,7 @@ import sys
@@ -89,7 +89,7 @@ index 7974769..28cb150 100644
  from urllib.parse import unquote
  
  from rich import box
-@@ -1718,6 +1718,31 @@ class Interactive:
+@@ -1819,6 +1819,31 @@ class Interactive:
          self.renderer.notice(f"Resumed · {self.agent.meta['turn']} model calls so far · {head}"
                               + (f" · {share:.0%} context" if share else "") + (f" · {tail}" if tail else ""))
  
@@ -121,7 +121,7 @@ index 7974769..28cb150 100644
      def refresh_models_later(self) -> None:
          def work() -> None:
              try:
-@@ -1742,8 +1767,7 @@ class Interactive:
+@@ -1843,8 +1868,7 @@ class Interactive:
          updates.check_later()
          self.refresh_models_later()
          session.sync_catalog_later()
@@ -131,7 +131,7 @@ index 7974769..28cb150 100644
          self.prompt = self.make_prompt()
          self.pt_input, self.pt_output = self.prompt.app.input, self.prompt.app.output
          self.terminal_theme = TerminalTheme(self.pt_input, self.pt_output, self.terminal_appearance)
-@@ -3123,6 +3147,7 @@ class Interactive:
+@@ -3231,6 +3255,7 @@ class Interactive:
          """Another session on the screen (/new, /resume, /fork): the last one's conversation goes; this one's welcome
          and, when it has one, its conversation. Inline (no full screen) the terminal keeps what it printed, so a
          rule sets the new one apart."""
@@ -139,7 +139,7 @@ index 7974769..28cb150 100644
          r = self.renderer
          if self.prompt is not None:
              self.prompt.files = inputs.FileIndex(self.cwd, project=self.file_project())
-@@ -3293,6 +3318,7 @@ class Interactive:
+@@ -3401,6 +3426,7 @@ class Interactive:
              self.say(str(exc), "err")
              return
          self.model_cache.clear()
@@ -147,7 +147,7 @@ index 7974769..28cb150 100644
          self.renderer.server = urlparse_host(self.agent.cfg.get("api_base"))
          if converted:
              now = changes["provider"]
-@@ -3448,7 +3474,7 @@ def offered_models(cfg: dict[str, Any]) -> list[str]:
+@@ -3559,7 +3585,7 @@ def offered_models(cfg: dict[str, Any]) -> list[str]:
      return list(saved) if saved is not None else models_now(cfg)
  
  
@@ -156,7 +156,7 @@ index 7974769..28cb150 100644
      """Fetch the list in the background unless it is fresh or on its way, so a picker opens without waiting."""
      key = models_key(cfg)
      with _models_lock:
-@@ -3460,6 +3486,8 @@ def warm_models(cfg: dict[str, Any]) -> None:
+@@ -3571,6 +3597,8 @@ def warm_models(cfg: dict[str, Any]) -> None:
      def fetch() -> None:
          try:
              list_models(cfg)
@@ -165,7 +165,7 @@ index 7974769..28cb150 100644
          except Exception:  # noqa: BLE001  (no key, no network: the picker says so when it is opened)
              pass
          finally:
-@@ -3477,8 +3505,8 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
+@@ -3588,8 +3616,8 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
          return [m["slug"] for m in result["models"]]
      gw = cfg.get("gateway")
      if gw:                                           # every model the gateway serves, whichever API it takes
@@ -176,7 +176,7 @@ index 7974769..28cb150 100644
      if cfg.get("auth") == "google":                  # Vertex AI lists no models for its Chat or Claude routes
          raise connections.DiscoveryGuidance(auth.google_problem() or "Vertex AI does not list its models here; enter "
                                              "a model ID, like google/gemini-4-neon or claude-opus-5-5.")
-@@ -3496,7 +3524,7 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
+@@ -3607,7 +3635,7 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
                                                  f"(or set ${cfg.get('api_key_env')}).")
          return [m["slug"] for m in session.refresh_models(key, cfg["api_base"], provider, timeout=5)]
      can_list = key or provider == "openai-chat" or cfg.get("auth") == "none"

@@ -32,14 +32,14 @@ python3Packages.buildPythonApplication rec {
   # 2026-12-26. Command and module are `freehand`.
   pname = "freehand-ai";
   # pin-watch: freehand tags microsoft/FreeHand v*
-  version = "0.2.0";
+  version = "0.2.1";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "microsoft";
     repo = "FreeHand";
     tag = "v${version}";
-    hash = "sha256-UDLEd5wir/R3g6zpnvQyLVb5JkoXS+Lmd/GXVqvBEAA=";
+    hash = "sha256-n+oRhY0WNkGKYyriPGnq0i6Kh4jJxECVYbnAVgxsaRc=";
   };
 
   patches = [
@@ -66,7 +66,10 @@ python3Packages.buildPythonApplication rec {
   ];
 
   # 0.2.0 tells the person about a newer release and to run `freehand update`,
-  # which can't change a Nix build. FREEHAND_NO_UPDATE_CHECK= turns it on again.
+  # which can't change a Nix build. Since 0.2.1 it also updates itself by
+  # default, and this switches that off too (it would skip a store path anyway:
+  # it needs a writable install from pip, uv or pipx).
+  # FREEHAND_NO_UPDATE_CHECK= turns the notice on again.
   makeWrapperArgs = [
     "--set-default"
     "FREEHAND_NO_UPDATE_CHECK"
