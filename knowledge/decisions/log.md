@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-29
+
+- **Update**: [Update rules beside the pins](pin-watch.md): every pinned version has a rule now, Herdr's too, without a second alert.
+
 ## 2026-12-28
 
 - **Update**: [CI](ci-github-actions.md) evaluates all four hosts on Linux and builds none. GitHub hands out Mac runners unreliably, and the hosts are built on k. A green check no longer means a host builds.

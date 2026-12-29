@@ -96,6 +96,7 @@ let
       overrides.urllib3 =
         prev:
         prev.urllib3.overridePythonAttrs {
+          # pin-watch: urllib3 tags urllib3/urllib3 * 2.x
           version = "2.8.1";
           src = fetchFromGitHub {
             owner = "urllib3";
@@ -114,6 +115,7 @@ let
       overrides.opentelemetry-api =
         prev:
         prev.opentelemetry-api.overridePythonAttrs {
+          # pin-watch: opentelemetry-api tags open-telemetry/opentelemetry-python v* 1.x
           version = "1.46.2";
           src = fetchFromGitHub {
             owner = "open-telemetry";
@@ -132,6 +134,7 @@ let
           version:
           if version == "1.86.0" then
             {
+              # pin-watch: grpcio tags grpc/grpc v* 1.86.x
               version = "1.86.1";
               hash = "sha256-RkWOtuseElUvFP1u8tacqxgpgoByVT1B/rC6TsASjOg=";
             }
@@ -178,6 +181,7 @@ let
       overrides.pyyaml =
         prev:
         prev.pyyaml.overridePythonAttrs {
+          # pin-watch: pyyaml tags yaml/pyyaml * 6.x
           version = "6.0.5";
           src = fetchFromGitHub {
             owner = "yaml";

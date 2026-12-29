@@ -25,6 +25,7 @@
 # comment its line in modules/overlays.nix out again.
 _final: prev:
 let
+  # pin-watch: bun tags oven-sh/bun bun-v*
   version = "1.5.0";
   hashes = {
     aarch64-darwin = "sha256-8ZTCyXwYzzseVbW+hrzG8x2PthThltomaYbfRAJ+bmc=";

@@ -124,6 +124,7 @@
       final: _prev:
       let
         stable = {
+          # pin-watch: discord-phoenix json https://updates.discord.com/distributions/phoenix/manifests/latest?channel=stable&platform=linux&arch=x64 full.host_version
           version = "2.0.102204";
           url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.102204/full.distro";
           hash = "sha256:5c07dec9a82f8b5510b1d90e95fb71ce053b2c0067a0a7b23f3b4768f601a46b";

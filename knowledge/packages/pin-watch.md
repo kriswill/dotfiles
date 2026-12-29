@@ -88,7 +88,7 @@ rev = "0feca76171782c4499f76b31b600e56282af275d";
   useful for binaries. `*` means no prefix. This is not a check that every
   platform's assets have been published.[^releases]
 - `tags OWNER/REPO PREFIX* [N.x]`: highest stable `X.Y.Z` with that exact
-  prefix, optionally limited to one major series. Numeric SemVer comparison
+  prefix, optionally limited to one series, `1.x` or `1.86.x`. Numeric SemVer comparison
   ignores prereleases and never recommends downgrades.[^semver] The `1.x`
   on [Hermes](hermes-agent.md) excludes its historical `v2026.*` tags;
   revisit the constraint on a major upgrade. A `-unstable-YYYY-MM-DD`
@@ -101,7 +101,25 @@ rev = "0feca76171782c4499f76b31b600e56282af275d";
 - `sha256sums`: before the literal `url` and `hash` lines of the
   [Perforce DMG](../../modules/hosts/k/default.nix). Compare its flat SRI
   with the matching `SHA256SUMS` entry, not the entire download. This is
-  specific to `cdist2.perforce.com`, not unpacked `fetchzip` hashes.
+  specific to `cdist2.perforce.com`, not unpacked `fetchzip` hashes. It sees
+  a reissued build of the pinned release, not the next release.
+- `perforce FILE`: before a `version` such as `2026.4`. Finds the newest
+  release line in Perforce's index whose universal macOS folder has that file.
+  The index lists lines before a product is in them (26.5 to 26.8 had no P4V
+  on 2026-12-29), so the file decides, not the folder. P4V has this rule and
+  `sha256sums`.
+- `json URL FIELD`: compares the version at a dotted field of an https JSON
+  manifest. A list of numbers reads as a version, which is how
+  [discord-phoenix](../../modules/overlays.nix) publishes its own.
+
+Two optional words end a rule:
+
+- `./FILE#FIELD` (or `../`): the pinned value is at that field of a JSON file,
+  relative to the Nix file, instead of on the next line. For files that can't
+  hold a comment: [Herdr](herdr.md)'s `sources.json`, and the `flake.lock` that
+  alone holds [nixploit](nixploit.md)'s rev.
+- `quiet`: listed and reported, but never alerts. For Herdr, whose own
+  `herdr-update-check` already does.
 
 Validate with `pin-watch --list` then `pin-watch NAME`. A malformed rule
 or duplicate name stops discovery. Run `bun test pkgs/pin-watch` for the

@@ -41,6 +41,8 @@
   versionCheckHook,
 }:
 let
+  # herdr-update-check sends the alert for a new release, so this one is quiet.
+  # pin-watch: herdr-app json https://releases.herdr.dev/app/latest.json version ../sources.json#herdr-app.version quiet
   source = (lib.importJSON ../sources.json).herdr-app;
   inherit (stdenv.hostPlatform) system isDarwin isLinux;
   # No compiler is needed anywhere, but autoPatchelf wants stdenv's cc for libgcc_s.

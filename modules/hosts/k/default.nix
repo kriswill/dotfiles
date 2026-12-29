@@ -40,6 +40,7 @@
             # signature. Perforce reissues patch builds at the same URL, so a
             # hash mismatch here means a new 26.4 build shipped.
             (pkgs.p4v.overrideAttrs {
+              # pin-watch: p4v-line perforce P4V.dmg
               version = "2026.4";
               dontStrip = true;
               src = pkgs.fetchurl {

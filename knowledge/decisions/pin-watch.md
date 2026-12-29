@@ -31,10 +31,19 @@ establish patch compatibility or authorize new fixed-output hashes.
 ## Consequences
 
 Discovery is opt-in and reads tracked working files, even on a topic
-branch. Remove a rule when retiring a pin; dormant overlays such as
-[Bun](../../overlays/bun.nix) aren't automatically detected. Upstream-owned
-lockfiles move with the parent source. Leave the app and core manifests to
-[Herdr's existing checker](../packages/herdr.md) (`1e83f162`) to avoid
-duplicate alerts; its independently pinned markdown viewer is covered here.
+branch. Remove a rule when retiring a pin. Upstream-owned lockfiles move with
+the parent source.
+
+Until 2026-12-29 several pins had no rule, and an "upgrade everything" run
+that trusted pin-watch would have missed six updates, urllib3 with four CVE
+fixes among them (2026-12-27). Kris asked for them to be added: Bun, the
+Python fixes, discord-phoenix, P4V's release lines and Herdr, and nixploit
+with them. A pin in a JSON file is named by the rule beside the Nix code that
+reads it, so the rule still sits next to its use.
+
+Herdr's app and core were left to
+[its own checker](../packages/herdr.md) (`1e83f162`) to avoid duplicate
+alerts. They are listed here now, marked `quiet`, so the alert still comes
+from one place.
 
 [^lock-job]: The separate flake.lock update workflow.

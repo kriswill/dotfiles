@@ -52,6 +52,6 @@
 {"id":"q-b24f0661","set":"note","src":"real k 2026-12-18","question":"I built a new pi and ran it from its /nix/store path, and pi -p fails with a 404 saying the model does not exist, but the installed pi works. Did the build break pi?","expect":["n-316fa6899f"]}
 {"id":"q-2548609f","set":"note","src":"real nebula 2026-12-18","question":"determinate-nixd is not found on nebula and nix warns about unknown setting lazy-trees. Which Nix does nebula run, and can it use the FlakeHub cache?","expect":["n-fd0bbd655b"]}
 {"id":"q-44d15c6e","set":"note","src":"real k 2026-12-24","question":"Update all outdated programs: pin-watch says 0 updates and I ran nix flake update in the root. Is anything still behind?","expect":["n-2b2c79d612"]}
-{"id":"q-a97b8d25","set":"note","src":"real k 2026-12-27","question":"Upgrade all out of date FODs: which version pins does pin-watch not check, and how do I check them?","expect":["n-bb87865d0b"]}
+{"id":"q-a97b8d25","set":"note","src":"real k 2026-12-27","question":"Upgrade all out of date FODs: pin-watch lists the pins, which of them need more than a new version and hash?","expect":["n-3db3b5e8d2"]}
 {"id":"q-1525b901","set":"note","src":"real k 2026-12-27","question":"I bumped urllib3 in lib/python-fixes.nix for a CVE. Do Hermes and mini's Cognee server get the fixed version?","expect":["n-202336caca"]}
 {"id":"q-9dd999c2","set":"note","src":"real k 2026-12-28","question":"The weekly flake.lock PR is green in CI. Can I merge it and run nrs on every host?","expect":["n-0a3f12d338"]}

@@ -3,7 +3,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { parseArgs, promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -15,10 +15,13 @@ const usage = `pin-watch [--list | --cached | --window | --notify] [--json] [--r
   --notify   save a full report and open Pin Watch for new changes only
   --repo     checkout to scan (default: $DOTFILES or ~/src/dotfiles)`;
 
-type Pin = { name: string; file: string; current: string } & (
+// `quiet`: listed and reported, but never alerts (another tool already does).
+type Pin = { name: string; file: string; current: string; quiet?: true } & (
   | { kind: "tags" | "release"; repo: string; pattern: string; series: string }
   | { kind: "ref"; repo: string; ref: string }
   | { kind: "sha256sums"; url: string }
+  | { kind: "json"; manifest: string; field: string }
+  | { kind: "perforce"; asset: string }
 );
 type Result = Pin &
   ({ status: "current" | "update"; latest: string; url: string } | { status: "error"; error: string });
@@ -29,21 +32,46 @@ type Report = {
   assets?: Record<string, string>;
 };
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const perforce = "https://cdist2.perforce.com/perforce/";
+
+// `a.b.c` in a JSON document. An array of numbers is a version (Discord).
+function field(data: unknown, path: string): string {
+  let value: any = data;
+  for (const key of path.split(".")) value = value?.[key];
+  if (Array.isArray(value)) value = value.join(".");
+  if (typeof value !== "string") throw new Error(`no ${path}`);
+  return value;
+}
 
 // Deliberately not a Nix parser. A moved annotation or computed value is an
 // error with a source location, never an implicit "up to date".
-export function parsePins(path: string, source: string): Pin[] {
+export function parsePins(path: string, source: string, read = (file: string) => readFileSync(file, "utf8")): Pin[] {
   const pins: Pin[] = [];
   const lines = source.split("\n");
   for (const [i, line] of lines.entries()) {
     const rule = line.match(/^\s*# pin-watch:\s*(.*)$/);
     if (!rule) continue;
-    const file = `${path}:${i + 2}`;
-    const [name, kind, repo, pattern, series = "*", ...extra] = rule[1].trim().split(/\s+/);
+    const at = `${path}:${i + 2}`;
     const bad = (reason: string): never => {
-      throw new Error(`${file}: ${reason} (${rule[1]})`);
+      throw new Error(`${at}: ${reason} (${rule[1]})`);
     };
+    const words = rule[1].trim().split(/\s+/);
+    const quiet = words.at(-1) === "quiet" ? (words.pop(), { quiet: true as const }) : {};
+    // Pinned in a JSON file (a lock, a manifest), which can't hold a comment.
+    const from = words.at(-1)?.match(/^(\.{1,2}\/[\w./-]+)#([\w.-]+)$/);
+    if (from) words.pop();
+    const json = from && posix.join(posix.dirname(path), from[1]);
+    if (json?.startsWith("../")) bad("JSON file outside the checkout");
+    const file = json || at;
+    const [name, kind, repo, pattern, series = "*", ...extra] = words;
     const literal = (offset: number, ...keys: string[]) => {
+      if (from) {
+        try {
+          return field(JSON.parse(read(json!)), from[2]);
+        } catch (e: any) {
+          return bad(`${json}: ${e.message}`);
+        }
+      }
       const m = lines[i + offset]?.match(/^\s*(\w+)\s*=\s*"([^"$\\]+)";\s*(?:#.*)?$/);
       if (!m || !keys.includes(m[1])) return bad(`expected literal ${keys.join(" or ")}`);
       return m[2];
@@ -52,9 +80,23 @@ export function parsePins(path: string, source: string): Pin[] {
     if (kind === "sha256sums") {
       const url = literal(1, "url"),
         current = literal(2, "hash");
-      if (repo || !/^https:\/\/cdist2\.perforce\.com\/[\w./-]+$/.test(url) || !/^sha256-[\w+/]{43}=$/.test(current))
+      if (repo || from || !/^https:\/\/cdist2\.perforce\.com\/[\w./-]+$/.test(url) || !/^sha256-[\w+/]{43}=$/.test(current))
         bad("expected Perforce asset and SRI hash");
-      pins.push({ name, file, kind, url, current });
+      pins.push({ name, file, ...quiet, kind, url, current });
+      continue;
+    }
+    if (kind === "json") {
+      const current = literal(1, "version");
+      if (series !== "*" || !/^https:\/\/[\w.-]+\/\S+$/.test(repo) || !/^[\w.-]+$/.test(pattern) || !stable.test(current))
+        bad("expected an https manifest, a field and a stable version");
+      pins.push({ name, file, ...quiet, kind, manifest: repo, field: pattern, current });
+      continue;
+    }
+    if (kind === "perforce") {
+      const current = literal(1, "version");
+      if (pattern || !/^[\w-]+\.\w+$/.test(repo) || !/^20\d\d\.\d+$/.test(current))
+        bad("expected a file name and a version such as 2026.4");
+      pins.push({ name, file, ...quiet, kind, asset: repo, current });
       continue;
     }
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !pattern) bad("expected owner/repo and selector");
@@ -62,10 +104,10 @@ export function parsePins(path: string, source: string): Pin[] {
       const current = literal(1, "rev");
       if (series !== "*" || !/^(HEAD|(?:heads|tags)\/[\w./-]+)$/.test(pattern) || !/^[a-f0-9]{40}$/.test(current))
         bad("expected HEAD, heads/branch or tags/tag and a full commit SHA");
-      pins.push({ name, file, kind, repo, ref: pattern, current });
+      pins.push({ name, file, ...quiet, kind, repo, ref: pattern, current });
     } else if (kind === "release" || kind === "tags") {
-      if (!/^[\w./-]*\*$/.test(pattern) || !/^(\*|\d+\.x)$/.test(series)) bad("invalid version selector");
-      if (kind === "release" && series !== "*") bad("use tags to constrain the major version");
+      if (!/^[\w./-]*\*$/.test(pattern) || !/^(\*|\d+(\.\d+)?\.x)$/.test(series)) bad("invalid version selector");
+      if (kind === "release" && series !== "*") bad("use tags to constrain the version series");
       const value = literal(1, "version", "url");
       const prefix = `github:${repo}/${pattern.slice(0, -1)}`;
       const current = value.startsWith(prefix)
@@ -73,7 +115,7 @@ export function parsePins(path: string, source: string): Pin[] {
         : value.replace(/-unstable-\d{4}-\d\d-\d\d$/, "");
       if (!stable.test(current) || !Bun.semver.satisfies(current, series))
         bad("expected a matching stable version or flake URL");
-      pins.push({ name, file, kind, repo, pattern, series, current });
+      pins.push({ name, file, ...quiet, kind, repo, pattern, series, current });
     } else bad("unknown strategy");
   }
   return pins;
@@ -84,7 +126,10 @@ function discover(root: string): Pin[] {
   const pins = files
     .split("\0")
     .filter(Boolean)
-    .flatMap((file) => parsePins(file, readFileSync(join(root, file), "utf8")));
+    .flatMap((file) => {
+      const read = (path: string) => readFileSync(join(root, path), "utf8");
+      return parsePins(file, read(file), read);
+    });
   if (!pins.length) throw new Error(`no pin-watch rules in ${root}`);
   const seen = new Set<string>();
   for (const pin of pins) {
@@ -110,6 +155,28 @@ async function get(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return response;
+}
+
+// Every release line has its own folder, r26.4 for 2026.4. The index lists
+// lines that only other products have so far, so look for the file itself, in
+// whichever universal macOS folder the line uses (bin.macosx12u today).
+async function perforceLine(pin: Pin & { kind: "perforce" }, request: typeof get) {
+  const links = async (url: string, name: RegExp) =>
+    [...(await (await request(url)).text()).matchAll(/href="([^"/]+)\/"/g)].map((m) => m[1]).filter((v) => name.test(v));
+  const semver = (version: string) => `${version}.0`;
+  const lines = (await links(perforce, /^r\d\d\.\d+$/)).map((line) => `20${line.slice(1)}`);
+  if (!lines.includes(pin.current)) throw new Error(`${pin.current} is not in the index at ${perforce}`);
+  const newer = lines.filter((v) => Bun.semver.order(semver(v), semver(pin.current)) > 0);
+  newer.sort((a, b) => Bun.semver.order(semver(b), semver(a)));
+  for (const version of [...newer, pin.current]) {
+    const base = `${perforce}r${version.slice(2)}/`;
+    for (const folder of await links(base, /^bin\.macosx\d+u$/)) {
+      const sums = await (await request(`${base}${folder}/SHA256SUMS`)).text();
+      if (sums.split(/\r?\n/).some((line) => line.replace(/^\w+ [ *]/, "") === pin.asset))
+        return { latest: version, url: `${base}${folder}/SHA256SUMS` };
+    }
+  }
+  throw new Error(`no ${pin.asset} in ${pin.current} or newer`);
 }
 
 // execFile's message is the whole command, with git's explanation on a later
@@ -160,6 +227,12 @@ export async function lookup(
     }
     throw new Error(`no checksum for ${file}`);
   }
+  if (pin.kind === "json") {
+    const latest = field(await (await request(pin.manifest)).json(), pin.field);
+    if (!stable.test(latest)) throw new Error(`${pin.field} is not a stable version: ${latest}`);
+    return { latest, url: pin.manifest };
+  }
+  if (pin.kind === "perforce") return perforceLine(pin, request);
   const base = `https://github.com/${pin.repo}`;
   if (pin.kind === "ref") {
     const ref = pin.ref === "HEAD" ? "HEAD" : `refs/${pin.ref}`;
@@ -190,7 +263,9 @@ export async function check(pin: Pin, query = lookup): Promise<Result> {
     const changed =
       pin.kind === "ref" || pin.kind === "sha256sums"
         ? latest !== pin.current
-        : Bun.semver.order(latest, pin.current) > 0;
+        : pin.kind === "perforce"
+          ? Bun.semver.order(`${latest}.0`, `${pin.current}.0`) > 0
+          : Bun.semver.order(latest, pin.current) > 0;
     return { ...pin, latest, url, status: changed ? "update" : "current" };
   } catch (e) {
     return { ...pin, status: "error", error: String(e).split("\n")[0] };
@@ -209,7 +284,7 @@ export function changes(results: Result[], previous: Record<string, string>) {
       if (previous[r.name]) notified[r.name] = previous[r.name];
     } else if (r.status === "update") {
       notified[r.name] = r.latest;
-      if (previous[r.name] !== r.latest) newUpdates.push(r.name);
+      if (previous[r.name] !== r.latest && !r.quiet) newUpdates.push(r.name);
     }
   }
   return { notified, newUpdates };
@@ -251,9 +326,14 @@ export async function save(report: Report, cache: string, send = openWindow) {
 function matches(pin: Pin, saved: Result, assets?: Record<string, string>) {
   if (pin.current !== saved.current || pin.kind !== saved.kind) return false;
   if (pin.kind === "sha256sums") return assets?.[pin.name] === pin.url;
-  if (saved.kind === "sha256sums" || pin.repo !== saved.repo) return false;
-  if (pin.kind === "ref") return saved.kind === "ref" && pin.ref === saved.ref;
-  return saved.kind !== "ref" && pin.pattern === saved.pattern && pin.series === saved.series;
+  const keys = {
+    ref: ["repo", "ref"],
+    tags: ["repo", "pattern", "series"],
+    release: ["repo", "pattern", "series"],
+    json: ["manifest", "field"],
+    perforce: ["asset"],
+  }[pin.kind];
+  return keys.every((key) => (pin as any)[key] === (saved as any)[key]);
 }
 
 export async function checkAll(pins: Pin[], report?: Report, query = lookup) {
@@ -279,7 +359,8 @@ export function formatList(results: Result[], links: boolean) {
       return r.kind === "ref" ? v.slice(0, 9) : v;
     };
     const latest = r.status === "error" ? "unavailable" : compact(r.latest);
-    let label = r.kind === "sha256sums" ? new URL(r.url).hostname : r.repo;
+    let label =
+      "repo" in r ? r.repo : new URL(r.kind === "json" ? r.manifest : r.kind === "perforce" ? perforce : r.url).hostname;
     if (links && r.status !== "error") {
       const url =
         r.kind === "ref" && r.current === r.latest ? `https://github.com/${r.repo}/commit/${r.latest}` : r.url;

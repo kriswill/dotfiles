@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-29
+
+- **Update**: [pin-watch](pin-watch.md) checks ten more pins: Bun, urllib3, opentelemetry-api, grpcio, pyyaml, discord-phoenix, P4V's release lines, Herdr's core and app (`quiet`) and nixploit. New rule kinds `json` and `perforce`, a pinned value in a JSON file, and series such as `1.86.x`.
+
 ## 2026-12-28
 
 - **Update**: [hermes-agent](hermes-agent.md): TEMPORARY `nix/microsoft-gsl.nix` lets microsoft-gsl build on macOS with clang 23. Without it mini's system did not build after the weekly lock update (PR 65); CI does not build mini.

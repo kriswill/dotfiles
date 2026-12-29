@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, checkAll, formatList, lookup, newest, parsePins, refs, save } from "./main";
+import { changes, check, checkAll, formatList, lookup, newest, parsePins, refs, save } from "./main";
 
 const sha = "a".repeat(40);
 const rule = (strategy: string, pin: string) => parsePins("test.nix", `# pin-watch: example ${strategy}\n${pin}`)[0];
@@ -93,6 +93,62 @@ test("a republished flat file is compared by its exact filename and SRI", async 
     return new Response(`${"0".repeat(64)}  other-P4V.dmg\n${"f".repeat(64)} *P4V.dmg\n`);
   };
   expect((await lookup(pin, undefined, request)).latest).toBe(`sha256-${Buffer.alloc(32, 255).toString("base64")}`);
+});
+
+test("a version series can be narrower than a major version", () => {
+  expect(rule("tags owner/repo v* 1.86.x", 'version = "1.86.1";').current).toBe("1.86.1");
+  expect(newest(["v1.85.9", "v1.86.2", "v1.87.0"], "v*", "1.86.x")).toBe("1.86.2");
+  expect(() => rule("tags owner/repo v* 1.86.x", 'version = "1.87.0";')).toThrow("matching stable version");
+});
+
+test("a manifest field is a version string or a list of numbers", async () => {
+  const pin = rule("json https://example.com/latest?os=linux&arch=x64 full.version", 'version = "2.0.9";');
+  const answer = (data: unknown) => check(pin, (p) => lookup(p, undefined, async (url: string) => {
+    expect(url).toBe("https://example.com/latest?os=linux&arch=x64");
+    return Response.json(data);
+  }));
+  expect(await answer({ full: { version: [2, 0, 10] } })).toMatchObject({ status: "update", latest: "2.0.10" });
+  expect(await answer({ full: { version: "2.0.9" } })).toMatchObject({ status: "current" });
+  expect(await answer({ full: {} })).toMatchObject({ status: "error", error: "Error: no full.version" });
+  expect(await answer({ full: { version: "nightly" } })).toMatchObject({ status: "error" });
+  expect(() => rule("json http://example.com/latest version", 'version = "2.0.9";')).toThrow("https manifest");
+  const failed = await checkAll([pin], undefined, async () => { throw new Error("offline"); });
+  expect(formatList(failed, true)).toBe("example  2.0.9 → unavailable  example.com");
+});
+
+test("a pin can live in a JSON file beside the rule, and stay quiet", async () => {
+  const files: Record<string, string> = { "flakes/x/flake.lock": JSON.stringify({ nodes: { up: { locked: { rev: sha } } } }) };
+  const parse = (words: string) =>
+    parsePins("flakes/x/nix/a.nix", `# pin-watch: example ref owner/repo HEAD ${words}\nsource = 1;`, (f) => files[f]!)[0];
+  const pin = parse("../flake.lock#nodes.up.locked.rev quiet");
+  expect(pin).toMatchObject({ file: "flakes/x/flake.lock", current: sha, quiet: true });
+  expect(() => parse("../flake.lock#nodes.gone.rev")).toThrow("flakes/x/flake.lock: no nodes.gone.rev");
+  expect(() => parse("../../../../x.json#a")).toThrow("outside the checkout");
+  const latest = "b".repeat(40);
+  const loud = { ...parse("../flake.lock#nodes.up.locked.rev"), name: "loud" };
+  const results = await Promise.all([pin, loud].map((p) => check(p, async () => ({ latest, url: "upstream" }))));
+  expect(changes(results, {})).toEqual({ notified: { example: latest, loud: latest }, newUpdates: ["loud"] });
+});
+
+test("a Perforce release line counts only once it has the file", async () => {
+  const pin = rule("perforce P4V.dmg", 'version = "2026.4";');
+  const site = (lines: Record<string, string>, folder = "bin.macosx12u") => async (url: string) => {
+    const path = url.replace("https://cdist2.perforce.com/perforce/", "");
+    const line = path.split("/")[0];
+    if (!path) return new Response(Object.keys(lines).map((l) => `<a href="${l}/">${l}/</a>`).join("\n"));
+    if (path === `${line}/`) return new Response(`<a href="bin.linux26x86_64/">x</a><a href="${folder}/">y</a>`);
+    expect(path).toBe(`${line}/${folder}/SHA256SUMS`);
+    return new Response(`${"f".repeat(64)} *${lines[line]}\n`);
+  };
+  const ask = (request: any) => check(pin, (p) => lookup(p, undefined, request));
+  const now = { "r26.3": "P4V.dmg", "r26.4": "P4V.dmg", "r26.5": "p4d.tgz", "r26.10": "other-P4V.dmg" };
+  expect(await ask(site(now))).toMatchObject({ status: "current", latest: "2026.4" });
+  expect(await ask(site({ ...now, "r26.10": "P4V.dmg", "r26.9": "P4V.dmg" }, "bin.macosx13u"))).toMatchObject({
+    status: "update",
+    latest: "2026.10",
+    url: "https://cdist2.perforce.com/perforce/r26.10/bin.macosx13u/SHA256SUMS",
+  });
+  expect(await ask(site({ "r27.1": "P4V.dmg" }))).toMatchObject({ status: "error" });
 });
 
 test("cache records failed lookups without repeating alerts; failed delivery retries", async () => {

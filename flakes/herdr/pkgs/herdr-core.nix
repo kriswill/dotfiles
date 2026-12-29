@@ -27,6 +27,8 @@
   versionCheckHook,
 }:
 let
+  # herdr-update-check sends the alert for a new release, so this one is quiet.
+  # pin-watch: herdr-core json https://releases.herdr.dev/core/latest.json version ../sources.json#herdr-core.version quiet
   source = (lib.importJSON ../sources.json).herdr-core;
   inherit (stdenvNoCC.hostPlatform) system;
 in

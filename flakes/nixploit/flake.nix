@@ -6,6 +6,10 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
     # The scanner and its NixOS module. No binary cache upstream, so it builds
     # from source; following nixpkgs keeps it on the consumer's package set.
+    # Its rev is in this flake's own lock, which the root's lock update leaves
+    # alone: `nix flake update upstream --flake ./flakes/nixploit`, then
+    # `nix flake update nixploit` in the root.
+    # pin-watch: nixploit ref manic-systems/nixploit HEAD ./flake.lock#nodes.upstream.locked.rev
     upstream = {
       url = "github:manic-systems/nixploit";
       inputs.nixpkgs.follows = "nixpkgs";

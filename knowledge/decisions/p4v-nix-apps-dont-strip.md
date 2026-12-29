@@ -53,8 +53,7 @@ verify inside the DMG.
 - `src` points at Perforce's live URL, not an archive snapshot. When Perforce
   reissues 26.4, the fixed-output hash mismatches and the rebuild fails. That
   failure is the signal to update the hash. A new release line gets its own
-  URL, which neither the mismatch nor [pin-watch](../packages/pin-watch.md)
-  notices: look for the next `rYY.N` folder by hand.
+  URL; [pin-watch](../packages/pin-watch.md)'s `p4v-line` rule finds it.
 - Plain `pkgs.p4v` has the same strip problem. Drop `dontStrip` only once
   nixpkgs sets it upstream.
 
