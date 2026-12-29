@@ -77,12 +77,15 @@ let
   # node segfaults on start (NixOS/patchelf#674). Fixed upstream by #672, not
   # yet released; drop this once nixpkgs ships a patchelf that contains it.
   #
-  # Ours: only 0.19.x is patched. The tag's own nixpkgs has 0.19.2, but a
-  # consumer that makes this flake follow its nixpkgs may bring another
-  # patchelf: nixpkgs went back to 0.15.2 (seen 2026-12-17), which lacks the
-  # bug, and the patch does not apply to it.
+  # Ours: only 0.19.x before 0.19.3, the first release with #672, is patched.
+  # The tag's own nixpkgs has 0.19.2, but a consumer that makes this flake
+  # follow its nixpkgs may bring another patchelf, where the patch does not
+  # apply: 0.15.2 (seen 2026-12-17) lacks the bug, 0.19.3 (2026-12-28) has the
+  # fix. Drop this once the tag's nixpkgs has 0.19.3 too.
   patchelfFixed =
-    if lib.versions.majorMinor patchelf.version == "0.19" then
+    if
+      lib.versions.majorMinor patchelf.version == "0.19" && lib.versionOlder patchelf.version "0.19.3"
+    then
       patchelf.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           (fetchpatch {

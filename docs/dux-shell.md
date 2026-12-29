@@ -9,7 +9,7 @@ real gotchas in **Learned behaviours & workarounds** at the bottom.
 
 ## Version & state on nebula (read this first)
 
-- **Package:** `dux-shell` **2.1.2** (checked 2026-12-08, upstream's latest), straight from nixpkgs since the
+- **Package:** `dux-shell` **2.2.0** (2026-12-28 lock update; built, not yet run), 2.1.2 before, straight from nixpkgs since the
   2026-11-10 lock update (the 2.1.0 override in `dux-shell.nix` is gone). It's
   on nixpkgs `quickshell` **0.3.2**, which is the minimum 2.1.0's
   `dms doctor` accepts, plus `matugen` 4.2.0 and `cava`. 2.1.0
@@ -19,11 +19,9 @@ real gotchas in **Learned behaviours & workarounds** at the bottom.
   animated WebP still show only their first frame (no `AnimatedImage`), so
   convert them to webm/mp4 to animate them.
 - **Patched:** `overlays/dux-shell.nix` applies
-  `dux-shell-tray-menu-coords.patch` (tray context-menu coordinates, see
-  Learned behaviours 2026-11-10). It is cut against 2.1.0 and still
-  applies to 2.1.1 and 2.1.2: re-cut or drop it on a version bump. It also applies
   `dux-shell-dock-wine-editions.patch` (a dock icon per edition of a Wine
-  game, see Learned behaviours 2026-11-11), cut against 2.1.1, still applies to 2.1.2.
+  game, see Learned behaviours 2026-11-11), cut against 2.2.0: re-cut or drop
+  it on a version bump.
 - **Formerly DankMaterialShell ("DMS").** v2.0.0 (2026-10-20) moved the project
   to Dux Labs and renamed the repos/packages, but the CLI is still **`dms`**,
   the unit **`dms.service`**, the app ID `dev.duxlabs.shell`. nixpkgs keeps
@@ -270,7 +268,9 @@ disk); switching it to `dankcolors` in `modules/nixos/ghostty.nix` is optional.
   the entries and icons. Dock only: the bar's running-apps widget and the
   window switcher still use the app id. A grouped dock button takes its
   first window's edition.
-- **2026-11-10 — A tray icon's own menu opened a screen away (patched).**
+- **2026-11-10 — A tray icon's own menu opened a screen away (patched until
+  2.2.0, which computes the point itself: `globalPoint()` in
+  `SystemTrayBar.qml`, upstream 9d52d9d15; our patch went on 2026-12-28).**
   Battle.net's tray menu (Wine's Wayland driver; a `wine-menu` layer
   surface, not a window, so no Hyprland rule can move it) opened at the top
   of DP-3 with the bar at the bottom. An icon with no D-Bus menu
@@ -284,7 +284,7 @@ disk); switching it to `dankcolors` in `modules/nixos/ghostty.nix` is optional.
   true point by hand (`busctl --user call <bus> /StatusNotifierItem
   org.kde.StatusNotifierItem ContextMenu ii 3566 2785`) put the menu's
   bottom-left corner on it. Not patched: the overflow popout and island
-  callers. Not yet reported upstream.
+  callers.
 - **2026-11-04 — Displays "Setup" banner = Dux can't see the include.** The
   banner runs `dms config resolve-include hyprland outputs.lua`, which follows
   `require`s from `hyprland.lua` but only matches the literal call form

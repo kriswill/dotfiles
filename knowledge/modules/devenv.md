@@ -46,6 +46,14 @@ The [overlay](../../modules/overlays.nix) installs the `kriswill/devenv`
 fork. The [Cachix override](../decisions/devenv-cachix.md) keeps its CLI
 compatible with the host’s Haskell dependencies across flake updates.
 
+On macOS the overlay adds a flag to the zig 0.16 that builds devenv's
+libghostty-vt (TEMPORARY, 2026-12-28): clang 23, nixpkgs' default since
+2026-12-26, rejects zig's generated C. nixpkgs merged the same flag two days
+after our pin (NixOS/nixpkgs#608337), and the overlay skips its own once the pin
+has it. devenv imports nixpkgs itself, so our other overlays do not reach its
+packages. This one goes in through the `rust-overlay` input, whose overlay
+devenv applies.
+
 ## Per-project use
 
 First consumer: [kriswill/flake-explorer](https://github.com/kriswill/flake-explorer)

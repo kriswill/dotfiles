@@ -17,7 +17,7 @@
     # package is the derivation upstream tested. The dotfiles root makes
     # nixpkgs follow its own (2026-12-17; see README.md), which works because
     # nix/pm-packages.nix patches patchelf only where NixOS/patchelf#674
-    # exists (0.19.x).
+    # exists (0.19.x before 0.19.3).
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";

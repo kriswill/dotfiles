@@ -19,12 +19,14 @@ flake consumes via relative-path inputs.
 * [Direnv](direnv.md) - Nixpkgs overlay 'direnv'.
 * [dotbar](dotbar.md) - Braille-dot progress bar CLI for statuslines and terminals, consumed straight from the tlehman/dotbar flake.
 * [Dots Adopt](dots-adopt.md) - Custom Nix package 'dots-adopt'.
-* [Dux Shell](dux-shell.md) - Patch Dux Shell (./dux-shell-tray-menu-coords.patch) so a tray icon's own context menu opens at the cursor when the bar sits on the bottom or right edge.
+* [Dux Shell](dux-shell.md) - Patch Dux Shell so the dock shows a different icon for each edition of a Wine game (World of Warcraft's _retail_ and _forever_ share one exe name).
 * [fastfetch](fastfetch.md) - fastfetch — nixpkgs' fastfetch wrapped with a build-time logo and a kitten shim that makes the kitty-icat logo draw in Herdr panes, plus one module for NixOS and nix-darwin; the root's fastfetch twins re-export the module and install its finalPackage.
 * [Flatpak User](flatpak-user.md) - A drop-in `flatpak` that defaults the CLI to the per-user installation.
 * [FreeHand](freehand.md) - Microsoft’s agent harness, packaged for macOS and NixOS with a terminal connection picker, OpenRouter fixes and optional Herdr status reporting.
+* [Gfxstream](gfxstream.md) - TEMPORARY macOS-only overlay fixing one wrong pointer type in gfxstream, which clang 23 rejects, so that Podman Desktop builds on the Macs.
 * [Gh Config](gh-config.md) - Snapshot/restore gh's config.yml between ~/.config/gh (app-owned) and config/gh/ — gh's atomic-rename saves break stow symlinks, so it left the stow tree for the snapshot pattern.
 * [gh-op](gh-op.md) - Linux-only gh wrapper sourcing GH_TOKEN from 1Password at runtime — via a vault-scoped service-account token when deployed, desktop-app auth otherwise — so ~/.config/gh/hosts.yml holds no plain-text token on nebula's unencrypted disk.
+* [Gitlint](gitlint.md) - TEMPORARY overlay giving gitlint the pname nixpkgs' new Python metadata check expects, until the pin contains the upstream fix.
 * [Hadolint](hadolint.md) - TEMPORARY overlay rebuilding hadolint with jailbroken language-docker and spdx after nixpkgs moved haskellPackages to GHC 9.12, whose boot libraries break both packages' upper bounds.
 * [Helium Config](helium-config.md) - Custom Nix package 'helium-config'.
 * [Herdr Nav](herdr-nav.md) _(deprecated)_ - herdr-nav — a keybinding shim that gives herdr the vim-aware pane switching tmux gets from is_vim + if-shell — forwarding ctrl+h/j/k/l to a pane running vim instead of moving pane focus.
@@ -32,7 +34,6 @@ flake consumes via relative-path inputs.
 * [hermes-agent](hermes-agent.md) - Sub-flake that builds Nous Research's Hermes Agent (the hermes CLI and its messaging/cron gateway) from a trimmed, path-rewritten copy of upstream's nix/ against the v1.1.1 source for Linux and aarch64-darwin, plus single-owner services.hermes-agent modules for NixOS (wrapped CLI, 2750 state, Herdr integration option) and nix-darwin (launchd agent inside a Seatbelt sandbox); enabled on nebula and mini.
 * [Iv](iv.md) - Terminal image viewer built for both platforms with Go 1.27 and the bundled Blitz renderer.
 * [Kitten](kitten.md) - Standalone kitty helper used for fastfetch graphics on macOS and NixOS.
-* [Ld64 Lld](ld64-lld.md) - TEMPORARY overlay linking kitty/vfkit/starship with LLVM lld on darwin — works around the pinned nixpkgs' cctools ld64 1010.6 SIGTRAP until the staging fix reaches nixos-unstable.
 * [mcp-client](mcp-client.md) - A Rust client for local MCP servers over stdio, available as an explicit package from dotfiles without adding it to host closures.
 * [nixploit](nixploit.md) - Sub-flake wrapping the manic-systems/nixploit vulnerability scanner for NixOS: re-exports its package and module and adds services.nixploit.report (an HTML viewer rendered after every scan, which explains why each vulnerable package is installed and what to do about it, plus the users who can read it) and services.nixploit.rescanOnSwitch; enabled on nebula.
 * [Noctalia Config](noctalia-config.md) - Custom Nix package 'noctalia-config'.

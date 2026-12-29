@@ -76,8 +76,9 @@ Each changed file explains itself in a comment marked
   (117 fewer paths and 391 MiB less on nebula). Up to v0.22.5 a follow was
   impossible: the package autopatchelfs a prebuilt node, and patchelf 0.19.2
   corrupted it.[^patchelf-674] `nix/pm-packages.nix` patches patchelf for
-  that, and ours does so only for 0.19.x, because nixpkgs went back to
-  0.15.2, where the patch neither applies nor is needed. Built and
+  that, and ours does so only for 0.19.x before 0.19.3: nixpkgs went back to
+  0.15.2 and then on to 0.19.3 (2026-12-28), and the patch neither applies to
+  those nor is needed. Built and
   exercised on nebula; on macOS only evaluated.
 - **PM dependency receipts.** The package ships PM-pinned ffmpeg/ripgrep/pnpm
   and registers them with node/npm in an immutable tool store, bound through

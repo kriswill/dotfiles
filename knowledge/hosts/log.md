@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-28
+
+- **Update**: [nebula](nebula.md): OpenSnitch's eBPF process monitor is built with LLVM 21 for now. nixpkgs moved to LLVM 23, which refuses the way its Makefile compiles (NixOS/nixpkgs#608005). The three modules have the sizes of the running ones; loading them on kernel 7.4 is not checked until a reboot.
+
 ## 2026-12-27
 
 - **Update**: [k](k.md) moves to P4V 2026.4, a new release line with its own download URL. The checksum matches Perforce's `SHA256SUMS`, and P4V, P4Admin and P4Merge pass `codesign` and `spctl`.
