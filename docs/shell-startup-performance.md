@@ -492,8 +492,9 @@ below; these were the candidates identified from generation 26:
   config watcher also have zero runs; GnuPG's activation ran once and exited
   successfully. Removing these offers little demonstrated boot benefit.
   `dnsmasq` is running for local `localhost`/`p4c` resolution and is a
-  candidate only if mini does not need that mapping. Preserve ZeroTier
-  until its remote-access role is established.
+  candidate only if mini does not need that mapping. ZeroTier had no
+  remote-access role on mini (it had joined no network), and its cask was
+  dropped from every Mac's configuration on 2026-12-30.
 - **Investigate Hermes's repeated sandbox denials separately.** Avoiding
   attempted bytecode writes to the immutable store may reduce noise, but
   neither those denials nor disk-space denials are a measured explanation

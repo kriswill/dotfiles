@@ -12,8 +12,7 @@ sources:
 ---
 
 Declarative Homebrew via nix-darwin: taps (`steipete/tap`, `marcus/tap`),
-casks (rwts-pdfwriter, zerotier-one, 1password-cli, karabiner-elements,
-launchcontrol) and brews (`td`, `sidecar`). Everything here is a thing nixpkgs
+casks (rwts-pdfwriter, 1password-cli, karabiner-elements, launchcontrol) and brews (`td`, `sidecar`). Everything here is a thing nixpkgs
 can't sensibly provide on macOS (GUI apps, kexts, PDF print services).
 
 Gotchas that shape the config:
@@ -24,6 +23,11 @@ Gotchas that shape the config:
   this way on 2026-07-10 (Helium replaced it; the
   [Helium Chrome shim](helium-chrome-shim.md) keeps Chrome-only tooling
   working).
+- The `zerotier-one` cask was removed on 2026-12-30: Kris wants no ZeroTier on
+  any computer, so don't add it back. Its zap leaves two dead links,
+  `/usr/local/bin/zerotier-{cli,idtool}`, and the root-owned
+  `/Library/Application Support/ZeroTier` (node identity, tokens, joined
+  networks), which have to be deleted by hand on each Mac.
 - Homebrew ≥ 5.1 refuses `brew bundle --cleanup` non-interactively without a
   force flag, so `extraFlags = [ "--force-cleanup" ]` pre-authorizes the zap
   during activation.

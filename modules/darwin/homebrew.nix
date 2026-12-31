@@ -20,7 +20,6 @@
         ];
         casks = [
           "rwts-pdfwriter"
-          "zerotier-one"
           "1password-cli"
           "karabiner-elements"
           {
