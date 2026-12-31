@@ -1,12 +1,15 @@
 # ---------------------------------------------------------------------------
 # claude — profile-aware wrapper around the Claude Code CLI
-#   claude [me|work] [args…]     launch; me/work force the profile for this run
+#   claude [me|work|or] [args…]  launch; me/work force the profile for this run
+#                                (`or` is an alias for `work`)
 #   claude                       launch; profile = longest-prefix match of $PWD
-#   claude pin <me|work> [path]  remember path-prefix → profile (default: cwd)
+#   claude pin <me|work|or> [path]  remember path-prefix → profile (default: cwd)
 #   claude unpin [path]          forget a pinned prefix (default: cwd)
 #   claude which [path]          show which profile a path resolves to
 #   claude pins                  list all rules (built-in + pinned)
 # Built-in default: under ~/src/perforce → work; everything else → me.
+# `work` runs through OpenRouter (key: /run/secrets/openrouter-api-key), not an
+# Anthropic login; every other profile uses its OAuth login or keychain token.
 # Pins: $XDG_STATE_HOME/claude/profile-map.tsv (mutable, NOT nix-managed).
 # Bypass the wrapper entirely with:  command claude …
 # NOTE: never name a local `path` here — it is zsh's special $PATH array.
@@ -111,8 +114,34 @@ _ccw_map_remove() {
   CCW_KEY="$2" awk -F'\t' '$1 != ENVIRON["CCW_KEY"]' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
+# Exec the real binary $1 through OpenRouter with config dir $2, passing the remaining
+# args through. The key is read from the sops secret at call time, so a rotated key
+# works without a new shell. The blank ANTHROPIC_API_KEY keeps an inherited key from
+# competing with the bearer token.
+_ccw_exec_openrouter() {
+  emulate -L zsh
+  local bin="$1" cfg="$2"; shift 2
+  local key_file=/run/secrets/openrouter-api-key
+  if [[ ! -r $key_file ]]; then
+    print -u2 "claude work: $key_file not readable (programs.openrouter-api off on this host?)"
+    return 1
+  fi
+  # Register the 44x34 OpenRouter icon once as Kitty graphics virtual placement
+  # i=199 (2x1 cells, U=1 silent) for statusline-command.sh's U+10EEEE placeholders.
+  if [[ -t 1 && ( ${TERM_PROGRAM:-} == ghostty || -n ${KITTY_WINDOW_ID:-} ) ]]; then
+    local or_icon_b64='iVBORw0KGgoAAAANSUhEUgAAACwAAAAiAgMAAABZ4NPiAAAADFBMVEUAAADP+E/P+E/P+E83Iug/AAAAA3RSTlMAVaoLuSc5AAAAnUlEQVR42o1QsQ3DMAyjvWTIkAM69BX/0WPij3pCekJO8NAlW0cvFRvJhtWt5UQQJCUJ/yFsJClJ+ZWG55DJN4CJHW4hM7DyuFHxADYBLLIjsHbfjsjS8wWTZmLTZyYgtOysvRbOWIyvJBMW6VzgvMI9BSN72Jqt85THrNM+dtCKsVvWmCQbW+C31K8bxYo6sv/EAhc2vLT17vpPfAB0tbRofRDRYQAAAABJRU5ErkJggg=='
+    printf '\033_Ga=T,U=1,f=100,i=199,c=2,r=1,q=2;%s\033\\' "$or_icon_b64"
+  fi
+  CLAUDE_CONFIG_DIR="$cfg" \
+  ANTHROPIC_BASE_URL="https://openrouter.ai/api" \
+  ANTHROPIC_AUTH_TOKEN="$(<$key_file)" \
+  ANTHROPIC_API_KEY="" \
+    command "$bin" "$@"
+}
+
 # Exec the real binary $1 under profile $2's config dir, passing the remaining args
-# through. Auth source, in order of preference:
+# through. `work` goes to _ccw_exec_openrouter. For other profiles, the auth source, in
+# order of preference:
 #   1. an existing interactive OAuth login in the profile's config dir (modern Claude
 #      Code isolates the login per CLAUDE_CONFIG_DIR — see README), used as-is; or
 #   2. the profile's keychain token as a fallback, injected via CLAUDE_CODE_OAUTH_TOKEN.
@@ -125,6 +154,7 @@ _ccw_exec_with_profile() {
   emulate -L zsh
   local bin="$1" profile="$2"; shift 2
   local cfg="$HOME/.claude-$profile" tok=""
+  if [[ "$profile" == work ]]; then _ccw_exec_openrouter "$bin" "$cfg" "$@"; return; fi
   case "$1" in
     setup-token|login|auth) ;;                                  # auth flow → no token
     *) _ccw_logged_in "$cfg" || tok="$(_ccw_token "$profile")" ;;  # else prefer login, fall back to token
@@ -143,6 +173,7 @@ claude() {
   case "$verb" in
     pin)
       shift; profile="$1"; shift
+      [[ "$profile" == or ]] && profile=work
       _ccw_is_profile "$profile" || { print -u2 "claude pin: profile must be one of: ${_CCW_VALID_PROFILES[*]}"; return 2; }
       tgt="$(_ccw_abspath "$1")"
       [[ "$tgt" == *$'\t'* || "$tgt" == *$'\n'* ]] && { print -u2 "claude pin: path contains a tab/newline (unsupported)"; return 2; }
@@ -175,13 +206,14 @@ claude() {
     command claude "${_ccw_flags[@]}" "$@"; return
   fi
   case "$verb" in
-    me|work) profile="$verb"; shift ;;
+    me)      profile="me"; shift ;;
+    work|or) profile="work"; shift ;;
     *)       profile="$(_ccw_resolve "$(_ccw_abspath)")" ;;
   esac
   profile="${profile:-$_CCW_DEFAULT_PROFILE}"
   # the helper sets CLAUDE_CONFIG_DIR, then prefers the profile's interactive login
   # and falls back to the keychain token (skipping the token during auth flows).
-  # _ccw_launch_flags runs after the me/work shift, so it sees the args the CLI will,
+  # _ccw_launch_flags runs after the me/work/or shift, so it sees the args the CLI will,
   # and leaves $1 alone for auth verbs so the helper's token check still fires.
   _ccw_launch_flags "$@"
   _ccw_exec_with_profile claude "$profile" "${_ccw_flags[@]}" "$@"

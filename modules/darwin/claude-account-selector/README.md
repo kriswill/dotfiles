@@ -30,13 +30,21 @@ that reports the profile is *not* signed in via `claude.ai`.
 | Profile | Config dir        | Keychain token item   |
 |---------|-------------------|-----------------------|
 | `me`    | `~/.claude-me`    | `claude-token-me`     |
-| `work`  | `~/.claude-work`  | `claude-token-work`   |
+| `work`  | `~/.claude-work`  | none: OpenRouter key  |
+
+`work` runs through **OpenRouter**, not an Anthropic login: the wrapper reads
+`/run/secrets/openrouter-api-key` at launch (`programs.openrouter-api`) and sets
+`ANTHROPIC_BASE_URL=https://openrouter.ai/api`, `ANTHROPIC_AUTH_TOKEN` and an empty
+`ANTHROPIC_API_KEY`. It skips the login probe and the keychain token. An explicit
+`CLAUDE_CONFIG_DIR=~/.claude-work claude` is passed through untouched, so it does *not* go
+through OpenRouter.
 
 ## Usage
 
 ```sh
 claude                       # launch; profile chosen by longest-prefix match of $PWD
 claude work [args…]          # force the work profile for this run only
+claude or   [args…]          # alias for `claude work`; so is the `claude-or` function
 claude me   [args…]          # force the me profile for this run only
 
 claude pin work [path]       # remember: path-prefix → work   (default path: cwd)
@@ -53,8 +61,8 @@ passed straight through to the real CLI, so existing aliases like `cyolo` still 
 
 ### Reserved first words
 
-`me`, `work`, `pin`, `unpin`, `which`, and `pins` are interpreted by the wrapper only when
-they appear as the **first** argument. A leading `me`/`work` is consumed as a profile
+`me`, `work`, `or`, `pin`, `unpin`, `which`, and `pins` are interpreted by the wrapper only when
+they appear as the **first** argument. A leading `me`/`work`/`or` is consumed as a profile
 selector — so `claude work on the bug` launches the real CLI with `on the bug` under the
 *work* profile, **not** the prompt `work on the bug`. To pass such text verbatim, give it as
 a flag value (`claude -p "work on the bug"`) or bypass the wrapper (`command claude …`).
@@ -196,6 +204,9 @@ exactly like the `claude` wrapper. Notes:
 - Auth headers pass through the proxy verbatim, so the OAuth credentials reach Anthropic
   unchanged; ccglass masks `authorization`/`x-api-key` in saved logs by default
   (`--no-redact` to keep them).
+- Under `work`, ccglass takes `ANTHROPIC_BASE_URL` from the environment as its upstream, so
+  `ccglass claude` goes to OpenRouter. Other providers (`ccglass kimi`) also inherit the
+  OpenRouter token there; run those with `command ccglass …`.
 - `ccglass` uses the same prefer-interactive-login-then-token logic as `claude`. If a Claude
   Code version ever treats the proxy's `ANTHROPIC_BASE_URL` as a bring-your-own-key provider
   under interactive login, force the token instead with an explicit
@@ -206,7 +217,7 @@ exactly like the `claude` wrapper. Notes:
 
 Resolution order:
 
-1. Explicit `me` / `work` as the first argument — wins, for that run only.
+1. Explicit `me` / `work` / `or` as the first argument — wins, for that run only.
 2. **Longest-prefix match** of the current path against the rule table.
 3. Fallback: `me`.
 

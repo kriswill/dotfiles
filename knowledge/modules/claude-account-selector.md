@@ -13,6 +13,9 @@ Rationale: [Claude profile isolation](../decisions/claude-profile-isolation.md);
 the generated rule preamble follows
 [store-path-embedding configs](../patterns/store-path-configs.md).
 
+The `work` profile (alias `or`) runs through OpenRouter with the key from
+[openrouter-api](openrouter-api.md); `me` uses its Anthropic login.
+
 Imported on every darwin host but disabled by default — hosts opt in with
 `programs.claude-account-selector.enable = true;` (see the
 [host-mounted modules pattern](../patterns/host-mounted-modules.md)); auto-discovered

@@ -47,9 +47,15 @@ login per `CLAUDE_CONFIG_DIR`.
   Activation never deletes a real `~/.claude` directory (stray trees hold
   session data); it warns and waits for a hand migration.
 
+- Since 2026-12-30 `work` is the exception: it runs through OpenRouter with the
+  key from [openrouter-api](../modules/openrouter-api.md), with no login probe
+  and no Keychain token. The OpenRouter setup had its own `~/.claude-openrouter`
+  until then; that directory became `~/.claude-work`.
+
 ## Consequences
 
-- Both accounts stay signed in at once with no token at all in the common case.
+- `me` stays signed in with no token at all in the common case; `work` needs only
+  the OpenRouter key.
 - Stateful subcommands (`claude mcp add`, …) are cwd-scoped to the resolved
   profile — intentional, occasionally surprising.
 - The desktop app gets one fixed profile; ~0.2 s auth probe per launch.

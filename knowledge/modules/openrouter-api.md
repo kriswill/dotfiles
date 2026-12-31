@@ -37,6 +37,10 @@ The same shape as [UniFi API Key](unifi-api.md), without a NixOS twin.
   interactive shell on the two hosts has it, and on any other host the
   export does nothing. A shell opened before the host's `nrs` needs
   `exec zsh`. GUI apps don't read `.zshrc`.
+- **Claude Code.** The [claude wrapper](claude-account-selector.md)'s `work`
+  profile (`claude work`, `claude or`, `claude-or`) reads the file at launch and
+  runs through OpenRouter in `~/.claude-work`. SOC-Kris-Williams has no
+  wrapper, so there the stowed `claude-or` launches directly.
 - **FreeHand can hold a second copy.** `freehand login` saves a key in
   `~/.freehand/auth.json`, outside this repo, and uses it when
   `OPENROUTER_API_KEY` is unset. After a rotation, save the new one there too,

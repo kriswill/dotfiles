@@ -86,19 +86,29 @@ source "$ZDOTDIR/integrations.zsh"
 ## hosts that enable it; absent elsewhere.
 [ -f "$ZDOTDIR/claude-account-selector.zsh" ] && source "$ZDOTDIR/claude-account-selector.zsh"
 
-## claude-or: Claude Code through OpenRouter, with its own config dir so it
-## never touches the Anthropic OAuth logins. The key is read from the sops
+## claude-or: Claude Code through OpenRouter, in ~/.claude-work. With the
+## account-selector wrapper above (k) it is `claude work`; on a host without
+## the wrapper (SOC-Kris-Williams) it launches directly. The key is read from the sops
 ## secret at call time (modules/darwin/openrouter-api.nix; k and
 ## SOC-Kris-Williams only), so a rotated key works without a new shell.
-## `command cat` skips the cat→bat alias; `command claude` skips the
-## account-selector wrapper above.
+## `command cat` skips the cat→bat alias.
 claude-or() {
+  if (( $+functions[_ccw_exec_with_profile] )); then
+    claude work "$@"
+    return
+  fi
   local key_file=/run/secrets/openrouter-api-key
   if [[ ! -r $key_file ]]; then
     print -u2 "claude-or: $key_file not readable (programs.openrouter-api off on this host?)"
     return 1
   fi
-  CLAUDE_CONFIG_DIR="$HOME/.claude-openrouter" \
+  # Register the 44x34 OpenRouter icon once as Kitty graphics virtual placement
+  # i=199 (2x1 cells, U=1 silent) for statusline-command.sh's U+10EEEE placeholders.
+  if [[ -t 1 && ( ${TERM_PROGRAM:-} == ghostty || -n ${KITTY_WINDOW_ID:-} ) ]]; then
+    local or_icon_b64='iVBORw0KGgoAAAANSUhEUgAAACwAAAAiAgMAAABZ4NPiAAAADFBMVEUAAADP+E/P+E/P+E83Iug/AAAAA3RSTlMAVaoLuSc5AAAAnUlEQVR42o1QsQ3DMAyjvWTIkAM69BX/0WPij3pCekJO8NAlW0cvFRvJhtWt5UQQJCUJ/yFsJClJ+ZWG55DJN4CJHW4hM7DyuFHxADYBLLIjsHbfjsjS8wWTZmLTZyYgtOysvRbOWIyvJBMW6VzgvMI9BSN72Jqt85THrNM+dtCKsVvWmCQbW+C31K8bxYo6sv/EAhc2vLT17vpPfAB0tbRofRDRYQAAAABJRU5ErkJggg=='
+    printf '\033_Ga=T,U=1,f=100,i=199,c=2,r=1,q=2;%s\033\\' "$or_icon_b64"
+  fi
+  CLAUDE_CONFIG_DIR="$HOME/.claude-work" \
   ANTHROPIC_BASE_URL="https://openrouter.ai/api" \
   ANTHROPIC_AUTH_TOKEN="$(command cat "$key_file")" \
   ANTHROPIC_API_KEY="" \

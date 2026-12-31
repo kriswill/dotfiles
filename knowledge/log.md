@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-30
+
+- **Update**: the [claude wrapper](modules/claude-account-selector.md)'s `work` profile runs through OpenRouter, with `claude or` as an alias; `claude-or` delegates to it where the wrapper exists. The former `~/.claude-openrouter` is now `~/.claude-work`, and the shared `claude-work` statusline shows the OpenRouter badge when `ANTHROPIC_BASE_URL` points there.
+
 ## 2026-12-27
 
 - **Update**: discord-phoenix 2.0.101989 → 2.0.102204 on nebula, Discord's current stable build, through the overlay in `modules/overlays.nix`. The hash is the one in Discord's manifest. The nixpkgs PR it comes from (NixOS/nixpkgs#600743) is merged, so the input and the overlay can go once nixos-unstable carries it.

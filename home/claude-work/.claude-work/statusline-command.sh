@@ -45,7 +45,15 @@ case "$profile_dir" in
   *)         profile="$profile_dir" ;;
 esac
 
-# Credit spend — $used/$budget plus a dense dotbar of the percentage.
+# OpenRouter: the `claude` wrapper runs the work profile through it, so the
+# base URL, not the config dir, tells the two apart.
+openrouter=""
+if [ "${ANTHROPIC_BASE_URL:-}" = "https://openrouter.ai/api" ] || [ "$profile" = "openrouter" ]; then
+  openrouter=1
+fi
+
+# Credit spend — $used/$budget plus a dense dotbar of the percentage. Anthropic
+# login only; an OpenRouter run skips it.
 #
 # Unlike the personal profile, the work profile's statusline JSON carries no
 # rate_limits block, so the numbers come from the OAuth usage endpoint that
@@ -57,7 +65,7 @@ USAGE_CACHE=/tmp/claude-usage-work.json
 
 spend_info=""
 spend_pct=""
-if [ "$profile" = "work" ]; then
+if [ -z "$openrouter" ] && [ "$profile" = "work" ]; then
   now=$(date +%s)
   cache=$(cat "$USAGE_CACHE" 2>/dev/null || echo '{}')
   read -r nextat spend_pct spend_used spend_limit <<<"$(
@@ -77,16 +85,52 @@ if [ "$profile" = "work" ]; then
   fi
 fi
 
-# Per-profile badge background (truecolor). Warm = work, cool = me.
-case "$profile" in
-  work) badge_bg="254;128;25"  ;;   # amber
-  me)   badge_bg="131;165;152" ;;   # teal
-  *)    badge_bg="146;131;116" ;;   # grey fallback
-esac
-
-# Boxed badge: bold near-black text on a filled colored background, padded.
-label=$(printf '%s' "$profile" | tr '[:lower:]' '[:upper:]')
-badge=$(printf '\033[1;38;2;29;32;33;48;2;%sm %s \033[0m' "$badge_bg" "$label")
+# Badge. OpenRouter on Ghostty/Kitty: its icon (image id 199) through Kitty
+# graphics Unicode placeholders, then a lime label. Otherwise a boxed label:
+# bold near-black text on a filled truecolor background, padded.
+#
+# Ghostty/libghostty-vt keeps Kitty image storage per Screen (primary vs
+# alternate). With `tui: "fullscreen"`, Claude switches to the alternate screen
+# after launch, so any image uploaded by the wrapper on the primary screen is
+# gone. Upload i=199 once per Claude process directly to Claude's TTY while the
+# alternate screen is active (statusline children have no /dev/tty of their own).
+OR_ICON_ID=199
+OR_ICON_B64='iVBORw0KGgoAAAANSUhEUgAAACwAAAAiAgMAAABZ4NPiAAAADFBMVEUAAADP+E/P+E/P+E83Iug/AAAAA3RSTlMAVaoLuSc5AAAAnUlEQVR42o1QsQ3DMAyjvWTIkAM69BX/0WPij3pCekJO8NAlW0cvFRvJhtWt5UQQJCUJ/yFsJClJ+ZWG55DJN4CJHW4hM7DyuFHxADYBLLIjsHbfjsjS8wWTZmLTZyYgtOysvRbOWIyvJBMW6VzgvMI9BSN72Jqt85THrNM+dtCKsVvWmCQbW+C31K8bxYo6sv/EAhc2vLT17vpPfAB0tbRofRDRYQAAAABJRU5ErkJggg=='
+if [ -n "$openrouter" ] && { [ "${TERM_PROGRAM:-}" = "ghostty" ] || [ -n "${KITTY_WINDOW_ID:-}" ]; }; then
+  if [ -z "${CLAUDE_PID:-}" ] || [ ! -e "/tmp/claude-or-icon-${CLAUDE_PID}" ]; then
+    or_pid="${CLAUDE_PID:-$PPID}"
+    or_tty=""
+    for _ in 1 2 3 4; do
+      [ -n "$or_pid" ] && [ "$or_pid" -gt 1 ] 2>/dev/null || break
+      read -r or_t or_ppid <<<"$(ps -o tty=,ppid= -p "$or_pid" 2>/dev/null || true)"
+      if [ -n "${or_t:-}" ] && [ "$or_t" != "?" ] && [ "$or_t" != "??" ]; then
+        or_tty="$or_t"
+        break
+      fi
+      or_pid="${or_ppid:-}"
+    done
+    or_stamp="/tmp/claude-or-icon-${or_pid:-$PPID}"
+    if [ -n "$or_tty" ] && [ ! -e "$or_stamp" ] && [ -w "/dev/$or_tty" ]; then
+      { printf '\033_Ga=T,U=1,f=100,i=%d,c=2,r=1,q=2;%s\033\\' "$OR_ICON_ID" "$OR_ICON_B64" > "/dev/$or_tty" \
+        && : > "$or_stamp"; } 2>/dev/null || true
+    fi
+  fi
+  # 2-cell Unicode placeholder: fg RGB(0,0,199) = image id 199;
+  # U+10EEEE (\364\216\273\256) + row0 U+0305 (\314\205) + col0 U+0305 / col1 U+030D (\314\215)
+  icon=$(printf '\033[38;2;0;0;%dm\364\216\273\256\314\205\314\205\364\216\273\256\314\205\314\215\033[39m' "$OR_ICON_ID")
+  badge=$(printf '%s \033[1;38;2;207;248;79mOPENROUTER\033[0m' "$icon")
+else
+  badge_name=$profile
+  [ -n "$openrouter" ] && badge_name=openrouter
+  case "$badge_name" in
+    openrouter) badge_bg="207;248;79"  ;;   # OpenRouter lime
+    work)       badge_bg="254;128;25"  ;;   # amber
+    me)         badge_bg="131;165;152" ;;   # teal
+    *)          badge_bg="146;131;116" ;;   # grey fallback
+  esac
+  label=$(printf '%s' "$badge_name" | tr '[:lower:]' '[:upper:]')
+  badge=$(printf '\033[1;38;2;29;32;33;48;2;%sm %s \033[0m' "$badge_bg" "$label")
+fi
 
 # Trailing dim dot after the badge: Claude Code's renderer pads the statusline
 # row to full width by extending the LAST styled span, so a line ending in a
