@@ -56,3 +56,4 @@
 {"id":"q-1525b901","set":"note","src":"real k 2026-12-27","question":"I bumped urllib3 in lib/python-fixes.nix for a CVE. Do Hermes and mini's Cognee server get the fixed version?","expect":["n-202336caca"]}
 {"id":"q-9dd999c2","set":"note","src":"real k 2026-12-28","question":"The weekly flake.lock PR is green in CI. Can I merge it and run nrs on every host?","expect":["n-0a3f12d338"]}
 {"id":"q-16b10683","set":"note","question":"can I use ZeroTier for remote access to mini?","expect":["n-fbea2fa1aa"]}
+{"id":"q-df40a96e","set":"note","question":"how do I test an x86_64-linux build of a sub-flake from the Mac?","expect":["n-a34cbe19a5"]}
