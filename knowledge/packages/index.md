@@ -23,6 +23,7 @@ flake consumes via relative-path inputs.
 * [fastfetch](fastfetch.md) - fastfetch — nixpkgs' fastfetch wrapped with a build-time logo and a kitten shim that makes the kitty-icat logo draw in Herdr panes, plus one module for NixOS and nix-darwin; the root's fastfetch twins re-export the module and install its finalPackage.
 * [Flatpak User](flatpak-user.md) - A drop-in `flatpak` that defaults the CLI to the per-user installation.
 * [FreeHand](freehand.md) - Microsoft’s agent harness, packaged for macOS and NixOS with a terminal connection picker, OpenRouter fixes and optional Herdr status reporting.
+* [ftlc](ftlc.md) - FTLC, a C23/C++23 compiler with its own C and C++ libraries, as upstream's release binary in nixpkgs' cc-wrapper, with ftlcStdenv, runCommandFtlc and writeFtlc*Bin beside it so C and C++ can be built with it the way gccStdenv builds them.
 * [Gfxstream](gfxstream.md) - TEMPORARY macOS-only overlay fixing one wrong pointer type in gfxstream, which clang 23 rejects, so that Podman Desktop builds on the Macs.
 * [Gh Config](gh-config.md) - Snapshot/restore gh's config.yml between ~/.config/gh (app-owned) and config/gh/ — gh's atomic-rename saves break stow symlinks, so it left the stow tree for the snapshot pattern.
 * [gh-op](gh-op.md) - Linux-only gh wrapper sourcing GH_TOKEN from 1Password at runtime — via a vault-scoped service-account token when deployed, desktop-app auth otherwise — so ~/.config/gh/hosts.yml holds no plain-text token on nebula's unencrypted disk.

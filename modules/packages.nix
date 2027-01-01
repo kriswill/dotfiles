@@ -78,6 +78,9 @@ in
         fastfetch = inputs.fastfetch.packages.${system}.fastfetch;
         # ccglass is built by its own flake (./flakes/ccglass); re-export it here.
         ccglass = inputs.ccglass.packages.${system}.ccglass;
+        # ftlc (./flakes/ftlc) — the FTLC C/C++ compiler in nixpkgs' cc-wrapper.
+        # To build with it: inputs.ftlc.legacyPackages.${system}.ftlcStdenv.
+        ftlc = inputs.ftlc.packages.${system}.ftlc;
         # pi (./flakes/pi) — the pi coding agent from upstream's nix/package.nix.
         pi = inputs.pi.packages.${system}.pi;
         # okf (the knowledge-bundle CLI) is built from its own repo
@@ -129,6 +132,7 @@ in
   # aarch64-darwin + x86_64-linux, so perSystem doesn't produce these.
   flake.packages.aarch64-linux = {
     ccglass = inputs.ccglass.packages.aarch64-linux.ccglass;
+    ftlc = inputs.ftlc.packages.aarch64-linux.ftlc;
     mcp-client = mcpClient.packages.aarch64-linux.mcp-client;
     freehand = inputs.freehand.packages.aarch64-linux.freehand;
     freehand-herdr = inputs.freehand.packages.aarch64-linux.freehand-herdr;

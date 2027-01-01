@@ -199,6 +199,16 @@
       inputs.flake-parts.follows = "flake-parts";
     };
 
+    # FTLC, a C23/C++23 compiler (./flakes/ftlc): upstream's release binary in
+    # nixpkgs' cc-wrapper, with ftlcStdenv, runCommandFtlc and writeFtlc*Bin
+    # beside it, as nixpkgs has them for gcc. They are in legacyPackages and
+    # overlays.default; no host's pkgs has the overlay.
+    ftlc = {
+      url = "./flakes/ftlc";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
+
     # Weekly prebuilt nix-index database (command-not-found + `, <prog>` via
     # comma-with-db). snowglobe-factory used to carry this input and enable it
     # by default; its 2026-10 debloat dropped both, so nebula wires it itself

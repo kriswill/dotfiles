@@ -1,5 +1,9 @@
 # Log
 
+## 2027-01-01
+
+- **Creation**: [ftlc](ftlc.md) 0.6.2, a C/C++ compiler as a sub-flake with `ftlcStdenv` and trivial builders modelled on nixpkgs' gcc ones. Its stdenv relocates the headers that FTLC's static libraries need at link time. No host uses it yet.
+
 ## 2026-12-29
 
 - **Update**: the five pins [pin-watch](pin-watch.md) reported outdated.

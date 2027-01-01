@@ -15,7 +15,9 @@ Local conventions:
   what it repackages and how (see `ccglass/`, `apple-container/`). A build
   helper rather than a package exposes what its consumers apply instead, plus
   `checks`: `replace-dependencies/` has `overlays.default` and
-  `nixosModules.default`, consumed directly by its host module. Auxiliary
+  `nixosModules.default`, consumed directly by its host module, and `ftlc/`
+  has its stdenv and builders in `legacyPackages` and `overlays.default`
+  (functions aren't packages). Auxiliary
   files live beside it (fork patches, apple-container's `darwin-module.nix`,
   nixploit's `nixos-module.nix` and report scripts, fastfetch's `module.nix`:
   one file for both OSes, which wraps the host's own `pkgs.fastfetch` and

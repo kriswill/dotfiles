@@ -556,6 +556,25 @@
       },
       "parent": []
     },
+    "ftlc": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./flakes/ftlc",
+        "type": "path"
+      },
+      "original": {
+        "path": "./flakes/ftlc",
+        "type": "path"
+      },
+      "parent": []
+    },
     "ghostty": {
       "flake": false,
       "locked": {
@@ -1588,6 +1607,7 @@
         "fastfetch": "fastfetch",
         "flake-parts": "flake-parts_3",
         "freehand": "freehand",
+        "ftlc": "ftlc",
         "herdr": "herdr",
         "hermes-agent": "hermes-agent",
         "hyprland": "hyprland",
