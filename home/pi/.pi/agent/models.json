@@ -52,6 +52,17 @@
           "maxTokens": 65536
         },
         {
+          "id": "qwen4-35b-unbound-v20-q8",
+          "name": "Qwen4 35B Unbound v20 Q8",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 65536
+        },
+        {
           "id": "swift-qwen4-35b-nvfp4",
           "name": "Swift Qwen 4 35B NVFP4",
           "reasoning": true,
